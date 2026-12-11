@@ -1,0 +1,517 @@
+scripts/rebrand-bob.mjs
+  s_69170cb331b06b::t_eac883655dec2f 1-8,11-18,20-25,30-54,209-216,218-240,242-243,246-247,250-251,255,262-263,265,267-313
+  s_69170cb331b06b::t_4fcf7a5edcc0c6 55-208
+  s_69170cb331b06b::t_1b33d93bcff6af 9-10,19,26-29,217,241,244-245,248-249,252-254,256-261,264,266,314-320
+.env.example
+  s_69170cb331b06b::t_38bc220d7d3561 13
+AGENTS.md
+  s_69170cb331b06b::t_046947fe5ab789 55,127
+DESIGN.md
+  s_69170cb331b06b::t_6b414bbb12409e 2,9,19,24,33,35,38-39,45,48-51,91,95,99
+PRODUCT.md
+  s_69170cb331b06b::t_eb6e82db2026e2 1,5,9,13,17,24,28
+README.md
+  s_69170cb331b06b::t_d0ea92ac538851 3,5,22,26,35,55-56,70,77
+README.zh-CN.md
+  s_69170cb331b06b::t_017e8a3d6dec7c 3,5,22,26,35,55-56,69
+SECURITY.md
+  s_69170cb331b06b::t_afae1e606ad709 3
+apps/web/agent/channels/slack.ts
+  s_69170cb331b06b::t_95fd834d271e73 134,350
+apps/web/agent/channels/web.ts
+  s_69170cb331b06b::t_77220cc3da32f5 50,59,230,259
+apps/web/agent/channels/whatsapp.ts
+  s_69170cb331b06b::t_7b8b682a091c0c 52,296
+apps/web/agent/instructions.md
+  s_69170cb331b06b::t_31594778c49438 1,3,51
+apps/web/agent/lib/approval-ux.test.ts
+  s_69170cb331b06b::t_7e4fbc8c48d1c9 294
+apps/web/agent/lib/channel-adapters.test.ts
+  s_69170cb331b06b::t_af3839bfd579ef 64
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_aa237055e710ce 311
+apps/web/agent/lib/managed-skills.test.ts
+  s_69170cb331b06b::t_6218add4892297 18
+apps/web/agent/lib/preemptive-action.real.test.ts
+  s_69170cb331b06b::t_81c508a14645f5 22,26
+apps/web/agent/lib/scheduled-delivery.test.ts
+  s_69170cb331b06b::t_d3b55cd50c1b89 255
+apps/web/agent/lib/scheduled-result.ts
+  s_69170cb331b06b::t_3383b93aaee63b 8,13,18
+apps/web/agent/lib/skill-command.test.ts
+  s_69170cb331b06b::t_196e906a8fb5c5 25
+apps/web/agent/lib/slack-follow.ts
+  s_69170cb331b06b::t_f6a0203cc28da0 32-34,37-39,42-44,51-53,56-58
+apps/web/agent/lib/slack-thread-cache.test.ts
+  s_69170cb331b06b::t_d3e54cfc933fb5 230
+apps/web/agent/lib/slack-webhook.ts
+  s_69170cb331b06b::t_a53a994c2dd9b7 275
+apps/web/agent/lib/slack.test.ts
+  s_69170cb331b06b::t_cfca27af060636 258,395,415,449,475
+apps/web/agent/lib/telegram-intake.test.ts
+  s_69170cb331b06b::t_72d30a5a2f853e 19
+apps/web/agent/lib/telegram-intake.ts
+  s_69170cb331b06b::t_de997984eb0c89 20,32-33,38
+apps/web/agent/lib/turn-failure.ts
+  s_69170cb331b06b::t_0083ad089607da 15-16
+apps/web/agent/lib/web-scheduled.test.ts
+  s_69170cb331b06b::t_68b584b6ab0ee1 221
+apps/web/agent/lib/whatsapp-intake.test.ts
+  s_69170cb331b06b::t_bcddae3b76788b 35,38,46,55,61,80
+apps/web/agent/lib/whatsapp-intake.ts
+  s_69170cb331b06b::t_73f93f71342356 45-46,49-50,61,70,73,86-87,98-99
+apps/web/agent/skills/skill-creator.ts
+  s_69170cb331b06b::t_89e6529ad1cb1f 12
+apps/web/agent/tools/chat-apps.ts
+  s_69170cb331b06b::t_1cfc16a6171b65 69
+apps/web/agent/tools/connectors.ts
+  s_69170cb331b06b::t_3af28d40c66673 68,72,74
+apps/web/agent/tools/manual.ts
+  s_69170cb331b06b::t_d2adcabdcff242 38
+apps/web/app/(app)/layout.tsx
+  s_69170cb331b06b::t_3caa88914c110c 15
+apps/web/app/(landing)/[locale]/page.tsx
+  s_69170cb331b06b::t_dfb525e5ec4dd6 27-28
+apps/web/app/global-not-found.tsx
+  s_69170cb331b06b::t_69be51f2ce440e 7
+apps/web/components/auth-shell.tsx
+  s_69170cb331b06b::t_168cbd278ef5bf 32
+apps/web/components/doc-actions.tsx
+  s_69170cb331b06b::t_20298526bbb98b 34,58
+apps/web/components/doc-reader.tsx
+  s_69170cb331b06b::t_d19acce1ab71cc 457
+apps/web/components/docs-view.tsx
+  s_69170cb331b06b::t_3b87a7d7198340 228
+apps/web/components/landing/channel-links.tsx
+  s_69170cb331b06b::t_837cd2f33ceadb 111
+apps/web/components/landing/compare-tabs.tsx
+  s_69170cb331b06b::t_0b7e94bf527cf7 54
+apps/web/components/landing/demo-messengers.tsx
+  s_69170cb331b06b::t_45dfedafd90e48 32,97
+apps/web/components/landing/demo-slack.tsx
+  s_69170cb331b06b::t_052f57d3a277f1 141,201,209
+apps/web/components/landing/landing-nav.tsx
+  s_69170cb331b06b::t_8f113b9ab3b307 98
+apps/web/components/landing/landing-view.tsx
+  s_69170cb331b06b::t_722c06e932903d 236,261,341,391
+apps/web/components/landing/legal-content.ts
+  s_69170cb331b06b::t_3b14e42d362a7c 48,56-57,65,74,79,81-85,90,92,108,139-140,162,178,186-187,195,204,211-213,215,222,238,268,306,314-315,323,332,339-343,350,396,437,445-446,454,462-463,470-471,479,495-496,503,525,533-534,542,550-551,558,567,569,583-584,614,622-623,631,639-640,647,656,673,680,706,719,721,726,734,743-744,747-748,752,756,800-801,805,813,822-823,826-827,831,835,867,880-881,885,893,902-903,906-907,911
+apps/web/components/landing/product-view.tsx
+  s_69170cb331b06b::t_ac5b88dc7516a3 105,136,195
+apps/web/components/landing/security-content.ts
+  s_69170cb331b06b::t_720b927f4941c2 13,20,23-24,26-27,34,40-41,48,60,62,66-67,89,96,99-100,102-103,109,114-115,121,132-133,137,144-145,160,167,170-171,173-174,181,187-188,195,207,209,213-214,222
+apps/web/components/not-found-view.tsx
+  s_69170cb331b06b::t_30ca541941e4ae 55
+apps/web/components/skill-visual-preview.tsx
+  s_69170cb331b06b::t_370f332c507353 180
+apps/web/components/waka-mark.tsx
+  s_69170cb331b06b::t_5fa31334653592 10
+apps/web/i18n/metadata.ts
+  s_69170cb331b06b::t_27e9d794db7d41 58
+apps/web/lib/api/mcp-oauth.test.ts
+  s_69170cb331b06b::t_e80a6e0e7295b5 112
+apps/web/lib/api/mcp-oauth.ts
+  s_69170cb331b06b::t_9d57639fe1d4d8 149
+apps/web/lib/api/real-data.test.ts
+  s_69170cb331b06b::t_e43ee36cc5bb81 131
+apps/web/lib/api/reminder-validation.test.ts
+  s_69170cb331b06b::t_41bb4ac8faf85f 326
+apps/web/lib/api/skills-api.test.ts
+  s_69170cb331b06b::t_7cfefcf4639bcd 308
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_480b9582202cc3 98,126
+apps/web/lib/auth/account-flow.test.ts
+  s_69170cb331b06b::t_740b35b0ad08d6 366,546-548,558,563,610,615
+apps/web/lib/auth/deletion-code-email.ts
+  s_69170cb331b06b::t_54ce7934df2a2a 56,58-59,62,64-65
+apps/web/lib/auth/invitation-email.test.ts
+  s_69170cb331b06b::t_2f82721f515c77 35,49,112,120,122,168
+apps/web/lib/auth/invitation-email.ts
+  s_69170cb331b06b::t_132686bb7ffb1e 49,55-57,60-62,64-66
+apps/web/lib/auth/sign-in-code-email.test.ts
+  s_69170cb331b06b::t_376ef5ef147325 25,35,110
+apps/web/lib/auth/sign-in-code-email.ts
+  s_69170cb331b06b::t_c7d600dea2f340 66,68,70-71,75-76
+apps/web/lib/auth/whatsapp-login.test.ts
+  s_69170cb331b06b::t_81fcc0e6bc7354 123,150,153,229,246,457
+apps/web/lib/auth/whatsapp-login.ts
+  s_69170cb331b06b::t_4454bae12adc7d 32-34
+apps/web/lib/billing-copy.ts
+  s_69170cb331b06b::t_d5094e33b037a8 11-12,14-15,21-23,44,47-48,50-55,68,73,85,102,120-121,132,191-192,194-195,201-203,224,227-228,230-235,248,253,265,282,300-301,312,369-370,372-373,379-381,402,405-406,408-413,426,431,443,460,478-479,490
+apps/web/lib/billing-model.test.ts
+  s_69170cb331b06b::t_ce130751bcaafb 150,152-153,159,162-163,165-169
+apps/web/lib/billing/billing-email.ts
+  s_69170cb331b06b::t_49d4a3a78e5db9 12-13,15-17,19,22-23,26-27,29-31,33,36-37,40-41,43-45,47,50-51
+apps/web/lib/billing/pix-upgrades.ts
+  s_69170cb331b06b::t_a70daa9c079926 76
+apps/web/lib/billing/stripe.real.test.ts
+  s_69170cb331b06b::t_9f4124215d8df5 26,82,87,120,139
+apps/web/lib/billing/top-ups.test.ts
+  s_69170cb331b06b::t_2a882de7558614 148,490-491,590
+apps/web/lib/billing/top-ups.ts
+  s_69170cb331b06b::t_d0f1d45144a856 183
+apps/web/lib/email.ts
+  s_69170cb331b06b::t_e68df5065e7923 59
+apps/web/lib/i18n.tsx
+  s_69170cb331b06b::t_673ffc39850775 26,34,37,39-40,44-45,47,49,52-53,58,63,65,83,92-93,100,102,104,175,180,220,262,314,410,418,455,475,510-513,559,625,671,682,721,743,745,777,806,826,828,830,858,868,870-871,873,932,963,965,1011,1029,1037,1040,1042-1043,1047-1048,1050,1052,1055-1056,1061,1066,1068,1086,1095-1096,1103,1105,1107,1171,1178,1183,1223,1265,1317,1413,1421,1458,1478,1486,1513-1516,1562,1628,1674,1685,1724,1746,1748,1780,1809,1829,1831,1833,1838,1861,1871,1873-1874,1876,1935,1966,1968,2014
+apps/web/lib/knowledge/unreleased.test.ts
+  s_69170cb331b06b::t_6aee259bfa6b4c 15
+apps/web/lib/landing-copy.test.ts
+  s_69170cb331b06b::t_b9dd6b3a33d303 72,144,192
+apps/web/lib/landing-seo.test.ts
+  s_69170cb331b06b::t_08f4dce5ca6708 113
+apps/web/lib/locales/pt-BR.json
+  s_69170cb331b06b::t_cac0ebb454f3dd 4,12,15,17-18,22-23,25,27,30-31,36,41,43,61,68-69,76,78,80,144,151,156,196,238,290,378,386,423,443,451,478-481,527,590,636,647,686,707,709,741,770,788,790,792,820,830,832-833,835,894,924,926,972
+apps/web/lib/product-docs.test.ts
+  s_69170cb331b06b::t_1b3223adac3030 123,131,138,140,143,179
+apps/web/lib/product-docs.ts
+  s_69170cb331b06b::t_7b0a67e5f7b718 39,45-48,69-72,93-96,369
+apps/web/lib/skill-solutions.test.ts
+  s_69170cb331b06b::t_00a135dcb63bfd 166
+apps/web/lib/skill-solutions.ts
+  s_69170cb331b06b::t_2b163b1df9a65b 120
+apps/web/lib/team-settings.ts
+  s_69170cb331b06b::t_e13a205932a802 10
+apps/web/lib/web-chat.test.ts
+  s_69170cb331b06b::t_c796c24a0c90c9 39
+apps/web/messages/en.json
+  s_69170cb331b06b::t_3d2f4cb157f1c0 22,26,39,79,128,177,210,265,298,355,363,367-368,371,385,419,465,476,480,484,498,516,526,537-538,541-542,545-546,549-550,554,558,568,594,625,627-628,652,666,672,678-679,681,704,708,716,722,731,734,749,757,763,766-767,771,774-775,778,792,794,847,872,890,907,909,973,998,1016,1020,1033,1035,1085,1089,1114,1122,1126,1133,1141,1149-1150,1154-1155,1160,1164-1165,1168,1173-1174,1178-1179,1182-1183,1186-1187,1190-1191
+apps/web/messages/pt-BR.json
+  s_69170cb331b06b::t_a66f634dddae1a 7,10,20,22,26,39,79,128,177,210,265,298,355,363,366-368,371,384-385,393,419,435,449-451,465,476,480,484,491,493-494,498,516,526,537-538,541-542,545-546,549-550,554,558,568-569,594-595,603,625,627-628,652,666,672,678-679,681,704,707-708,715-716,721-722,730-731,734,749,757,762-763,766-767,771,774-775,778-779,792,794,847,872,890,907,909,973,998,1016,1020,1025,1033,1035,1085,1089,1114,1122,1126,1133,1141,1149-1150,1154-1155,1160,1164-1165,1168,1173-1174,1178-1179,1182-1183,1186-1187,1190-1191
+apps/web/messages/zh.json
+  s_69170cb331b06b::t_43edd3f5e57312 22,26,39,79,128,177,210,265,298,355,363,367-368,371,385,419,465,476,480,484,498,526,537-538,541-542,545-546,549,553,557-558,594,625,627-628,652,666,672,678-679,681,704,708,716,722,731,734,749,763,766-767,771,774-775,778,792,794,847,872,890,907,909,973,998,1016,1020,1033,1035,1085,1089,1114,1122,1126,1133,1141,1149-1150,1154-1155,1160,1164-1165,1168,1173-1174,1178-1179,1182,1186-1187,1190-1191
+docs/agent.md
+  s_69170cb331b06b::t_628b0f414c7dff 16,39,71,129-130,154,160
+docs/architecture.md
+  s_69170cb331b06b::t_d1d8c2fcdde926 3,101,134,148
+docs/auth-and-teams.md
+  s_69170cb331b06b::t_1efb3d4d644c65 3,7,24,49,55,59,79,83,89,179,241
+docs/billing.md
+  s_69170cb331b06b::t_e690a1bd0342fc 114
+docs/channels.md
+  s_69170cb331b06b::t_bef351277d1ea9 3,25,31,55,63,108,136,141-142,148,156,160,164,170,174,176-178,180,186,188,199
+docs/deploy/env.md
+  s_69170cb331b06b::t_ffc97c0b4e4605 35
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_dba0bb5c75418b 3,12,27,29,57,61,74,81
+docs/deploy/slack-app-manifest.yaml
+  s_69170cb331b06b::t_56af203b940350 3,10
+docs/integrations.md
+  s_69170cb331b06b::t_c2ba79af8ff0ec 3,14,57,135
+docs/observability.md
+  s_69170cb331b06b::t_540af80769b528 3,30
+docs/privacy.md
+  s_69170cb331b06b::t_d4621d3b2bb1b6 3,29
+docs/scheduled-tasks.md
+  s_69170cb331b06b::t_1903f401af6ded 3,16,21,86,108,112
+docs/security.md
+  s_69170cb331b06b::t_bab4f82ae9a422 54-55,63,77
+docs/skills.md
+  s_69170cb331b06b::t_80168158df641d 3,9,34,61,69,83,101,125,131,133
+docs/testing.md
+  s_69170cb331b06b::t_2d6a1c3c07453e 94,96
+knowledge/README.md
+  s_69170cb331b06b::t_dd8739f59553e4 3,5,17,53
+knowledge/locales/pt-BR/aisa-web-data.md
+  s_69170cb331b06b::t_f3d53ec64a7398 4-5,10,14,20,22,26,30-32,37
+knowledge/locales/pt-BR/approvals.md
+  s_69170cb331b06b::t_a3eb62cf70caba 4-5,10,28,30-31,35,37,45,50,52
+knowledge/locales/pt-BR/channel-slack.md
+  s_69170cb331b06b::t_7fa078c4fdfba2 3-5,10,12,19-20,24-27,30,34-40,44-45,48
+knowledge/locales/pt-BR/connect-your-tools.md
+  s_69170cb331b06b::t_6a83ae7e141b78 4-5,10,14,26,28,30,37-40,44
+knowledge/locales/pt-BR/connected-accounts.md
+  s_69170cb331b06b::t_8a837f7cc0c9b7 5,15,26-28,30,35,42
+knowledge/locales/pt-BR/console-overview.md
+  s_69170cb331b06b::t_b2cbe8ea3ae361 3-5,10,14,18,23,50,58-59
+knowledge/locales/pt-BR/credits-and-billing.md
+  s_69170cb331b06b::t_fa6fa5f1f272b4 5,10,14,35,38,43,45,56
+knowledge/locales/pt-BR/custom-mcp-servers.md
+  s_69170cb331b06b::t_4a97810bc03dbf 5,10,22,25,27,37,43
+knowledge/locales/pt-BR/data-and-privacy.md
+  s_69170cb331b06b::t_0f2b16c4331d6b 4-5,10,14,17,23,25,36-37,47-49,55-56
+knowledge/locales/pt-BR/files-and-code.md
+  s_69170cb331b06b::t_262f6648ed3b67 4-5,10,15,17,19,25,38,46,48
+knowledge/locales/pt-BR/getting-started.md
+  s_69170cb331b06b::t_4513d71cab2fd4 4-5,10,14,21,23,25-27,34,39,41
+knowledge/locales/pt-BR/link-telegram.md
+  s_69170cb331b06b::t_c9034d9836a44e 4-5,10,18,22,28,30-32
+knowledge/locales/pt-BR/link-whatsapp.md
+  s_69170cb331b06b::t_4e62960e091410 4-5,10,22-23,29,31
+knowledge/locales/pt-BR/memory.md
+  s_69170cb331b06b::t_09571da76f3b34 3-5,10,13,22,25-26,37,42-43,48
+knowledge/locales/pt-BR/online-docs.md
+  s_69170cb331b06b::t_ef722b9368085d 4-5,10,22,30-32
+knowledge/locales/pt-BR/overview.md
+  s_69170cb331b06b::t_4d40a4b49277df 3-5,10,12,14,18,22,28,30,39-41,46-47
+knowledge/locales/pt-BR/scheduled-tasks.md
+  s_69170cb331b06b::t_abe31dda05eb18 4-5,10,18,26,46
+knowledge/locales/pt-BR/skills.md
+  s_69170cb331b06b::t_17a25067842df7 4-5,10,12,33,39,41,47,50,54
+knowledge/locales/pt-BR/team-members-and-roles.md
+  s_69170cb331b06b::t_0ba3f069f7b604 4-5,10,13,15,21,26,39,42
+knowledge/locales/pt-BR/top-ups.md
+  s_69170cb331b06b::t_0c56f359d5885b 5,10,16,21,34-35,47
+knowledge/locales/pt-BR/web-chat.md
+  s_69170cb331b06b::t_6b6cea89205f9a 4-5,10,19-20,23,28-30,36
+knowledge/locales/pt-BR/who-can-use-waka.md
+  s_69170cb331b06b::t_5c95fb153986af 3-5,10,16,27-29,33-36,38,43-44,46
+knowledge/locales/zh/aisa-web-data.md
+  s_69170cb331b06b::t_1f2bdf98506a4b 4-5,10,14,20,22,26,30-32,37
+knowledge/locales/zh/approvals.md
+  s_69170cb331b06b::t_d9aa41ba03f0b6 4-5,10,28,30-31,35,37,45,50,52
+knowledge/locales/zh/channel-slack.md
+  s_69170cb331b06b::t_7eb1263259268a 3-5,10,12,19-20,24-27,30,34-40,44-45,48
+knowledge/locales/zh/connect-your-tools.md
+  s_69170cb331b06b::t_651d16207d3b9c 4-5,10,14,26,28,30,37-40,44
+knowledge/locales/zh/connected-accounts.md
+  s_69170cb331b06b::t_67e155cb390994 5,15,26-28,30,35,42
+knowledge/locales/zh/console-overview.md
+  s_69170cb331b06b::t_937419c643bb0e 3-5,10,14,18,23,50,58-59
+knowledge/locales/zh/credits-and-billing.md
+  s_69170cb331b06b::t_057588ca4e8890 4-5,10,14,35,38,43,45,56
+knowledge/locales/zh/custom-mcp-servers.md
+  s_69170cb331b06b::t_dd22c025011eaa 5,10,22,25,27,37,43
+knowledge/locales/zh/data-and-privacy.md
+  s_69170cb331b06b::t_a17877ff1843a0 4-5,10,14,17,23,25,36-37,47-49,55-56
+knowledge/locales/zh/files-and-code.md
+  s_69170cb331b06b::t_d1091967472e24 4-5,10,15,17,19,25,38,46,48
+knowledge/locales/zh/getting-started.md
+  s_69170cb331b06b::t_cf7ff171c0ef01 4-5,10,14,21,23,25-27,34,39,41
+knowledge/locales/zh/link-telegram.md
+  s_69170cb331b06b::t_04691a4c794432 4-5,10,18,22,28,30-32
+knowledge/locales/zh/link-whatsapp.md
+  s_69170cb331b06b::t_9104fc1182f854 4-5,10,22-23,29,31
+knowledge/locales/zh/memory.md
+  s_69170cb331b06b::t_6122a13ac63ebb 3-5,10,13,22,25-26,37,42-43,48
+knowledge/locales/zh/online-docs.md
+  s_69170cb331b06b::t_86a835bf131e86 4-5,10,22,30-32
+knowledge/locales/zh/overview.md
+  s_69170cb331b06b::t_e719ae8048b193 3-5,10,12,18,22,28,30,39-41,46-47
+knowledge/locales/zh/scheduled-tasks.md
+  s_69170cb331b06b::t_ceff193e65c612 4-5,10,18,26,46
+knowledge/locales/zh/skills.md
+  s_69170cb331b06b::t_59c4a80470dbca 4-5,10,12,33,39,41,47,50,54
+knowledge/locales/zh/team-members-and-roles.md
+  s_69170cb331b06b::t_8306ed28c69c18 4-5,10,13,15,21,26,39,42-43
+knowledge/locales/zh/top-ups.md
+  s_69170cb331b06b::t_836224bf840fd1 5,10,16,21,34-35,47
+knowledge/locales/zh/web-chat.md
+  s_69170cb331b06b::t_48b8897541f957 4-5,10,19-20,23,28-30,36
+knowledge/locales/zh/who-can-use-waka.md
+  s_69170cb331b06b::t_9a8171d34bda38 3-5,10,16,21,27-29,33-36,38,43-44,46
+knowledge/manual/aisa-web-data.md
+  s_69170cb331b06b::t_47f072772c2f35 4,16,20,26,28,32,36-38,43
+knowledge/manual/approvals.md
+  s_69170cb331b06b::t_d0435a6a1db73f 4,16,34,36-37,41,43,51,56,58
+knowledge/manual/channel-slack.md
+  s_69170cb331b06b::t_97f4ee2cb2314f 3-4,16,18,25-26,30-33,36,40-46,50-51,54
+knowledge/manual/connect-your-tools.md
+  s_69170cb331b06b::t_c0b6af449614c4 4,16,20,32,34,36,43-46,50
+knowledge/manual/connected-accounts.md
+  s_69170cb331b06b::t_859c86bdb0bf09 21,32-34,36,41,48
+knowledge/manual/console-overview.md
+  s_69170cb331b06b::t_8276ebf626814b 3-4,16,20,24,29,56,64-65
+knowledge/manual/credits-and-billing.md
+  s_69170cb331b06b::t_5ae36f647540fb 4,16,20,41,44,49,51,62
+knowledge/manual/custom-mcp-servers.md
+  s_69170cb331b06b::t_3b8c67cf8a6b79 16,28,31,33,43,49
+knowledge/manual/data-and-privacy.md
+  s_69170cb331b06b::t_03b991e9db1fe5 4,16,20,23,29,31,42-43,53-55,61-62
+knowledge/manual/files-and-code.md
+  s_69170cb331b06b::t_2d7b6f38da2ef4 4,16,21,23,25,31,44,52,54
+knowledge/manual/getting-started.md
+  s_69170cb331b06b::t_c4bea71c49b225 4,16,20,27,29,31-33,40,45,47
+knowledge/manual/link-telegram.md
+  s_69170cb331b06b::t_d1196dd5c0a640 4,16,24,28,34,36-38
+knowledge/manual/link-whatsapp.md
+  s_69170cb331b06b::t_2ea0f9f7fc7280 4,16,28-29,35,37
+knowledge/manual/memory.md
+  s_69170cb331b06b::t_16f4a485172d1b 3-4,16,19,28,31-32,43,48-49,54
+knowledge/manual/online-docs.md
+  s_69170cb331b06b::t_f05222660a40b3 4,16,28,36-38
+knowledge/manual/overview.md
+  s_69170cb331b06b::t_a0c45cc53406f6 3-4,16,18,24,28,34,36,45-47,53
+knowledge/manual/scheduled-tasks.md
+  s_69170cb331b06b::t_05d2fb13d8ea1f 4,16,24,32,52
+knowledge/manual/skills.md
+  s_69170cb331b06b::t_72ff16d3061783 4,16,18,39,45,47,53,56,60
+knowledge/manual/team-members-and-roles.md
+  s_69170cb331b06b::t_98503fe944acc4 4,16,19,21,27,32,45,48
+knowledge/manual/top-ups.md
+  s_69170cb331b06b::t_b47e76b90bef80 16,22,27,40-41,53
+knowledge/manual/unsupported-and-boundaries.md
+  s_69170cb331b06b::t_0b2db17ddd001d 3-4,16,26-29,34-36,40,43
+knowledge/manual/web-chat.md
+  s_69170cb331b06b::t_a490d935faa039 4,16,25-26,29,34-36,42
+knowledge/manual/who-can-use-waka.md
+  s_69170cb331b06b::t_33612cc33b4e1b 3-4,16,22,33-35,39-42,44,49-50,52
+knowledge/unreleased.json
+  s_69170cb331b06b::t_b225d79eb4a85f 4,9
+packages/connector-client/src/mcp-oauth.test.ts
+  s_69170cb331b06b::t_78abc156cb547f 97,145
+packages/connector-client/src/mcp-oauth.ts
+  s_69170cb331b06b::t_8367e83dc01da1 146,152
+packages/connector-client/src/project.test.ts
+  s_69170cb331b06b::t_6d1a5b68d7e5b1 36
+packages/connector-client/src/project.ts
+  s_69170cb331b06b::t_0659e8f5d667e2 179,333
+scripts/e2e/fake-slack.mjs
+  s_69170cb331b06b::t_483433d6b1b63a 35
+scripts/e2e/report.mjs
+  s_69170cb331b06b::t_0c1a7f28c0a505 171
+scripts/e2e/specs/members-invite.spec.mjs
+  s_69170cb331b06b::t_7761dcb4bb1073 24
+scripts/e2e/specs/team-onboarding.spec.mjs
+  s_69170cb331b06b::t_32f96610b1017e 27,104-105,141
+scripts/e2e/specs/web-analytics-seo.spec.mjs
+  s_69170cb331b06b::t_5dd09231607256 76
+scripts/e2e/specs/web-chat-app-connect.spec.mjs
+  s_69170cb331b06b::t_c9dd9fd676c2ac 43,45,70,147,213
+scripts/e2e/specs/web-chat-apps.spec.mjs
+  s_69170cb331b06b::t_d0cb1fe421b3e4 91,114-115,123,144,157,178,198,202,205,208,217,237-238,250-251,253,263,279,282,284
+scripts/e2e/specs/web-chat.spec.mjs
+  s_69170cb331b06b::t_e8cf1db5402b2b 53,114,295,366,376,382,393,408,494,528,533,614,616,650,846,978,1096
+scripts/e2e/specs/web-connector-disconnect.spec.mjs
+  s_69170cb331b06b::t_00cd72d2208495 40,155,179
+scripts/e2e/specs/web-docs-site.spec.mjs
+  s_69170cb331b06b::t_f7177ce791fc03 19-20,27,29,31,53,121,178,180
+scripts/e2e/specs/web-docs.spec.mjs
+  s_69170cb331b06b::t_090aefba06bfc5 40,63,65,67,97
+scripts/e2e/specs/web-follow-up.spec.mjs
+  s_69170cb331b06b::t_e6578c33bfc776 37,43,101,109
+scripts/e2e/specs/web-landing.spec.mjs
+  s_69170cb331b06b::t_20706f49f57c21 28,63,80,103,111,138,163,171-172,184,202,221,238,325
+scripts/e2e/specs/web-locale-email.spec.mjs
+  s_69170cb331b06b::t_f81122a4b211f2 36,49,63,81
+scripts/e2e/specs/web-manual.spec.mjs
+  s_69170cb331b06b::t_ed36614759cc17 100
+scripts/e2e/specs/web-memory.spec.mjs
+  s_69170cb331b06b::t_d75890bcac0011 81,120,193
+scripts/e2e/specs/web-oauth-settings.spec.mjs
+  s_69170cb331b06b::t_c0afd8d99a67bb 38,79,152,182
+scripts/e2e/specs/web-playbooks.spec.mjs
+  s_69170cb331b06b::t_1fbd2f95bc6511 81
+scripts/e2e/specs/web-portuguese.spec.mjs
+  s_69170cb331b06b::t_e4d132236727e2 29,47,68,73
+scripts/e2e/specs/web-product-pages.spec.mjs
+  s_69170cb331b06b::t_99b1393000b097 45,75-76,92,94-96,200,202,205
+scripts/e2e/specs/web-request-errors.spec.mjs
+  s_69170cb331b06b::t_0d6ef7e31e7228 70
+scripts/e2e/specs/web-scheduled-aisa-budget.spec.mjs
+  s_69170cb331b06b::t_67b50321a3e0f2 39,185,219,247
+scripts/e2e/specs/web-scheduled-task-mode.spec.mjs
+  s_69170cb331b06b::t_a82736a4a00e97 23,80,94,163
+scripts/e2e/specs/web-scheduled-tasks.spec.mjs
+  s_69170cb331b06b::t_619706fd3f6e8e 79,148,185,208,246,267
+scripts/e2e/specs/web-skill-management.spec.mjs
+  s_69170cb331b06b::t_d6d0161bd8e6a2 30,62,97,102,128
+scripts/e2e/specs/web-skills-showcase.spec.mjs
+  s_69170cb331b06b::t_d59c04f4bc1a89 16,80
+scripts/e2e/specs/web-skills.spec.mjs
+  s_69170cb331b06b::t_a1483164ced6ec 49,63,70,89,146,179
+scripts/e2e/specs/web-slack.spec.mjs
+  s_69170cb331b06b::t_a9d5c83c770cff 112,186,267,285,354,443,445-446,465,611,618,626,635,652,663
+scripts/e2e/specs/web-smoke.spec.mjs
+  s_69170cb331b06b::t_0b51fde1a1f75a 4,7
+scripts/e2e/specs/web-stripe-pix.spec.mjs
+  s_69170cb331b06b::t_06e2190d7e327b 49,56,58,63,85,171,217,226-228,230,233,260,264,267
+scripts/e2e/specs/web-telegram.spec.mjs
+  s_69170cb331b06b::t_59ec883a40af33 18,95,163,173,184,189
+scripts/e2e/specs/web-whatsapp-deploy.spec.mjs
+  s_69170cb331b06b::t_4d924222d70b3e 17,96,122,173,192,238
+scripts/e2e/whatsapp-eve.mjs
+  s_69170cb331b06b::t_b703d619e33018 150,153
+skills/account-tracker/references/aisa-tools.md
+  s_69170cb331b06b::t_2ebcbff73a38be 94
+skills/account-tracker/scripts/tracker.py
+  s_69170cb331b06b::t_7e3c704780d6a6 8
+skills/account-tracker/solution.md
+  s_69170cb331b06b::t_040d812c1dd63b 12,30,34-36,41,52,58,64,66,69,71,76,98-99,105,116,122,128,130,133,135,140,158,162-164,169,180,186,192,194,197,199
+skills/ad-library-spy/SKILL.md
+  s_69170cb331b06b::t_16ba781252e9ae 3,64,74-75
+skills/ad-library-spy/solution.md
+  s_69170cb331b06b::t_479a5361ec8fc6 12,33,36,40,44,46,48,51,56,60,62,65,67,72,81,93,100,106,108,111,116,120,122,125,127,132,141,153,156,160,164,166,168,171,176,180,182,185,187
+skills/ai-visibility-check/SKILL.md
+  s_69170cb331b06b::t_e8d5983f0eb22d 61
+skills/ai-visibility-check/references/aisa-tools.md
+  s_69170cb331b06b::t_79e83b1e980fa6 38
+skills/ai-visibility-check/solution.md
+  s_69170cb331b06b::t_d97ef9e1f3ffa1 12,33-36,40,56,59-60,65,67,72,93-96,100,116,119-120,125,127,132,153-156,160,176,179-180,185,187
+skills/amazon-category-report/SKILL.md
+  s_69170cb331b06b::t_204dca13a2c026 3,32,102-103
+skills/amazon-category-report/references/aisa-data.md
+  s_69170cb331b06b::t_b8baf850e72ea5 1,3,5,15
+skills/amazon-category-report/references/first-batch-schema.md
+  s_69170cb331b06b::t_0b175064c44567 1,3,70,72
+skills/amazon-category-report/scripts/build_first_batch.py
+  s_69170cb331b06b::t_ca5eb678d7ef9a 2,5,20,698,729,3669
+skills/amazon-category-report/scripts/collect_stage.py
+  s_69170cb331b06b::t_c4780238717ea0 2,5,61,309,340,342,377,1422,1436
+skills/amazon-category-report/scripts/merchant_decisions.py
+  s_69170cb331b06b::t_35fd642f7d4041 2579
+skills/amazon-category-report/solution.md
+  s_69170cb331b06b::t_50d4e07af05efb 12,33-34,36,40,55,59-61,64,66,71,92,99,114,120,123,125,130,151-152,154,158,173,177-179,182,184
+skills/b2b-lead-finder/SKILL.md
+  s_69170cb331b06b::t_0e4e5ae1721173 65
+skills/b2b-lead-finder/solution.md
+  s_69170cb331b06b::t_0de009c02c5214 12,30,34-37,41,43,58,60-66,69,71,76,94,98,100,105,107,122-125,128-129,133,135,140,158,162-165,169,171,186,188-189,191-192,194,197,199
+skills/cn-content-research/references/aisa-tools.md
+  s_69170cb331b06b::t_15683bc36e3568 72
+skills/cn-content-research/scripts/cn_content.py
+  s_69170cb331b06b::t_b08e72f1cc868e 9
+skills/cn-content-research/solution.md
+  s_69170cb331b06b::t_655b05e480ee44 12,33-35,40,59,65,70,72,77,98-99,105,124,130,135,137,142,163-165,170,189,195,200,202
+skills/competitor-site-intel/solution.md
+  s_69170cb331b06b::t_6539cb48d94f93 12,28,33-35,40,56,58,65,67,72,93-94,100,116,118,125,127,132,148,154-155,160,176,178,185,187
+skills/demand-signal-finder/references/aisa-tools.md
+  s_69170cb331b06b::t_7e983495fa5f2b 51
+skills/demand-signal-finder/scripts/signals.py
+  s_69170cb331b06b::t_69f6e6f63f23fa 8
+skills/demand-signal-finder/solution.md
+  s_69170cb331b06b::t_22831692e1816c 12,33-35,40,45,60,64,68,71,73,78,99-101,106,126,130,134,137,139,144,165-167,172,177,192,196,200,203,205
+skills/docx/SKILL.md
+  s_69170cb331b06b::t_9f5555f539ed17 10
+skills/influencer-outreach/SKILL.md
+  s_69170cb331b06b::t_5c5ba1a8150f91 71
+skills/influencer-outreach/solution.md
+  s_69170cb331b06b::t_8f1906adda8370 12,33-34,36,40,53-54,56,58-62,65,67,72,93,100,114,116,118-120,122,125,127,132,153-154,156,160,174,176,178-182,185,187
+skills/keyword-niche-research/references/keyword_report.py
+  s_69170cb331b06b::t_04efec8e22bcc2 32
+skills/keyword-niche-research/solution.md
+  s_69170cb331b06b::t_03403f119cfee0 12,28,33-36,40,55,57,61-62,66,68,73,89,94-95,101,116,118,122-123,127,129,134,150,155-158,162,177,179,183-185,188,190
+skills/pdf/SKILL.md
+  s_69170cb331b06b::t_31fa8c43e5270c 10,238
+skills/pptx/SKILL.md
+  s_69170cb331b06b::t_920efd60705d46 10
+skills/social-trend-radar/references/aisa-tools.md
+  s_69170cb331b06b::t_db1040ad83f719 98
+skills/social-trend-radar/scripts/radar.py
+  s_69170cb331b06b::t_af99baaac60a27 8
+skills/social-trend-radar/solution.md
+  s_69170cb331b06b::t_0b694205b50500 12,33-35,40,58,62,64,69,71,76,97-98,104,122,128,133,135,140,161-163,168,186,190,192,197,199
+skills/voice-of-customer-miner/references/aisa-tools.md
+  s_69170cb331b06b::t_7881e5e90aab8b 109
+skills/voice-of-customer-miner/scripts/voc.py
+  s_69170cb331b06b::t_a54241a86511cd 8
+skills/voice-of-customer-miner/solution.md
+  s_69170cb331b06b::t_34b834eb801994 12,33-35,40,58,66,69,71,76,97-98,104,122,130,133,135,140,161-163,168,186,194,197,199
+skills/xlsx/SKILL.md
+  s_69170cb331b06b::t_c8d7c03087992c 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3dea1174d687e7984ad82e3403fd4e7a7ca3e1be",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "opencolin <colin@lowenberg.org>"
+    }
+  }
+}
