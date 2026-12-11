@@ -1,0 +1,21 @@
+README.md
+  s_69170cb331b06b::t_f211c3225cc3f1 11
+README.zh-CN.md
+  s_69170cb331b06b::t_c65e7c43da09f8 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bbc3be5a5eb8c9b75ce2a8bf97a2aaf6d6407fdc",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
