@@ -1,0 +1,23 @@
+scripts/rebrand-bob.test.mjs
+  s_69170cb331b06b::t_5dc74f390406c9 1-59
+package.json
+  s_69170cb331b06b::t_7e0a55ab4cfb0b 18
+scripts/rebrand-bob.mjs
+  s_69170cb331b06b::t_d75638828e7d31 1-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8d8febbdeb28caa89cbf4d5ca5b857743b1f1591",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
