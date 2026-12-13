@@ -1,0 +1,19 @@
+docs/plans/imessage-linq.md
+  s_69170cb331b06b::t_6fa735e6c5dc5b 1-227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b3d9e9f3684fe9ab336493472fe68811311e19a",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
