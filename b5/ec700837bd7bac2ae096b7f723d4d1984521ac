@@ -1,0 +1,33 @@
+.gitleaks.toml
+  s_69170cb331b06b::t_7f9fdc12d43e8c 36-41
+apps/web/agent/lib/channel-health.test.ts
+  s_69170cb331b06b::t_e334b75c7a1617 227
+apps/web/agent/lib/imessage-scheduled.test.ts
+  s_69170cb331b06b::t_48bb7703c3cc2e 32
+apps/web/lib/api/imessage-binding.ts
+  s_69170cb331b06b::t_3328552daf45ba 55
+apps/web/lib/deploy-link.test.ts
+  s_69170cb331b06b::t_8c7ec5390d0328 40-42,45-47
+knip.json
+  s_69170cb331b06b::t_c8267d16a73ad4 9
+packages/db/src/index.ts
+  s_69170cb331b06b::t_b532173a734a01 184
+scripts/check-deploy-env.test.mjs
+  s_69170cb331b06b::t_5bafbcafcfc2ae 59-73,76-78,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5ec700837bd7bac2ae096b7f723d4d1984521ac",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
