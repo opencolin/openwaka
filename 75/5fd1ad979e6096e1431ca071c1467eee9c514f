@@ -1,0 +1,81 @@
+apps/web/components/imessage-link-row.tsx
+  s_69170cb331b06b::t_255cb70f791a42 1-403
+apps/web/lib/api/imessage-binding.test.ts
+  s_69170cb331b06b::t_908a39e0ba0cbf 1-178
+.gitignore
+  s_69170cb331b06b::t_c6fb1f76a0f0b3 73
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_97e6aadf30f5ac 105-106
+apps/web/app/(app)/(workbench)/bots/page.tsx
+  s_69170cb331b06b::t_952e4b15ae169e 19
+apps/web/app/api/orgs/[orgId]/channels/imessage/route.ts
+  s_69170cb331b06b::t_7be4bde6575c09 1-40
+apps/web/components/bots-view.tsx
+  s_69170cb331b06b::t_45662bbd8c3c16 15,52,55,113-115,127
+apps/web/components/brand-icons.tsx
+  s_69170cb331b06b::t_51bfeefdb85594 7,10,16,50-61
+apps/web/components/channel-card.tsx
+  s_69170cb331b06b::t_1b5cda377b6c8e 12-13,43-46,49,53-54
+apps/web/components/chat-view.tsx
+  s_69170cb331b06b::t_49e0a45d68d9d5 610-611,624-625,628,665-686
+apps/web/components/members-view.tsx
+  s_69170cb331b06b::t_44c11a9506244a 379,837,843
+apps/web/components/reminder-parts.tsx
+  s_69170cb331b06b::t_f6ba78246f58b0 100,105
+apps/web/lib/api/imessage-binding.ts
+  s_69170cb331b06b::t_e9e6420d349275 1-69
+apps/web/lib/api/real-client.ts
+  s_69170cb331b06b::t_76d778eb176b65 96-97
+apps/web/lib/api/reminder-view-model.test.ts
+  s_69170cb331b06b::t_3f8958ec15195f 83-96
+apps/web/lib/api/reminders-api.ts
+  s_69170cb331b06b::t_7fc90f344c2baa 278
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_2ebfdfe93d1ce4 268,276-279,287-292
+apps/web/lib/api/team-api.ts
+  s_69170cb331b06b::t_96fe9289fedc23 17-18,36,48,60-61
+apps/web/lib/channel-view.test.ts
+  s_69170cb331b06b::t_1b195fb83e0926 98-99,104-107,130-132
+apps/web/lib/channel-view.ts
+  s_69170cb331b06b::t_37e01efd7afad5 2,36-38,124-125
+apps/web/lib/channels-data.ts
+  s_69170cb331b06b::t_9b457c1b69a730 5,43,55
+apps/web/lib/chat-apps.ts
+  s_69170cb331b06b::t_a8d36b62208c0a 1,6,17,31
+apps/web/lib/error-copy.ts
+  s_69170cb331b06b::t_737eb64e1b03de 71
+apps/web/lib/i18n.tsx
+  s_69170cb331b06b::t_be03ca8c9fbee1 34-53,457-459,496,1061-1080,1484-1486,1523
+apps/web/lib/imessage-link-view.ts
+  s_69170cb331b06b::t_2ae0e613deaca3 1-59
+apps/web/lib/locales/pt-BR.json
+  s_69170cb331b06b::t_ce19dafe35aafe 12-31,425-427,464
+apps/web/lib/member-chat-apps.ts
+  s_69170cb331b06b::t_2ed595382089e9 14-15
+apps/web/lib/reminder-view-model.test.ts
+  s_69170cb331b06b::t_6c35fe20028542 68-70
+apps/web/lib/reminder-view-model.ts
+  s_69170cb331b06b::t_2556c2c017b628 31-32
+apps/web/package.json
+  s_69170cb331b06b::t_12e8796a393421 20
+docs/channels.md
+  s_69170cb331b06b::t_d55db3c3862114 194-195,199,202-203
+docs/plans/imessage-linq.md
+  s_69170cb331b06b::t_7eb48245f6ac2b 198,210-216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "755fd1ad979e6096e1431ca071c1467eee9c514f",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
