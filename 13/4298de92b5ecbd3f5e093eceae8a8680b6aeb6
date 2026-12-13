@@ -1,0 +1,55 @@
+.env.example
+  s_69170cb331b06b::t_a0daa9120cebea 24-28
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_9574b5cdaf0401 1-223
+apps/web/agent/channels/whatsapp.ts
+  s_69170cb331b06b::t_41c3a9b41b7c72 10,19,121,137-145
+apps/web/agent/lib/final-reply.ts
+  s_69170cb331b06b::t_17a08d41a02507 14,75-76
+apps/web/agent/lib/imessage-auth.ts
+  s_69170cb331b06b::t_2bb22a059e3f16 1-21
+apps/web/agent/lib/imessage-channel.test.ts
+  s_69170cb331b06b::t_6071829af0ba97 1-165
+apps/web/agent/lib/imessage-intake.test.ts
+  s_69170cb331b06b::t_310e3528a24ff1 1-124
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_03f3f04f127add 1-162
+apps/web/agent/lib/typed-approvals.ts
+  s_69170cb331b06b::t_726c63430ef7a4 1-125
+apps/web/agent/lib/whatsapp-auth.ts
+  s_69170cb331b06b::t_001fa3e7780d77 6
+apps/web/package.json
+  s_69170cb331b06b::t_867c45f8d1e6a1 20,38
+docs/deploy/env.md
+  s_69170cb331b06b::t_7d2100d19c5528 70-81
+docs/plans/imessage-linq.md
+  s_69170cb331b06b::t_4b21076754501c 133-136,140-147,195-196,200,208-209,237
+packages/db/src/chat.ts
+  s_69170cb331b06b::t_0bed8463ab3246 8
+packages/db/src/imessage-binding.test.ts
+  s_69170cb331b06b::t_75af0772cf8c9d 48-50,110-123,133,139,152,167,174
+packages/db/src/imessage-binding.ts
+  s_69170cb331b06b::t_78e982778bd42c 9-10,107-111,120-123,130,154-162
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_eea1989822ffa0 1-20
+packages/db/src/index.ts
+  s_69170cb331b06b::t_7cd4d328156f46 186-188
+pnpm-lock.yaml
+  s_69170cb331b06b::t_703e61649ab20c 252-254,341,1424-1431,6338-6340,7727-7736,10519,10526,12894-12895
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "134298de92b5ecbd3f5e093eceae8a8680b6aeb6",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
