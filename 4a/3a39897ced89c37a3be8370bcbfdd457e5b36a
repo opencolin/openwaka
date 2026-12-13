@@ -1,0 +1,21 @@
+docs/channels.md
+  s_69170cb331b06b::t_89ff03894c5dd2 165
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_b8660a79a15355 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a3a39897ced89c37a3be8370bcbfdd457e5b36a",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
