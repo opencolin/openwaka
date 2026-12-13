@@ -1,0 +1,39 @@
+packages/db/src/imessage.ts
+  s_69170cb331b06b::t_028a2629061753 1-62
+packages/db/src/imessage-binding.ts
+  s_69170cb331b06b::t_5b08d4bd76f47a 1-176
+docs/plans/imessage-linq.md
+  s_69170cb331b06b::t_3de62e76314fba 85,92,96-103,130,144-145,193-195
+packages/db/drizzle/20261213052225_imessage_binding/migration.sql
+  s_69170cb331b06b::t_43231a59ebbb83 1-39
+packages/db/drizzle/20261213052225_imessage_binding/snapshot.json
+  s_69170cb331b06b::t_ac8075bb1360cb 1-325
+packages/db/package.json
+  s_69170cb331b06b::t_51387f7f62776c 11
+packages/db/src/imessage-binding.test.ts
+  s_69170cb331b06b::t_52cbbf37837850 1-217
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_e1237c7419da14 1-52
+packages/db/src/index.ts
+  s_69170cb331b06b::t_4a458986bd850e 170-186
+packages/db/src/relations.ts
+  s_69170cb331b06b::t_0e7b0f8306a2fb 50,61-63
+packages/db/src/schema.ts
+  s_69170cb331b06b::t_07de8eea61792a 585-608
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e431d1f11008414d82eedf9eb6022e8b6c25e3ef",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
