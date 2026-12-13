@@ -1,0 +1,23 @@
+apps/web/agent/lib/imessage-intake.test.ts
+  s_69170cb331b06b::t_866a0a48561e52 1,6-7,117-129
+apps/web/agent/lib/memory-scope.ts
+  s_69170cb331b06b::t_4eb23e04bba058 2,115
+apps/web/agent/lib/tool-support.ts
+  s_69170cb331b06b::t_701a94795ae3ca 6,52-53,65-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d4b3912a015b8ad2004fed7c136c1d246b7e5016",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
