@@ -1,0 +1,69 @@
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_dcb4be156d806c 3-4,14,16-18,68-86,101-110,117-118,141,186-195,260-266
+apps/web/agent/instructions.md
+  s_69170cb331b06b::t_ff568faa906d22 5,71
+apps/web/agent/lib/channel-health.test.ts
+  s_69170cb331b06b::t_955c914754745c 225-239
+apps/web/agent/lib/channel-health.ts
+  s_69170cb331b06b::t_4b49b673240820 1,100-110,143-145
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_8ddbd4087b20cb 118
+apps/web/agent/lib/connector-approval-copy.ts
+  s_69170cb331b06b::t_009ceb4c6a0c42 113
+apps/web/agent/lib/identity.ts
+  s_69170cb331b06b::t_9411e76938bdec 1,12,31-35,51
+apps/web/agent/lib/imessage-auth.ts
+  s_69170cb331b06b::t_2cde2170e61b87 1,22-48
+apps/web/agent/lib/imessage-scheduled.test.ts
+  s_69170cb331b06b::t_2950064575996e 1-94
+apps/web/agent/lib/langfuse-trace.ts
+  s_69170cb331b06b::t_af9cdbaf83bf7a 27
+apps/web/agent/lib/runtime-capabilities.ts
+  s_69170cb331b06b::t_ab88799697d5ef 3,80,135,178-181
+apps/web/agent/lib/scheduled-run.ts
+  s_69170cb331b06b::t_0866007c571c25 8,59,146-152,164
+apps/web/agent/lib/skill-command.ts
+  s_69170cb331b06b::t_5551f4a8a711ea 38
+apps/web/agent/lib/tool-support.ts
+  s_69170cb331b06b::t_50f92da98d40e2 6,52-57
+apps/web/agent/schedules/reminders.ts
+  s_69170cb331b06b::t_c90c0c9f234940 3,25-26
+apps/web/agent/tools/docs.ts
+  s_69170cb331b06b::t_316dee85c2e7cd 103-108
+apps/web/agent/tools/reminders.ts
+  s_69170cb331b06b::t_d9e1e07a194a3f 38,252-254,284
+apps/web/agent/tools/send_file.ts
+  s_69170cb331b06b::t_d94dcf17c010ca 39-43
+apps/web/package.json
+  s_69170cb331b06b::t_bca55a9bef49fc 20
+docs/observability.md
+  s_69170cb331b06b::t_3a8962e121bc42 84
+docs/plans/imessage-linq.md
+  s_69170cb331b06b::t_0a4b1af20fc8ca 197,202-213
+packages/db/src/deletion.ts
+  s_69170cb331b06b::t_2db7c459baf62a 5,386,406
+packages/db/src/imessage-binding.test.ts
+  s_69170cb331b06b::t_07ce5269c6fec5 29-30,234-253
+packages/db/src/imessage-binding.ts
+  s_69170cb331b06b::t_1c9cc15b7c5701 99-124,126-130,195-198
+packages/db/src/reminder-management.ts
+  s_69170cb331b06b::t_93f5066589ac06 57
+packages/db/src/reminder-run.ts
+  s_69170cb331b06b::t_cce8bc5a6c00ad 25,45,82,96,148-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5250988a34b38ae741b37ed9447410a1e9248592",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
