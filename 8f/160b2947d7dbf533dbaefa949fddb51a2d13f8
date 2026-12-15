@@ -1,0 +1,53 @@
+README.md
+  s_69170cb331b06b::t_ee12586330cdc6 30,53
+README.zh-CN.md
+  s_69170cb331b06b::t_464d22c1c315e4 30,53
+docs/architecture.md
+  s_69170cb331b06b::t_c2d19ea30b0220 27,49
+docs/auth-and-teams.md
+  s_69170cb331b06b::t_b32204ca9a8ec5 189,252
+docs/channels.md
+  s_69170cb331b06b::t_4bc4c392c84d2a 8,25-26,31,163,165-191,195,203,212,216,221,231-232,240,247-251,294,299,302
+docs/deploy/env.md
+  s_69170cb331b06b::t_b9f1694b3bb002 14
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_edd7cfd0d7f3e1 82-84,87,98-116,118-121,123,125-129,131-135
+docs/observability.md
+  s_69170cb331b06b::t_77e515d667d2e4 104
+docs/privacy.md
+  s_69170cb331b06b::t_d0374c053a553b 39
+docs/scheduled-tasks.md
+  s_69170cb331b06b::t_1539fc56a55045 106
+docs/security.md
+  s_69170cb331b06b::t_2bd0a33b714431 66,73
+docs/testing.md
+  s_69170cb331b06b::t_0870303cd58cd3 290,296-297
+knowledge/locales/pt-BR/link-imessage.md
+  s_69170cb331b06b::t_622a98f9eb6d8f 4-5,10,16,21,23,34-35,48
+knowledge/locales/pt-BR/who-can-use-waka.md
+  s_69170cb331b06b::t_878b860d0d5e3a 5,21
+knowledge/locales/zh/link-imessage.md
+  s_69170cb331b06b::t_4fefd641f927da 4-5,10,16,21,23,34-35,48
+knowledge/locales/zh/who-can-use-waka.md
+  s_69170cb331b06b::t_1b54fe22704a27 5,21
+knowledge/manual/link-imessage.md
+  s_69170cb331b06b::t_23d90f4c01a9ae 4,16,22,27,29,40-41,54
+knowledge/manual/who-can-use-waka.md
+  s_69170cb331b06b::t_e399e811786c46 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f160b2947d7dbf533dbaefa949fddb51a2d13f8",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
