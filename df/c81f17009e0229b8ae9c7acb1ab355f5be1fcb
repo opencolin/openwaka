@@ -1,0 +1,85 @@
+.env.example
+  s_69170cb331b06b::t_21a6187d696f0f 34-40
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_6d192e2ebf1d25 2,8,14,28-30,34,38,40,113-114,117,120,122-123,143,146-147,154-172,175,179,195,212
+apps/web/agent/lib/channel-health.ts
+  s_69170cb331b06b::t_0995cea1d73862 1,7,134-139
+apps/web/agent/lib/final-reply.ts
+  s_69170cb331b06b::t_da0bcdfc0a1e22 75
+apps/web/agent/lib/identity.ts
+  s_69170cb331b06b::t_9d950ce7a60616 32
+apps/web/agent/lib/imessage-auth.ts
+  s_69170cb331b06b::t_323520061d924a 5
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_1a7d0d15c0cd4e 85,150
+apps/web/agent/lib/imessage-linq.ts
+  s_69170cb331b06b::t_468c722bc1fb7e 1-50
+apps/web/agent/lib/imessage-photon-channel.test.ts
+  s_69170cb331b06b::t_7e42b1521204a5 1-375
+apps/web/agent/lib/imessage-photon.ts
+  s_69170cb331b06b::t_8130e2d81bcbdf 1-83
+apps/web/agent/lib/imessage-provider.ts
+  s_69170cb331b06b::t_f1138a1e7f9611 1-33
+apps/web/agent/schedules/reminders.ts
+  s_69170cb331b06b::t_85f1f5dbe1b333 3,27
+apps/web/app/api/orgs/[orgId]/channels/imessage/route.ts
+  s_69170cb331b06b::t_33f058ae03aacf 14-15,17,21,28-30
+apps/web/components/imessage-link-row.tsx
+  s_69170cb331b06b::t_305d2b8ac2c283 30,105,235-240,270,307-308,329
+apps/web/lib/api/imessage-binding.test.ts
+  s_69170cb331b06b::t_f68c95ddd2d315 180-182
+apps/web/lib/api/imessage-binding.ts
+  s_69170cb331b06b::t_87efc0ce7d46c2 2,9,23-26,31-33,41-42,45,51,56,64-65
+apps/web/lib/i18n.tsx
+  s_69170cb331b06b::t_f4a795015a2648 57,1165
+apps/web/lib/imessage-link-view.ts
+  s_69170cb331b06b::t_7251458610dbec 20-21,55-56
+apps/web/lib/locales/pt-BR.json
+  s_69170cb331b06b::t_37c38c8eb8408c 35
+apps/web/package.json
+  s_69170cb331b06b::t_2b6ae596743cea 20,48
+docs/architecture.md
+  s_69170cb331b06b::t_15bd79e79c1e7a 27,29,33,35,37
+docs/dependencies.md
+  s_69170cb331b06b::t_0a2899a2318e28 6,16,18,22,24,26,32-35,82,318,385,481-489,548,606-611,613-616,618-622,685-687,693-701,745,786-787,970,1018,1043-1045,1050,1074-1075,1146-1148,1150,1165,1168-1170,1241,1315,1443-1444,1448,1546-1547,1554,1576,1601-1603,1636,1780,1802,1827,1842-1843,1852,1874,1877,1879
+docs/dependency-audit.json
+  s_69170cb331b06b::t_9ddb26934ad3dd 2-5,23-54
+docs/deploy/env.md
+  s_69170cb331b06b::t_14720298e8f9f2 76-80,89-98
+docs/observability.md
+  s_69170cb331b06b::t_99253c43adbe6e 93,115-116
+packages/db/src/imessage-binding.ts
+  s_69170cb331b06b::t_fc1f0bab574863 9
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_c2bdb4f46df11c 1,3-7,9-10,12,16-35,37-57
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_2bba96689faccf 12,54-79
+packages/db/src/imessage.ts
+  s_69170cb331b06b::t_4c62fa12eda471 5-6,9-12,24,29-33
+packages/db/src/index.ts
+  s_69170cb331b06b::t_7630ff76155d40 203-204
+pnpm-lock.yaml
+  s_69170cb331b06b::t_9cb34e9fa3be67 282-284,871-873,1240-1248,1459-1461,1585-1592,1601-1606,1613-1624,1631-1636,1649-1666,1673-1678,1685-1690,1703-1714,1727-1732,1740-1746,2070-2085,2101-2127,2493-2495,2681-2695,3495-3497,3749-3751,3823-3825,3841-3847,3864-3867,3962-3968,4225-4234,4238-4240,4427-4429,4437-4448,4794-4796,5120-5122,5524-5529,5540-5543,5916-5921,5946-5948,6001-6004,6075-6083,6252-6255,6788-6790,6864-6867,6955-6957,6980-6988,7021-7024,7059-7062,7075-7078,7083-7086,7548-7549,7886-7897,8052-8053,8174-8182,8189-8192,8198-8211,8219-8227,8244-8272,8282-8287,8294-8303,8320-8333,8348-8353,8362-8368,8556-8602,8624-8643,9010-9011,9189-9214,9925-9926,10181-10182,10252-10253,10270-10292,10315-10320,10386-10395,10663-10674,10679-10684,10714-10718,10728-10733,11263-11264,11648-11654,12018-12021,12030-12031,12670-12679,12706-12709,12774-12780,12895-12907,13045-13058,13761-13762,13873-13874,13991-13995,14019-14024,14080-14085,14107-14108,14118-14119,14134-14143
+pnpm-workspace.yaml
+  s_69170cb331b06b::t_3a3a4eb31d9312 27-28
+scripts/dependency-roles.json
+  s_69170cb331b06b::t_09d73d6e256d35 26,271,307-308,323,338-340,343-344,346,351,355-357,361-369,398,416-417,442,481,498-500,524-525,585-587,589,596,658,716,795-796,878-879,886,901,917-919,951,1063,1095,1102-1103
+scripts/e2e/stack.mjs
+  s_69170cb331b06b::t_8e7aae85895091 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dfc81f17009e0229b8ae9c7acb1ab355f5be1fcb",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
