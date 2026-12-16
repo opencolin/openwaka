@@ -1,0 +1,33 @@
+docs/channels.md
+  s_69170cb331b06b::t_ba9caf78a62616 126
+scripts/e2e/whatsapp-eve.mjs
+  s_69170cb331b06b::t_781f72668b4619 173-190
+  s_69170cb331b06b::t_c545f87e1519c4 10-11
+apps/web/agent/channels/whatsapp.ts
+  s_69170cb331b06b::t_0167141f26fc90 69-70
+scripts/e2e/count-model-calls.mjs
+  s_69170cb331b06b::t_f9de45ed6dbae3 80-81
+apps/web/agent/lib/whatsapp-channel.test.ts
+  s_69170cb331b06b::t_36c7f493d93bbf 1-23,25-192
+  s_69170cb331b06b::t_239f99a2f97ef3 24
+apps/web/package.json
+  s_69170cb331b06b::t_ad93870a5c8fdd 20
+docs/testing.md
+  s_69170cb331b06b::t_b445039581e343 290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5ab633a3f7448ae38b5365f13aaad2a5ad1e1692",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
