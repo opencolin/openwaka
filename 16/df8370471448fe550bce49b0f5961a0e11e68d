@@ -1,0 +1,73 @@
+apps/web/agent/lib/imessage-provider.ts
+  s_69170cb331b06b::t_23253213e4e6fb 14-15,18,20-21,27-28
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_c6434a76d5975d 17,19,22,26,29,34-35,48,50,55-58
+.env.example
+  s_69170cb331b06b::t_37dc8391d59783 34-35
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_163fbe50095ee1 74,117
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_055095ed408c38 173
+apps/web/agent/lib/imessage-photon-channel.test.ts
+  s_69170cb331b06b::t_72492b2469ee06 23,105,226-228,409
+apps/web/agent/lib/imessage-photon.ts
+  s_69170cb331b06b::t_c3b2a7074eaefc 15
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_d4adcd02b631dd 275
+apps/web/package.json
+  s_69170cb331b06b::t_0515673c4df68f 20
+docs/channels.md
+  s_69170cb331b06b::t_6bd5a9d115962d 25,163,166,168,172,174-186,197,253
+docs/deploy/env.md
+  s_69170cb331b06b::t_6490549d99f4a5 87,92,95
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_a42f034eaca531 82,100,104-106,111,115,120-123,136
+docs/observability.md
+  s_69170cb331b06b::t_0d5f0a341529e2 92,116-117
+docs/privacy.md
+  s_69170cb331b06b::t_04568a92226b8c 40
+docs/testing.md
+  s_69170cb331b06b::t_d6edc4be837a51 299,306,312
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_e159c803b28a14 62,66,73,77,81-82,87
+packages/db/src/index.ts
+  s_69170cb331b06b::t_ead8980d13071a 205
+scripts/dependency-roles.json
+  s_69170cb331b06b::t_d1dd512553d1c7 26,344,975
+scripts/e2e/specs/web-chat-apps.spec.mjs
+  s_69170cb331b06b::t_412557a74508ba 8
+scripts/e2e/specs/web-imessage.spec.mjs
+  s_69170cb331b06b::t_230f3316ccdf83 36,252,269
+scripts/e2e/stack.mjs
+  s_69170cb331b06b::t_dbf9f6ce642a3a 26-27
+docs/architecture.md
+  s_9141832999ca18::t_f674c6fb485c41 27,29,33,35,37
+docs/dependencies.md
+  s_9141832999ca18::t_47ac6c3724a670 6,16,18,22,24,26,80,316,654,1659
+docs/dependency-audit.json
+  s_9141832999ca18::t_355b22b4027905 2-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "16df8370471448fe550bce49b0f5961a0e11e68d",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    },
+    "s_9141832999ca18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a27d08bc57f21af19",
+        "model": "unknown"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
