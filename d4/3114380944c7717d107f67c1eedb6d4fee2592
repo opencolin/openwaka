@@ -1,0 +1,70 @@
+packages/db/src/imessage.ts
+  s_69170cb331b06b::t_1f8ab91a4b621d 10,13-14,19-20,32
+packages/db/src/schema.ts
+  s_69170cb331b06b::t_4fcd4cde94fd31 629-632,640
+  s_69170cb331b06b::t_a3706b3915c9b2 650
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_dd97466e02dac8 117,121,148
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_6299e24946d032 167
+apps/web/agent/lib/imessage-intake.test.ts
+  s_69170cb331b06b::t_d93bd905f4b892 43
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_0916a9891e528a 99,103,111,166
+apps/web/agent/lib/imessage-linq.ts
+  s_69170cb331b06b::t_03f8f2915baded 12,46
+apps/web/agent/lib/imessage-photon-channel.test.ts
+  s_69170cb331b06b::t_cf899d64f5930d 182,246,354,369,371-373
+apps/web/agent/lib/imessage-photon.ts
+  s_69170cb331b06b::t_44bc7bee7e86a2 41
+apps/web/agent/lib/imessage-scheduled.test.ts
+  s_69170cb331b06b::t_541891be3b75c5 27
+apps/web/agent/lib/runtime-capabilities.ts
+  s_69170cb331b06b::t_e87658c4e8c2f6 66,112
+apps/web/app/api/orgs/[orgId]/channels/imessage/route.ts
+  s_69170cb331b06b::t_abd4195f608042 17
+apps/web/components/imessage-link-row.tsx
+  s_69170cb331b06b::t_6e9e606d421bbd 270
+apps/web/lib/api/imessage-binding.test.ts
+  s_69170cb331b06b::t_772c4ff0ecd6e0 24,87,90,92,100,107,140,146,160,169,176
+apps/web/lib/api/imessage-binding.ts
+  s_69170cb331b06b::t_89807b99e6e325 25,28,34,37-38,45,65,69-70
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_ea8cf885b95a83 279,281
+apps/web/lib/api/team-api.ts
+  s_69170cb331b06b::t_c0c26e13c9fae2 43,52
+apps/web/lib/auth/account-flow.test.ts
+  s_69170cb331b06b::t_f71b14b20cc82b 546
+apps/web/lib/imessage-link-view.ts
+  s_69170cb331b06b::t_11b0fd90e70025 27-28,54,57-59,61
+packages/db/drizzle/20261215204303_imessage_binding/migration.sql
+  s_69170cb331b06b::t_b1a7a9cb610209 8,10,18
+packages/db/drizzle/20261215204303_imessage_binding/snapshot.json
+  s_69170cb331b06b::t_8f128e6317cc84 204,310
+packages/db/src/imessage-binding.test.ts
+  s_69170cb331b06b::t_23f9133b10edeb 48,92,241,244
+packages/db/src/imessage-binding.ts
+  s_69170cb331b06b::t_9c60183aefd644 16,22,33,41,84,87,95,175,178,220,226
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_3f31e2353df5ab 1,5-6,8,38,41,43,51,55
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_13ee2b72d4faed 5,47-52,64,67,70
+packages/db/src/reminder-run.ts
+  s_69170cb331b06b::t_16705a5bef18ac 161,167,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d43114380944c7717d107f67c1eedb6d4fee2592",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
