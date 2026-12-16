@@ -1,0 +1,24 @@
+apps/web/agent/lib/imessage-intake.test.ts
+  s_69170cb331b06b::t_43095da0ed33d6 85-100
+  s_69170cb331b06b::t_42ed87426ba7d2 26-31
+  s_69170cb331b06b::t_d45140a57a391c 77-80
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_8e84f22d2e2989 22-23
+  s_69170cb331b06b::t_d90c2d4f4fbae0 161-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "741c2099d7df89e0026f2e341d11b34919ee304f",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "unknown"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
