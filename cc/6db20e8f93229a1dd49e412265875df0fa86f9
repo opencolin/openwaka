@@ -1,0 +1,27 @@
+apps/web/agent/lib/imessage-linq.ts
+  s_69170cb331b06b::t_fbfe3cc80e955e 7
+knowledge/locales/de/link-imessage.md
+  s_69170cb331b06b::t_f4da1da2f0b3cc 5,41,43
+knowledge/locales/pt-BR/link-imessage.md
+  s_69170cb331b06b::t_6029f3d4700ec0 5,41,43
+knowledge/locales/zh/link-imessage.md
+  s_69170cb331b06b::t_a680e3fae6c717 5,41,43
+knowledge/manual/link-imessage.md
+  s_69170cb331b06b::t_3d6c69cb16ca2b 47,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc6db20e8f93229a1dd49e412265875df0fa86f9",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
