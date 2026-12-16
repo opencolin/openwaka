@@ -1,0 +1,35 @@
+knowledge/locales/de/link-imessage.md
+  s_7eae8e7d7b73ec::t_ef0b0c8e28190d 5,42,44
+knowledge/locales/pt-BR/link-imessage.md
+  s_7eae8e7d7b73ec::t_3b66c17446ab2a 5,42,44
+knowledge/locales/zh/link-imessage.md
+  s_7eae8e7d7b73ec::t_471f352dc3fd75 5,42,44
+packages/db/drizzle/20261215204303_imessage_binding/migration.sql
+  s_69170cb331b06b::t_b1a7a9cb610209 18
+knowledge/manual/link-imessage.md
+  s_7eae8e7d7b73ec::t_f9b542cd681efe 48,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8676fc3a086f30e68a7998fffb4781a48489b12b",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    },
+    "s_7eae8e7d7b73ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3e3b6b0-1586-4e83-8a8d-71118eb3ef7c",
+        "model": "unknown"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
