@@ -1,0 +1,59 @@
+apps/web/lib/channel-view.test.ts
+  s_69170cb331b06b::t_3167b98735b31e 100-101
+apps/web/agent/lib/imessage-intake.test.ts
+  s_69170cb331b06b::t_d1182ade6b8c2f 67-71
+  s_69170cb331b06b::t_35268b45cecbcd 96-119
+knowledge/locales/de/link-imessage.md
+  s_69170cb331b06b::t_2166b91e397b0c 1-38,40-50
+  s_69170cb331b06b::t_29737a5904ad69 39
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_7963db93d12216 39-40,73-82,89
+apps/web/lib/locales/de.json
+  s_69170cb331b06b::t_26eb7900fc53e9 24-44,496-498,535
+apps/web/lib/product-docs.ts
+  s_69170cb331b06b::t_183a6ce2b184ab 120
+docs/channels.md
+  s_69170cb331b06b::t_01da730f0d87aa 201
+knowledge/locales/de/approvals.md
+  s_69170cb331b06b::t_835e95e8cf5b1f 5,33,50
+knowledge/locales/de/connect-your-tools.md
+  s_69170cb331b06b::t_dd5ed5869fa7d4 5,30
+knowledge/locales/de/console-overview.md
+  s_69170cb331b06b::t_f7b10f3312aaf2 5,15,24,30,52
+knowledge/locales/de/data-and-privacy.md
+  s_69170cb331b06b::t_933e5c5347a306 5,26,30,39-40,54,57
+knowledge/locales/de/files-and-code.md
+  s_69170cb331b06b::t_79d50e66612540 5,27,42
+knowledge/locales/de/getting-started.md
+  s_69170cb331b06b::t_02b78906ac8d17 5,10,24,31-32,43
+knowledge/locales/de/memory.md
+  s_69170cb331b06b::t_864fd159a66090 5,21
+knowledge/locales/de/online-docs.md
+  s_69170cb331b06b::t_49c8287c29dc08 5,37
+knowledge/locales/de/overview.md
+  s_69170cb331b06b::t_b149a547bb8d0b 4-5,18,21,35
+knowledge/locales/de/scheduled-tasks.md
+  s_69170cb331b06b::t_47baace9873469 5,10,16,22,41
+knowledge/locales/de/team-members-and-roles.md
+  s_69170cb331b06b::t_b88514815d60e3 5,30,32
+knowledge/locales/de/web-chat.md
+  s_69170cb331b06b::t_419a0d9f660b5a 5,10
+knowledge/locales/de/who-can-use-waka.md
+  s_69170cb331b06b::t_7c24386b0c5115 5,21,24,29,38,40-41,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61e63f8e512905deb213a23631a8d96f8cf06437",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "unknown"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
