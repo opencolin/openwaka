@@ -268,6 +268,23 @@ describe("team settings through Better Auth", () => {
 });
 
 describe("members' chat apps", () => {
+  it("shows each member's iMessage as yes or no only, without the handle, for links through the current line", async (context) => {
+    context.mock.property(process, "env", {
+      ...process.env,
+      LINQ_API_KEY: "key", LINQ_WEBHOOK_SECRET: "whsec_test", LINQ_PHONE_NUMBER: "+15550002222",
+    });
+    const t = await team();
+    const handle = `+1202${String(Date.now()).slice(-7)}`;
+    await db.insert(tables.imessageBinding).values({ memberId: t.aliceMemberId, handle, threadId: `thread-${randomUUID()}`, line: "+15550002222", boundAt: new Date() });
+    // A link made through a number the deployment no longer uses connects nothing, as Chat apps shows it.
+    await db.insert(tables.imessageBinding).values({ memberId: t.bobMemberId, handle: `${handle}9`, threadId: `thread-${randomUUID()}`, line: "+15550009999", boundAt: new Date() });
+    // A code that has not been used yet does not link anything.
+    await db.insert(tables.imessageBinding).values({ memberId: t.carolMemberId, codeHash: `hash-${randomUUID()}`, codeExpiresAt: new Date(Date.now() + 600_000) });
+    const { members } = await listMemberChatApps(t.member);
+    assert.deepEqual(members.filter((row) => row.imessage).map((row) => row.userId), [t.alice.userId]);
+    assert.equal(JSON.stringify(members).includes(handle), false);
+  });
+
   it("shows each member's WhatsApp and Telegram as yes or no only, without the number", async () => {
     const t = await team();
     const number = `5511${Date.now()}`;
@@ -284,7 +301,7 @@ describe("members' chat apps", () => {
     assert.equal(byUser.get(t.carol.userId)?.telegram, true);
     assert.equal(byUser.get(t.bob.userId)?.telegram, false);
     assert.equal(JSON.stringify(members).includes(number) || JSON.stringify(members).includes(telegramUserId), false);
-    assert.deepEqual(Object.keys(members[0] ?? {}).sort(), ["email", "memberId", "name", "role", "telegram", "userId", "whatsapp"]);
+    assert.deepEqual(Object.keys(members[0] ?? {}).sort(), ["email", "imessage", "memberId", "name", "role", "telegram", "userId", "whatsapp"]);
     assert.deepEqual((await listOrgMembers(t.member)).members.map((row) => row.userId).sort(), [t.alice.userId, t.bob.userId, t.carol.userId].sort());
   });
 });

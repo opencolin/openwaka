@@ -95,6 +95,8 @@ export async function fetchOrgChannels(orgId: string) {
 
 export function readWhatsappLink(orgId: string) { return getJson(`/api/orgs/${orgId}/channels/whatsapp`); }
 export function startWhatsappLink(orgId: string) { return sendJson(`/api/orgs/${orgId}/channels/whatsapp`, "POST"); }
+export function readImessageLink(orgId: string) { return getJson(`/api/orgs/${orgId}/channels/imessage`); }
+export function startImessageLink(orgId: string) { return sendJson(`/api/orgs/${orgId}/channels/imessage`, "POST"); }
 
 export function readSlackConnection(orgId: string) { return getJson(`/api/orgs/${orgId}/channels/slack`); }
 

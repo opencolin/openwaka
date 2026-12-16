@@ -670,8 +670,8 @@ function ChatAppsHint({ chatApps }: { chatApps: ChatAppId[] }) {
   const { locale, t } = useLocale();
   const { channelViews, channelsReady, organizationId } = useDemo();
   const [dismissed, setDismissed] = React.useState(true);
-  const [telegramLinked, setTelegramLinked] = React.useState<boolean | null>(null);
-  const wantsTelegram = chatApps.includes("telegram");
+  const telegramLinked = useOwnChatAppLinked(chatApps.includes("telegram") && organizationId ? `/api/orgs/${organizationId}/channels/telegram` : null);
+  const imessageLinked = useOwnChatAppLinked(chatApps.includes("imessage") && organizationId ? `/api/orgs/${organizationId}/channels/imessage` : null);
 
   React.useEffect(() => {
     let stored: string | null = null;
@@ -682,25 +682,13 @@ function ChatAppsHint({ chatApps }: { chatApps: ChatAppId[] }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  React.useEffect(() => {
-    if (!wantsTelegram || !organizationId) return;
-    const controller = new AbortController();
-    fetch(`/api/orgs/${organizationId}/channels/telegram`, { signal: controller.signal, cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((body: { available: boolean; linked: boolean }) => setTelegramLinked(!body.available || body.linked))
-      .catch(() => {
-        // Unknown counts as linked: the hint never nags on a guess.
-        if (!controller.signal.aborted) setTelegramLinked(true);
-      });
-    return () => controller.abort();
-  }, [wantsTelegram, organizationId]);
-
   if (dismissed || chatApps.length === 0) return null;
   if (chatApps.includes("whatsapp") && !channelsReady) return null;
-  if (wantsTelegram && telegramLinked === null) return null;
+  if (chatApps.includes("telegram") && telegramLinked === null) return null;
+  if (chatApps.includes("imessage") && imessageLinked === null) return null;
   const whatsapp = channelViews.find((view) => view.platform === "whatsapp");
   const unlinked = chatApps.filter((app) =>
-    app === "whatsapp" ? whatsapp?.phase !== "connected" : app === "telegram" ? telegramLinked === false : true,
+    app === "whatsapp" ? whatsapp?.phase !== "connected" : app === "telegram" ? telegramLinked === false : app === "imessage" ? imessageLinked === false : true,
   );
   if (unlinked.length === 0) return null;
 
@@ -737,7 +725,28 @@ function ChatAppsHint({ chatApps }: { chatApps: ChatAppId[] }) {
   );
 }
 
-const APP_NAMES: Record<ChatAppId, string> = { whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
+/**
+ * Whether the member linked their own account in a chat app whose status route answers `{ available, linked }`
+ * (Telegram, iMessage). Null while unknown or when `path` is null.
+ */
+function useOwnChatAppLinked(path: string | null): boolean | null {
+  const [linked, setLinked] = React.useState<{ path: string; linked: boolean } | null>(null);
+  React.useEffect(() => {
+    if (!path) return;
+    const controller = new AbortController();
+    fetch(path, { signal: controller.signal, cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((body: { available: boolean; linked: boolean }) => setLinked({ path, linked: !body.available || body.linked }))
+      .catch(() => {
+        // Unknown counts as linked: the hint never nags on a guess.
+        if (!controller.signal.aborted) setLinked({ path, linked: true });
+      });
+    return () => controller.abort();
+  }, [path]);
+  return path && linked?.path === path ? linked.linked : null;
+}
+
+const APP_NAMES: Record<ChatAppId, string> = { whatsapp: "WhatsApp", telegram: "Telegram", imessage: "iMessage", slack: "Slack" };
 
 function listApps(apps: ChatAppId[], locale: Locale) {
   const names = apps.map((app) => APP_NAMES[app]);

@@ -80,6 +80,20 @@ describe("map org API → demo", () => {
     assert.equal(failed.simulationHistory[0]?.reason, "whatsapp_not_linked");
     assert.equal(failed.simulationHistory[0]?.summary, "whatsapp_not_linked");
 
+    // A task made in an iMessage chat keeps its channel instead of falling back to WhatsApp.
+    const imessage = mapApiReminderToDemo({
+      id: "r7",
+      title: "From iMessage",
+      status: "active",
+      channel: "imessage",
+      chatType: "p2p",
+      chatId: "c2",
+      runs: [{ id: "occ-2", status: "failed", reason: "imessage_not_linked", channel: "imessage", runAt: "2026-10-15T02:00:00.000Z" }],
+    });
+    assert.equal(imessage.channel, "imessage");
+    assert.equal(imessage.simulationHistory[0]?.channel, "imessage");
+    assert.equal(imessage.simulationHistory[0]?.channelUsed, "imessage");
+
   });
 
   it("turns the form into the structured schedule and back", () => {

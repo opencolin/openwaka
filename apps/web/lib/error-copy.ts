@@ -69,6 +69,7 @@ const CODE_KEYS: Record<string, TranslationKey> = {
   aisa_budget_invalid: "remindersErrorAisaBudgetInvalid",
   whatsapp_unavailable: "whatsappUnavailable",
   whatsapp_already_linked: "whatsappAlreadyLinked",
+  imessage_unavailable: "imessageUnavailable",
   channel_not_connected: "remindersRunRejectedChannel",
   conflict: "errorConflict",
   // Team settings

@@ -97,11 +97,12 @@ export function useReminderCopy() {
     [locale],
   );
 
-  /** Show the original destination or the creator's WhatsApp conversation. */
+  /** Show the original destination or the creator's WhatsApp conversation. Telegram and iMessage tasks always come from their chat. */
   const targetLabel = (item: Pick<ReminderItem, "chatId" | "mine" | "createdBy" | "channel">) => {
     if (item.channel === "web") return t("remindersChannelWeb");
     if (item.channel === "slack") return t("remindersTargetSlack");
     if (item.channel === "telegram") return "Telegram";
+    if (item.channel === "imessage") return "iMessage";
     if (item.chatId) return t("remindersTargetWhatsappP2p");
     return item.mine || !item.createdBy
       ? t("remindersTargetWhatsapp")

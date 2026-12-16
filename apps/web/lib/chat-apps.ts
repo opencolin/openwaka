@@ -1,9 +1,9 @@
-import { db, readWhatsappSettings } from "@waka/db";
+import { db, readImessageSettings, readWhatsappSettings } from "@waka/db";
 
 import { readSlackSettings } from "./slack-config";
 import { telegramBotToken } from "./telegram-bot";
 
-export type ChatAppId = "whatsapp" | "telegram" | "slack";
+export type ChatAppId = "whatsapp" | "telegram" | "imessage" | "slack";
 
 export function slackConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(readSlackSettings(env));
@@ -14,6 +14,7 @@ function configuredChatApps(env: NodeJS.ProcessEnv = process.env): ChatAppId[] {
   const apps: ChatAppId[] = [];
   if (readWhatsappSettings(env)) apps.push("whatsapp");
   if (telegramBotToken(env)) apps.push("telegram");
+  if (readImessageSettings(env)) apps.push("imessage");
   return apps;
 }
 
@@ -27,7 +28,7 @@ export async function connectedChatApps(organizationId: string | null) {
   return teamChatApps(Boolean(slack));
 }
 
-const NAMES: Record<ChatAppId, string> = { whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
+const NAMES: Record<ChatAppId, string> = { whatsapp: "WhatsApp", telegram: "Telegram", imessage: "iMessage", slack: "Slack" };
 
 export function chatAppName(id: ChatAppId) {
   return NAMES[id];

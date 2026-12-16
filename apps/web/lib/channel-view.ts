@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/locale";
-import { deliveryChannelName } from "./channels-data";
+import { deliveryChannelName, isDeliveryChannel } from "./channels-data";
 /**
  * The channel view the bots page, the overview and reminders read.
  * Only the channels array of GET /api/orgs/{orgId}/channels counts.
@@ -33,6 +33,9 @@ const REASON_KEYS = {
   whatsapp_not_paired: "remindersReasonWhatsappNotPaired",
   whatsapp_awaiting_reply: "remindersReasonWhatsappAwaitingReply",
   whatsapp_window_closed: "remindersReasonWhatsappWindowClosed",
+  imessage_not_linked: "remindersReasonImessageNotLinked",
+  imessage_not_configured: "remindersReasonImessageNotConfigured",
+  imessage_send_failed: "remindersReasonImessageSendFailed",
 } as const;
 
 export type ReasonCopyKey = (typeof REASON_KEYS)[keyof typeof REASON_KEYS] | "remindersReasonGeneric";
@@ -118,9 +121,8 @@ export function qrCountdown(expiresAt: string | null, now: number): string | nul
 /** User-facing channel name. Never expose internal, tenant IDs or raw status codes. */
 export function userFacingChannelName(value: string | null | undefined, locale: Locale): string {
   const raw = (value ?? "").trim().toLowerCase();
-  if (raw === "whatsapp") return "WhatsApp";
-  if (raw === "web") return deliveryChannelName("web", locale);
-  return locale === "zh" ? "未指定" : locale === "pt-BR" ? "Não definido" : locale === "de" ? "Nicht festgelegt" : "Not set";
+  if (isDeliveryChannel(raw)) return deliveryChannelName(raw, locale);
+  return UNKNOWN_CHANNEL[locale];
 }
 
 export function deliverableCatalogIds(views: ChannelView[]): Array<"whatsapp"> {

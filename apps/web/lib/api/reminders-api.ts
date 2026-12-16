@@ -277,7 +277,7 @@ async function loadReminderRuns(
 }
 
 function reminderChannel(platform: string | undefined) {
-  return platform === "slack" || platform === "telegram" || platform === "web" ? platform : "whatsapp";
+  return platform === "slack" || platform === "telegram" || platform === "imessage" || platform === "web" ? platform : "whatsapp";
 }
 
 type ReminderRecord = typeof tables.reminder.$inferSelect & {

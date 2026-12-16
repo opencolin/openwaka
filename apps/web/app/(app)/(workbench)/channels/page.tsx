@@ -16,6 +16,7 @@ export default async function ChannelsPage() {
       showWhatsappRegions={whatsappRegionRestrictionEnabled()}
       whatsappConfigured={chatApps.includes("whatsapp")}
       telegramConfigured={chatApps.includes("telegram")}
+      imessageConfigured={chatApps.includes("imessage")}
     />
   );
 }

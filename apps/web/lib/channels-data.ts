@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/locale";
 
 const CATALOG_CHANNEL_IDS = ["whatsapp"] as const;
 export type CatalogChannelId = (typeof CATALOG_CHANNEL_IDS)[number];
-export type DeliveryChannel = CatalogChannelId | "web" | "telegram" | "slack";
+export type DeliveryChannel = CatalogChannelId | "web" | "telegram" | "slack" | "imessage";
 
 interface ChannelDefinition {
   id: CatalogChannelId;
@@ -43,7 +43,7 @@ function isCatalogChannelId(value: unknown): value is CatalogChannelId {
 }
 
 export function isDeliveryChannel(value: unknown): value is DeliveryChannel {
-  return value === "web" || value === "telegram" || value === "slack" || isCatalogChannelId(value);
+  return value === "web" || value === "telegram" || value === "slack" || value === "imessage" || isCatalogChannelId(value);
 }
 
 function catalogChannelName(id: CatalogChannelId, locale: Locale): string {
@@ -55,5 +55,6 @@ export function deliveryChannelName(channel: DeliveryChannel, locale: Locale): s
   if (channel === "web") return WEB_CHAT_NAME[locale];
   if (channel === "telegram") return "Telegram";
   if (channel === "slack") return "Slack";
+  if (channel === "imessage") return "iMessage";
   return catalogChannelName(channel, locale);
 }

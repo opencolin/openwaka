@@ -543,6 +543,7 @@ describe("email code sign-in", () => {
       await db.insert(tables.member).values({ id, userId: user.id, organizationId: id, role: "member" });
       await db.insert(tables.whatsappBinding).values({ memberId: id, waUserId: id, boundAt: new Date() });
       await db.insert(tables.telegramBinding).values({ memberId: id, telegramUserId: id, boundAt: new Date() });
+      await db.insert(tables.imessageBinding).values({ memberId: id, handle: `${id}@example.com`, threadId: id, line: "+15550002222", boundAt: new Date() });
       memberIds.push(id);
     }
     const signedIn = await post("/sign-in/email-otp", { email, otp: await mintSignInCode(email) });
@@ -552,6 +553,7 @@ describe("email code sign-in", () => {
     assert.equal(await db.$count(tables.account, eq(tables.account.userId, user.id)), 0);
     assert.equal(await db.$count(tables.whatsappBinding, inArray(tables.whatsappBinding.memberId, memberIds)), 0);
     assert.equal(await db.$count(tables.telegramBinding, inArray(tables.telegramBinding.memberId, memberIds)), 0);
+    assert.equal(await db.$count(tables.imessageBinding, inArray(tables.imessageBinding.memberId, memberIds)), 0);
     await db.insert(tables.telegramBinding).values({ memberId: memberIds[0], telegramUserId: randomUUID(), boundAt: new Date() });
     assert.equal((await post("/sign-in/email-otp", { email, otp: await mintSignInCode(email) })).status, 200);
     assert.equal(await db.$count(tables.telegramBinding, inArray(tables.telegramBinding.memberId, memberIds)), 1);

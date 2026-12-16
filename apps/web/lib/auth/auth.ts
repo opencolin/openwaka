@@ -1,5 +1,5 @@
 import { queueAfterTransactionHook } from "@better-auth/core/context";
-import { databaseSecret, db, isIanaTimeZone, tables, whereSql } from "@waka/db";
+import { databaseSecret, db, deleteImessageBindings, isIanaTimeZone, tables, whereSql } from "@waka/db";
 
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -213,6 +213,7 @@ function authDatabase(limitInvitations: boolean): ReturnType<typeof drizzleAdapt
               const members = tx.select({ id: tables.member.id }).from(tables.member).where(eq(tables.member.userId, user.id));
               await tx.delete(tables.whatsappBinding).where(inArray(tables.whatsappBinding.memberId, members));
               await tx.delete(tables.telegramBinding).where(inArray(tables.telegramBinding.memberId, members));
+              await deleteImessageBindings(tx, (await members).map((row) => row.id));
             }
             return updated;
           });

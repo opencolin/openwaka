@@ -66,6 +66,9 @@ describe("run helpers", () => {
     assert.equal(isChannelProblem("channel_not_connected"), true);
     assert.equal(isChannelProblem("whatsapp_not_linked"), true);
     assert.equal(isChannelProblem("whatsapp_not_paired"), true);
+    assert.equal(isChannelProblem("imessage_not_linked"), true);
+    assert.equal(isChannelProblem("imessage_not_configured"), true);
+    assert.equal(isChannelProblem("imessage_send_failed"), false);
     assert.equal(isChannelProblem("model_failed"), false);
     assert.equal(isChannelProblem(null), false);
   });

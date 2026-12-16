@@ -9,8 +9,8 @@ import { useLocale } from "@/lib/i18n";
 
 /** Where self-hosting admins set each chat app up. */
 const SETUP_GUIDE = "https://github.com/openwaka/openwaka/blob/main/docs/deploy/self-host-on-vercel.md";
-const SETUP_ANCHORS: Record<BrandChannelId, string> = { whatsapp: "connect-whatsapp", telegram: "telegram", slack: "slack" };
-const NAMES: Record<BrandChannelId, string> = { whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
+const SETUP_ANCHORS: Record<BrandChannelId, string> = { whatsapp: "connect-whatsapp", telegram: "telegram", imessage: "imessage", slack: "slack" };
+const NAMES: Record<BrandChannelId, string> = { whatsapp: "WhatsApp", telegram: "Telegram", imessage: "iMessage", slack: "Slack" };
 
 /** One chat app on the Chat apps page: logo, name, a one-line status and the action, the same for every app. */
 export function ChannelCard({
@@ -40,14 +40,18 @@ export function ChannelCard({
   );
 }
 
-/** Primary external button on a connected chat-app card that jumps straight into chatting with Waka. */
+/**
+ * Primary external button on a connected chat-app card that jumps straight into chatting with Waka. An `sms:` link
+ * opens in place: the system hands it to Messages, and a new tab would stay behind empty.
+ */
 export function ChannelOpenLink({ href }: { href: string }) {
   const { t } = useLocale();
+  const newTab = !href.startsWith("sms:");
   return (
     <a
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      target={newTab ? "_blank" : undefined}
+      rel={newTab ? "noopener noreferrer" : undefined}
       className={cn(buttonVariants({ size: "sm" }))}
     >
       {t("chatAppOpenChat")}

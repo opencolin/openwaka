@@ -95,10 +95,18 @@ describe("channel presentation", () => {
   it("never shows internal values or raw reason codes", () => {
     assert.equal(userFacingChannelName("internal", "zh"), "未指定");
     assert.equal(userFacingChannelName("whatsapp", "zh"), "WhatsApp");
+    assert.equal(userFacingChannelName("imessage", "en"), "iMessage");
+    assert.equal(userFacingChannelName("telegram", "pt-BR"), "Telegram");
+    assert.equal(userFacingChannelName("internal", "de"), "Nicht festgelegt");
+    assert.equal(userFacingChannelName("imessage", "de"), "iMessage");
     assert.notEqual(plainReasonKey("stale_socket"), "stale_socket");
     assert.equal(plainReasonKey("stale_socket"), "remindersReasonGeneric");
     assert.equal(plainReasonKey("whatsapp_not_linked"), "remindersReasonWhatsappNotLinked");
     assert.equal(plainReasonKey("whatsapp_not_paired"), "remindersReasonWhatsappNotPaired");
+    assert.equal(plainReasonKey("imessage_not_linked"), "remindersReasonImessageNotLinked");
+    assert.equal(plainReasonKey("imessage_not_configured"), "remindersReasonImessageNotConfigured");
+    assert.equal(plainReasonKey("imessage_send_failed http=500"), "remindersReasonImessageSendFailed");
+    assert.equal(reasonDetail("imessage_send_failed http=500"), "http=500");
   });
 
   it("maps a reason with detail by its code and keeps the detail for display", () => {
@@ -121,6 +129,9 @@ describe("channel presentation", () => {
     assert.equal(runRowChannelName("internal", "whatsapp", "zh"), "WhatsApp");
     assert.equal(runRowChannelName("whatsapp", "web", "zh"), "WhatsApp");
     assert.equal(runRowChannelName(null, null, "zh"), "未指定");
+    // A task made in an iMessage chat is named after it, not WhatsApp and not "Not set".
+    assert.equal(runRowChannelName("imessage", "imessage", "en"), "iMessage");
+    assert.equal(runRowChannelName(null, "imessage", "en"), "iMessage");
   });
 
   it("returns an accepted run before the follow-up reload settles", () => {

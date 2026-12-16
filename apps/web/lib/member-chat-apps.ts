@@ -11,6 +11,8 @@ export type MemberChatAppsRow = {
   whatsapp: boolean;
   /** The member linked their own Telegram account. */
   telegram: boolean;
+  /** The member linked their own iMessage number or Apple ID. */
+  imessage: boolean;
 };
 
 export async function loadMemberChatApps(orgId: string): Promise<MemberChatAppsRow[] | null> {

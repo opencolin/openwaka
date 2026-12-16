@@ -1,4 +1,4 @@
-import { db, requireRow, tables } from "@waka/db";
+import { db, isCurrentImessageLink, readImessageSettings, requireRow, tables } from "@waka/db";
 import { eq } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { captureConversion } from "../analytics/server";
@@ -18,6 +18,8 @@ export type MemberChatApps = {
   whatsapp: boolean;
   /** The member linked their own Telegram account to the deployment's bot. Yes or no only. */
   telegram: boolean;
+  /** The member linked their own number or Apple ID through the deployment's current iMessage line. Yes or no only. */
+  imessage: boolean;
 };
 
 /** One row on the Members page. */
@@ -35,10 +37,11 @@ export async function listOrgMembers(actor: OrgActor): Promise<{ members: OrgMem
 }
 
 /**
- * Whether each member linked their WhatsApp and Telegram accounts. Any member can see it; yes or no only, never the number.
+ * Whether each member linked their WhatsApp, Telegram and iMessage accounts. Any member can see it; yes or no only, never the number.
  * Slack has no per-member link, so it is not listed.
  */
 export async function listMemberChatApps(actor: OrgActor): Promise<{ members: MemberChatApps[] }> {
+  const imessageLine = readImessageSettings()?.line ?? null;
   const members = await db.query.member.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { createdAt: "asc", id: "asc" },
@@ -47,6 +50,7 @@ export async function listMemberChatApps(actor: OrgActor): Promise<{ members: Me
       user: { columns: { name: true, email: true } },
       whatsappBinding: { columns: { waUserId: true } },
       telegramBinding: { columns: { boundAt: true } },
+      imessageBinding: { columns: { handle: true, line: true } },
     },
   });
   return {
@@ -58,6 +62,7 @@ export async function listMemberChatApps(actor: OrgActor): Promise<{ members: Me
       role: member.role,
       whatsapp: member.whatsappBinding?.waUserId != null,
       telegram: member.telegramBinding?.boundAt != null,
+      imessage: isCurrentImessageLink(member.imessageBinding, imessageLine),
     })),
   };
 }

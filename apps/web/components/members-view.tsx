@@ -394,7 +394,7 @@ export function MembersView({ emailInvites, emailSetupPending }: { emailInvites:
       header: t("membersColChatApps"),
       sortValue: (member) => {
         const row = chatApps?.get(member.userId);
-        return -(Number(row?.whatsapp ?? false) + Number(row?.telegram ?? false));
+        return -(Number(row?.whatsapp ?? false) + Number(row?.telegram ?? false) + Number(row?.imessage ?? false));
       },
       headClassName: `${HEAD} w-[130px]`,
       cellClassName: CELL,
@@ -864,12 +864,13 @@ export function MembersView({ emailInvites, emailSetupPending }: { emailInvites:
   );
 }
 
-/** The chat apps the member linked (WhatsApp, Telegram) as their logos, or "—" for none (or when the list could not be read). */
+/** The chat apps the member linked (WhatsApp, Telegram, iMessage) as their logos, or "—" for none (or when the list could not be read). */
 function ChatAppsCell({ row, known }: { row: MemberChatAppsRow | null; known: boolean }) {
   const { t } = useLocale();
   const linked = known && row ? ([
     row.whatsapp ? (["whatsapp", t("membersChatAppWhatsapp")] as const) : null,
     row.telegram ? (["telegram", t("membersChatAppTelegram")] as const) : null,
+    row.imessage ? (["imessage", t("membersChatAppImessage")] as const) : null,
   ].filter((app) => app !== null)) : [];
   if (linked.length === 0) return <span className="text-[13px] text-subtle-foreground">—</span>;
   return (
