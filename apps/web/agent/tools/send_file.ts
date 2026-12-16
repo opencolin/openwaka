@@ -38,6 +38,11 @@ export default defineTool({
         await deliverWhatsappFile(threadId, upload, identity, ctx.abortSignal);
         break;
       }
+      case "waka-imessage": {
+        const { deliverImessageFile } = await import("../channels/imessage");
+        await deliverImessageFile(metadata?.threadId, upload, auth, ctx.abortSignal);
+        break;
+      }
       case "waka-telegram": {
         const chatId = metadata?.chatId;
         if (typeof chatId !== "string" || chatId !== attrs?.telegramUserId) throw new Error("Telegram chat is unavailable.");

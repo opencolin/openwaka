@@ -5,6 +5,7 @@ import {
   scheduledTriggerParts,
   startScheduledTurn,
   tables,
+  imessageMemberOf,
   telegramMemberOf,
   type RecentRunOutcome,
   type ScheduledRunJob,
@@ -56,6 +57,7 @@ export function scheduledSessionAddress(
       return address;
     case "whatsapp":
     case "slack":
+    case "imessage":
       return JSON.stringify([address, memberId]);
     case "telegram": {
       const boundAt = attrs?.telegramBoundAt;
@@ -143,6 +145,13 @@ export async function dispatchDueReminders(send: Dispatch, now = new Date(), { r
           throw new Error("telegram_not_linked");
         }
         auth = telegramAuth(member, target.telegramUserId, extra, job.visibility === "org");
+      } else if (target.platform === "imessage") {
+        const member = await imessageMemberOf(target.handle);
+        if (!member || member.organizationId !== target.organizationId || member.memberId !== target.memberId ||
+            member.userId !== target.userId || member.threadId !== target.threadId) {
+          throw new Error("imessage_not_linked");
+        }
+        auth = memberAuth("waka-imessage", memberIdentity, { ...extra, imessageHandle: target.handle, imessageThreadId: target.threadId });
       } else if (target.platform === "slack") {
         const slackTeamId = target.memberId === null ? target.slackTeamId
           : await checkSlackScheduledMember(target.organizationId, target.userId, target.memberId);
@@ -156,7 +165,7 @@ export async function dispatchDueReminders(send: Dispatch, now = new Date(), { r
       }
       await send({ occurrenceId, target, title: job.title, text: scheduledTriggerText(job), auth });
     } catch (error) {
-      const reason = error instanceof Error && /^(whatsapp|telegram|slack)_[a-z_]+$/.test(error.message) ? error.message : null;
+      const reason = error instanceof Error && /^(whatsapp|telegram|slack|imessage)_[a-z_]+$/.test(error.message) ? error.message : null;
       // An admission without a receipt is ambiguous. Keep the existing unknown outcome and never dispatch it again.
       if (reason) {
         await db

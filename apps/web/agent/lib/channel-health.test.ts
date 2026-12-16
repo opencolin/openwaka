@@ -222,3 +222,18 @@ test("openwaka.http.failed counts by route type and method only", async (t) => {
     [{ route_type: "render", method: "GET" }, 1],
   ]);
 });
+
+test("iMessage is healthy when the key works and the configured line belongs to the account", async () => {
+  const env = { LINQ_API_KEY: "linq-secret-key-value", LINQ_WEBHOOK_SECRET: `whsec_${Buffer.from("test").toString("base64")}`, LINQ_PHONE_NUMBER: "+1 (415) 555-0100" };
+  const lines = (numbers: string[]) => json({ phone_numbers: numbers.map((phone_number) => ({ id: "line", phone_number })) });
+  const healthy = await run(env, () => lines(["+14155550199", "+14155550100"]));
+  assert.deepEqual(healthy.calls, ["https://api.linqapp.com/api/partner/v3/phone_numbers"]);
+  assert.deepEqual(healthy.events, [{ attributes: { platform: "imessage", ok: true }, failed: false }]);
+  let events;
+
+  ({ events } = await run(env, () => lines(["+14155550199"])));
+  assert.deepEqual(events, [{ attributes: { platform: "imessage", ok: false, reason: "line_missing" }, failed: true }]);
+  ({ events } = await run(env, () => json({ error: "linq-secret-key-value" }, 401)));
+  assert.deepEqual(events, [{ attributes: { platform: "imessage", ok: false, reason: "token_invalid" }, failed: true }]);
+  assert.doesNotMatch(JSON.stringify(events), /linq-secret-key-value/);
+});

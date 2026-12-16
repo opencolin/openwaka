@@ -6,6 +6,7 @@ import { resolveSlackChannelPolicy } from "../../lib/slack-channel-policy";
 import { slackConnectionForTeam } from "../../lib/slack-connection";
 import { readSlackRoom } from "./slack-channel-meta";
 import { slackThreadTarget, verifySlackScheduledRun } from "./slack-auth";
+import { currentImessageLink, verifyImessageScheduledRun } from "./imessage-auth";
 import { currentTelegramLink, verifyTelegramScheduledRun } from "./telegram-auth";
 import { verifyWebScheduledRun } from "./web-scheduled";
 import { MEMBER_AUTHENTICATORS, verifyScheduledRun } from "./whatsapp-auth";
@@ -86,6 +87,12 @@ export async function requireMember(auth: MemberAuth) {
       }
       return scope;
     }
+    if (auth.current?.authenticator === "waka-imessage") {
+      if (!await verifyImessageScheduledRun(auth.current, attrs.scheduledSegmentId)) {
+        throw new Error("This scheduled run has no verified iMessage recipient.");
+      }
+      return scope;
+    }
     if (typeof attrs.waUserId !== "string") {
       throw new Error("This scheduled run has no verified WhatsApp recipient.");
     }
@@ -96,6 +103,9 @@ export async function requireMember(auth: MemberAuth) {
     if (auth.current?.authenticator === "waka-telegram" &&
         (typeof attrs?.telegramUserId !== "string" || !await currentTelegramLink(auth.current, attrs.telegramUserId))) {
       throw new Error("Your Telegram account is no longer linked.");
+    }
+    if (auth.current?.authenticator === "waka-imessage" && !await currentImessageLink(auth.current)) {
+      throw new Error("Your iMessage number is no longer linked.");
     }
   }
   return scope;

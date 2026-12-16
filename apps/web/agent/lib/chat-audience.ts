@@ -150,7 +150,7 @@ export async function chatAudience(auth: MemberAuth, readScope?: AbortSignal | {
   const principal = auth.current;
   if (!principal) return unknown;
   if (principal.authenticator !== "waka-slack") {
-    return ["waka-web", "waka-telegram", "waka-whatsapp"].includes(principal.authenticator) ? { audience: "direct", teamAllowed: true } : unknown;
+    return ["waka-web", "waka-telegram", "waka-whatsapp", "waka-imessage"].includes(principal.authenticator) ? { audience: "direct", teamAllowed: true } : unknown;
   }
   const key = principalCacheKey(principal);
   if (readScope instanceof AbortSignal) {

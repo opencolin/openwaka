@@ -1,5 +1,5 @@
 import { oomolTeamConfigFromEnv } from "@waka/connector-client";
-import { billingEnabled, db, listConnectionAccounts, listEnabledMcpServers, readWhatsappSettings, whatsappLinkedMemberOf } from "@waka/db";
+import { billingEnabled, db, isCurrentImessageLink, listConnectionAccounts, listEnabledMcpServers, readImessageSettings, readWhatsappSettings, whatsappLinkedMemberOf } from "@waka/db";
 
 import { isOrgAdminRole } from "../../lib/api/org-role";
 import { isPlaceholderEmail, isSlackPlaceholderEmail } from "../../lib/auth/placeholder-email";
@@ -64,6 +64,7 @@ export async function runtimeCapabilities(auth: MemberAuth, signal: AbortSignal)
       user: { columns: { email: true } },
       telegramBinding: { columns: { boundAt: true } },
       whatsappBinding: { columns: { waUserId: true, teamNumber: true } },
+      imessageBinding: { columns: { handle: true, line: true } },
     },
   });
   if (!member) throw new Error("A current workspace member is required.");
@@ -71,6 +72,7 @@ export async function runtimeCapabilities(auth: MemberAuth, signal: AbortSignal)
   const slackOnly = isSlackPlaceholderEmail(member.user.email);
   const personal = audience === "direct" && !slackOnly;
   const connectorConfigured = !!oomolTeamConfigFromEnv(process.env);
+  const imessageSettings = readImessageSettings();
   const [connectors, mcpServers, skills, memory, teamAdmins, slackConnection] = await Promise.all([
     !connectorConfigured ? { status: "unavailable" as const, reason: "not_configured" } : snapshot(async () => {
       const accounts = await listConnectionAccounts(orgId, undefined, personal ? userId : null);
@@ -111,6 +113,10 @@ export async function runtimeCapabilities(auth: MemberAuth, signal: AbortSignal)
       whatsapp: {
         configured: Boolean(whatsappDisplayNumber),
         ...(audience === "direct" && { linked: whatsappLinked }),
+      },
+      imessage: {
+        configured: Boolean(imessageSettings),
+        ...(audience === "direct" && { linked: isCurrentImessageLink(member.imessageBinding, imessageSettings?.line ?? null) }),
       },
     },
     personalConnectorsVisibility: personal ? "visible" : slackOnly ? "requires_link" : "dm_only",

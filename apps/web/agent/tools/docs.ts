@@ -717,6 +717,12 @@ export function exportDocPdfTool(blobs: () => BlobStore = workspaceBlobStore, pd
         await deliverWhatsappFile(threadId, {
           filename, data: Buffer.from(found.bytes), mimeType: "application/pdf",
         }, await requireMember(ctx.session.auth), ctx.abortSignal);
+      } else if (auth?.authenticator === "waka-imessage") {
+        if (found.bytes.byteLength > CHAT_FILE_LIMIT) throw new Error("The file exceeds the 25 MB iMessage limit.");
+        const { deliverImessageFile } = await import("../channels/imessage");
+        await deliverImessageFile(ctx.channel?.metadata.threadId, {
+          filename, data: Buffer.from(found.bytes), mimeType: "application/pdf",
+        }, auth, ctx.abortSignal);
       } else if (auth?.authenticator === "waka-telegram" && typeof telegramChatId === "string") {
         if (!await currentTelegramLink(auth, telegramChatId)) throw new Error("Your Telegram account is no longer linked to this chat.");
         await sendTelegramDocument(telegramChatId, filename, found.bytes, ctx.abortSignal);

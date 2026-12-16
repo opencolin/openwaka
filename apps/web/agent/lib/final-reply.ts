@@ -12,7 +12,7 @@ const notices = {
   de: "Entschuldigung, meine Antwort konnte nicht zugestellt werden. Bitte fragen Sie erneut.",
 } satisfies Record<Locale, string>;
 
-type Channel = "whatsapp" | "telegram" | "slack";
+type Channel = "whatsapp" | "telegram" | "slack" | "imessage";
 type Failure = number | "network";
 type Delivery = { channel: Channel; failure?: Failure };
 type Notice = { userId: unknown; post: (text: string) => Promise<unknown> };

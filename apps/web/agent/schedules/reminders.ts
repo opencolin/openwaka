@@ -1,5 +1,6 @@
 import { defineSchedule } from "eve/schedules";
 
+import imessage from "../channels/imessage";
 import slack from "../channels/slack";
 import telegram from "../channels/telegram";
 import web from "../channels/web";
@@ -22,6 +23,8 @@ export default defineSchedule({
             return to(web, { threadId: target.threadId }).send(text, options);
           case "slack":
             return to(slack, slackThreadTarget(target.threadId)).send(text, options);
+          case "imessage":
+            return to(imessage, { adapterName: "linq", threadId: target.threadId }).send(text, options);
           case "telegram":
             return to(telegram, { chatId: target.telegramUserId }).send(text, options);
           case "whatsapp":

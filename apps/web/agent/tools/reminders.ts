@@ -38,6 +38,7 @@ import { chatAudience, requireTeamAudience, turnChatAudience } from "../lib/chat
 import { memberPreferences } from "../lib/member-preferences";
 import { reminderChannelNames, reminderChatOf } from "../lib/identity";
 import { checkSlackScheduledMember } from "../lib/slack-auth";
+import { currentImessageLink } from "../lib/imessage-auth";
 import { currentTelegramLink } from "../lib/telegram-auth";
 import { checkScheduledRecipient } from "../lib/whatsapp-auth";
 import { verifiedExternalSlackRoom, sameInteractiveRequester, isExternalSlackSender, memberScope, parseToolInput, requireMember, type MemberAuth } from "../lib/tool-support";
@@ -346,6 +347,9 @@ async function reminderActor(auth: MemberAuth, visibility?: "org" | "personal", 
         throw new Error("Your Telegram account is no longer linked.");
       }
       break;
+    case "imessage":
+      if (!await currentImessageLink(auth.current)) throw new Error("Your iMessage number is no longer linked.");
+      break;
     case "slack":
       await checkSlackScheduledMember(scope.orgId, scope.userId, scope.memberId);
       break;
@@ -375,7 +379,7 @@ function view(task: Task) {
   const schedule = scheduleFromColumns(task);
   const platform = task.chat?.platform;
   const destination = platform === "slack" ? "Slack thread" : platform === "web" ? "creator's Web chat" :
-    `creator's ${platform === "telegram" ? reminderChannelNames.telegram : reminderChannelNames.whatsapp} chat`;
+    `creator's ${platform === "telegram" ? reminderChannelNames.telegram : platform === "imessage" ? reminderChannelNames.imessage : reminderChannelNames.whatsapp} chat`;
   return {
     id: task.id, title: task.title, instruction: task.instruction, status: task.status,
     visibility: task.visibility, contextMode: effectiveContextMode(task), timeZone: task.timeZone, creator: task.createdBy?.name ?? null,

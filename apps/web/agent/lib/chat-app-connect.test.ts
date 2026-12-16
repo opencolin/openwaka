@@ -105,6 +105,8 @@ after(async () => {
 test("runtimeCapabilities exposes memberRole, teamAdmins (name + email), and chatApps in verified chats while hiding them in unverified rooms", async (t) => {
   t.mock.property(process, "env", {
     ...process.env,
+    // A developer's .env may set up a Linq line; this test expects none.
+    LINQ_API_KEY: "",
     TELEGRAM_BOT_TOKEN: "123456:fake-tg-token",
     WHATSAPP_PHONE_NUMBER_ID: "wa-phone-1",
     WHATSAPP_ACCESS_TOKEN: "wa-token-1",
@@ -124,6 +126,7 @@ test("runtimeCapabilities exposes memberRole, teamAdmins (name + email), and cha
     slack: { configured: true, connected: false },
     telegram: { configured: true, linked: false },
     whatsapp: { configured: true, linked: false },
+    imessage: { configured: false, linked: false },
   });
 
   const memberCaps = await runtimeCapabilities(webCtx(memberUserId, regularMemberId).session.auth, signal);
@@ -163,6 +166,28 @@ test("runtimeCapabilities exposes memberRole, teamAdmins (name + email), and cha
   assert.deepEqual(unverified.chatApps, { status: "hidden", reason: "audience_unverified" });
 });
 
+test("runtimeCapabilities counts an iMessage link only when it was made through the deployment's current line", async (t) => {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    LINQ_API_KEY: "key", LINQ_WEBHOOK_SECRET: "whsec_test", LINQ_PHONE_NUMBER: "+15550002222",
+  };
+  t.mock.property(process, "env", env);
+  await db.insert(tables.imessageBinding).values({
+    memberId: regularMemberId, handle: `+1202${String(Date.now()).slice(-7)}`, threadId: `linq:${randomUUID()}`,
+    line: "+15550002222", boundAt: new Date(),
+  });
+  t.after(() => db.delete(tables.imessageBinding).where(eq(tables.imessageBinding.memberId, regularMemberId)));
+  const imessage = async () => {
+    const caps = await runtimeCapabilities(webCtx(memberUserId, regularMemberId).session.auth, new AbortController().signal);
+    assert.ok("imessage" in caps.chatApps);
+    return caps.chatApps.imessage;
+  };
+  assert.deepEqual(await imessage(), { configured: true, linked: true });
+  // The deployment now uses another number: the link made through the old one connects nothing.
+  env.LINQ_PHONE_NUMBER = "+15550003333";
+  assert.deepEqual(await imessage(), { configured: true, linked: false });
+});
+
 test("connect_chat_app hides slack from non-admins and from Slack chat, follows chat language, and guides slack_only_unlinked members", async (t) => {
   const env = {
     ...process.env,
@@ -196,6 +221,7 @@ test("connect_chat_app hides slack from non-admins and from Slack chat, follows 
   assert.equal(caps.audience, "public");
   assert.ok("telegram" in caps.chatApps && !("linked" in caps.chatApps.telegram));
   assert.ok("whatsapp" in caps.chatApps && !("linked" in caps.chatApps.whatsapp));
+  assert.ok("imessage" in caps.chatApps && !("linked" in caps.chatApps.imessage));
   assert.equal(await dynamicEvaluate(dynamicChatApps)(shared as unknown as DynamicContext), null);
   assert.deepEqual(await exec(adminWebTools.connect_chat_app, { channel: "telegram" }, shared as unknown as ToolContext),
     { ok: false, status: "direct_chat_required", channel: "telegram" });

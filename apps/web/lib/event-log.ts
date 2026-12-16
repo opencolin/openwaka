@@ -56,7 +56,7 @@ export function eventAttributes(name: EventName, attributes: EventAttributes): R
     if (name !== "email.send_failed" && typeof org_id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(org_id)) fields.org_id = org_id;
     if (name === "upstream.failed" && (provider === "oomol" || provider === "aisa")) fields.provider = provider;
     if (name === "model.failed") {
-      if (typeof platform === "string" && ["web", "whatsapp", "slack", "telegram"].includes(platform)) fields.platform = platform;
+      if (typeof platform === "string" && ["web", "whatsapp", "slack", "telegram", "imessage"].includes(platform)) fields.platform = platform;
       if (trigger === "scheduled" || trigger === "message") fields.trigger = trigger;
     }
     return fields;

@@ -1,4 +1,4 @@
-import { readWhatsappSettings, telegramThreadId, webThreadId, whatsappThreadId, type ChatType } from "@waka/db";
+import { readImessageSettings, readWhatsappSettings, telegramThreadId, webThreadId, whatsappThreadId, type ChatType } from "@waka/db";
 
 /** Who an Eve session acts for. Set by chat channels and scheduled runs. */
 export type SessionIdentity = { orgId: string; userId: string | null; memberId: string | null };
@@ -9,7 +9,7 @@ export function sessionIdentity(auth: { current?: { attributes?: Record<string, 
   return { orgId: a.orgId, userId: typeof a.userId === "string" ? a.userId : null, memberId: typeof a.memberId === "string" ? a.memberId : null };
 }
 
-export const reminderChannelNames = { whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack", web: "Web chat" } as const;
+export const reminderChannelNames = { whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack", web: "Web chat", imessage: "iMessage" } as const;
 
 export function reminderChatOf(auth: { authenticator: string; attributes: Record<string, unknown> } | null | undefined):
   { platform: keyof typeof reminderChannelNames; channelId: string; chatType: ChatType } | null {
@@ -28,6 +28,11 @@ export function reminderChatOf(auth: { authenticator: string; attributes: Record
       return typeof slackThreadId === "string"
         ? { platform: "slack", channelId: slackThreadId, chatType: slackThreadId.startsWith("D") ? "p2p" : "group" }
         : null;
+    case "waka-imessage":
+      // The chat is the Linq thread the number writes from; requireMember checks the number is still linked to it.
+      return readImessageSettings() && typeof auth.attributes.imessageThreadId === "string"
+        ? { platform: "imessage", channelId: auth.attributes.imessageThreadId, chatType: "p2p" }
+        : null;
     case "waka-whatsapp": {
       const phoneId = readWhatsappSettings()?.phoneNumberId;
       return phoneId && typeof waUserId === "string"
@@ -43,5 +48,6 @@ export function reminderChannelName(authenticator: string) {
   if (authenticator === "waka-slack") return reminderChannelNames.slack;
   if (authenticator === "waka-telegram") return reminderChannelNames.telegram;
   if (authenticator === "waka-web") return reminderChannelNames.web;
+  if (authenticator === "waka-imessage") return reminderChannelNames.imessage;
   return reminderChannelNames.whatsapp;
 }

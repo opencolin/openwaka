@@ -3,7 +3,7 @@
 
 [Architecture](architecture.md) · [npm advisories](#npm-advisories) · [Data sharing](privacy.md) · [Permissions](security.md) · [Report a vulnerability](../SECURITY.md)
 
-**101 direct third-party packages** and **2 local packages** across 4 manifests. The [lockfile](../pnpm-lock.yaml) also records 1,166 transitive package versions and 17 package manager entries. A single installation uses a subset of these platform variants.
+**102 direct third-party packages** and **2 local packages** across 4 manifests. The [lockfile](../pnpm-lock.yaml) also records 1,168 transitive package versions and 17 package manager entries. A single installation uses a subset of these platform variants.
 
 [Web and interface](#web-and-interface) · [Agent and chat](#agent-and-chat) · [Identity and billing](#identity-and-billing) · [Database and storage](#database-and-storage) · [APIs and integrations](#apis-and-integrations)
 
@@ -13,9 +13,9 @@
 
 ## npm advisories
 
-**npm registry** · 2026-12-16 08:36 UTC · Stale after 2026-12-17 08:36 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
+**npm registry** · 2026-12-16 10:57 UTC · Stale after 2026-12-17 10:57 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
 
-| Severity | Production (877) | All (1,284) |
+| Severity | Production (880) | All (1,287) |
 | --- | ---: | ---: |
 | 🔴 Critical | 0 | 0 |
 | 🟠 High | 0 | 0 |
@@ -76,6 +76,7 @@ Manifests · [Root](../package.json) · [apps/web](../apps/web/package.json) · 
 | [chat](https://www.npmjs.com/package/chat/v/4.45.0) | 4.45.0 | Coordinates chat conversations, subscriptions and thread state | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:chat+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=chat@4.45.0) | — |
 | [@chat-adapter/web](https://www.npmjs.com/package/@chat-adapter/web/v/4.45.0) | 4.45.0 | Connects browser chat to the Chat SDK | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@chat-adapter/web+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=@chat-adapter/web@4.45.0) | — |
 | [@chat-adapter/whatsapp](https://www.npmjs.com/package/@chat-adapter/whatsapp/v/4.45.0) | 4.45.0 + [patch](../patches/@chat-adapter__whatsapp@4.45.0.patch) | Connects WhatsApp events and replies to the Chat SDK | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@chat-adapter/whatsapp+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=@chat-adapter/whatsapp@4.45.0) | — |
+| [@linqapp/chat-sdk-adapter](https://www.npmjs.com/package/@linqapp/chat-sdk-adapter/v/0.6.0) | 0.6.0 | Connects iMessage events and replies through Linq to the Chat SDK | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@linqapp/chat-sdk-adapter+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=@linqapp/chat-sdk-adapter@0.6.0) | — |
 | [@chat-adapter/slack](https://www.npmjs.com/package/@chat-adapter/slack/v/4.45.0) | 4.45.0 | Provides Slack adapter support for file delivery | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@chat-adapter/slack+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=@chat-adapter/slack@4.45.0) | — |
 | [@chat-adapter/telegram](https://www.npmjs.com/package/@chat-adapter/telegram/v/4.45.0) | 4.45.0 | Provides Telegram adapter support for file delivery | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@chat-adapter/telegram+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=@chat-adapter/telegram@4.45.0) | — |
 | [@chat-adapter/state-pg](https://www.npmjs.com/package/@chat-adapter/state-pg/v/4.45.0) | 4.45.0 | Stores Chat SDK state and locks in PostgreSQL | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@chat-adapter/state-pg+sort:updated-desc) · [Version](https://api.github.com/advisories?ecosystem=npm&affects=@chat-adapter/state-pg@4.45.0) | — |
@@ -311,7 +312,7 @@ The first lockfile document records pnpm and its platform executables.
 
 Each package and version appears once, even when different peer combinations use it. Platform binaries include targets beyond the current host.
 
-**Scoped**  [A](#scoped-a) · [B](#scoped-b) · [C](#scoped-c) · [E](#scoped-e) · [F](#scoped-f) · [H](#scoped-h) · [I](#scoped-i) · [J](#scoped-j) · [K](#scoped-k) · [M](#scoped-m) · [N](#scoped-n) · [O](#scoped-o) · [P](#scoped-p) · [R](#scoped-r) · [S](#scoped-s) · [T](#scoped-t) · [U](#scoped-u) · [V](#scoped-v) · [W](#scoped-w)
+**Scoped**  [A](#scoped-a) · [B](#scoped-b) · [C](#scoped-c) · [E](#scoped-e) · [F](#scoped-f) · [H](#scoped-h) · [I](#scoped-i) · [J](#scoped-j) · [K](#scoped-k) · [L](#scoped-l) · [M](#scoped-m) · [N](#scoped-n) · [O](#scoped-o) · [P](#scoped-p) · [R](#scoped-r) · [S](#scoped-s) · [T](#scoped-t) · [U](#scoped-u) · [V](#scoped-v) · [W](#scoped-w)
 
 **Unscoped**  [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x) · [Y](#y) · [Z](#z)
 
@@ -537,6 +538,14 @@ Each package and version appears once, even when different peer combinations use
 | --- | --- | --- | --- | --- |
 | [@keyv/bigmap](https://www.npmjs.com/package/@keyv/bigmap/v/1.3.1) | 1.3.1 | Bigmap for Keyv | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@keyv/bigmap+sort:updated-desc) | — |
 | [@keyv/serialize](https://www.npmjs.com/package/@keyv/serialize/v/1.1.1) | 1.1.1 | Serialization for Keyv | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@keyv/serialize+sort:updated-desc) | — |
+
+[Back to transitive index](#transitive-dependencies)
+
+### Scoped L
+
+| Package | Version | What it does | Security | Patched range |
+| --- | --- | --- | --- | --- |
+| [@linqapp/sdk](https://www.npmjs.com/package/@linqapp/sdk/v/0.47.1) | 0.47.1 | Client for the Linq messaging API | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:@linqapp/sdk+sort:updated-desc) | — |
 
 [Back to transitive index](#transitive-dependencies)
 
@@ -1647,6 +1656,7 @@ Each package and version appears once, even when different peer combinations use
 | [split2](https://www.npmjs.com/package/split2/v/4.2.0) | 4.2.0 | split a Text Stream into a Line Stream, using Stream 3 | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:split2+sort:updated-desc) | — |
 | [srvx](https://www.npmjs.com/package/srvx/v/1.0.8) | 1.0.8 | Exposes a common HTTP server interface across runtimes | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:srvx+sort:updated-desc) | — |
 | [stable-hash](https://www.npmjs.com/package/stable-hash/v/0.0.5) | 0.0.5 | Stable JS value hash | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:stable-hash+sort:updated-desc) | — |
+| [standardwebhooks](https://www.npmjs.com/package/standardwebhooks/v/1.4.2) | 1.4.2 | Verifies Standard Webhooks signatures | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:standardwebhooks+sort:updated-desc) | — |
 | [statuses](https://www.npmjs.com/package/statuses/v/2.0.2) | 2.0.2 | HTTP status utility | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:statuses+sort:updated-desc) | — |
 | [stop-iteration-iterator](https://www.npmjs.com/package/stop-iteration-iterator/v/1.1.0) | 1.1.0 | Firefox 17-26 iterators throw a StopIteration object to indicate "done" | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:stop-iteration-iterator+sort:updated-desc) | — |
 | [streamx](https://www.npmjs.com/package/streamx/v/2.28.1) | 2.28.1 | An iteration of the Node.js core streams with a series of improvements | 🟢 No known advisories<br>[History](https://github.com/advisories?query=type:reviewed+ecosystem:npm+affects:streamx+sort:updated-desc) | — |

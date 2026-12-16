@@ -47,7 +47,7 @@ test("Eve retains web_search inputs and outputs for each production audience", (
 
 test("only internal IDs and the actual delivery channel enter trace dimensions", () => {
   assert.equal(traceDimensions(null), undefined);
-  for (const channel of ["web", "telegram", "whatsapp", "slack"]) {
+  for (const channel of ["web", "telegram", "whatsapp", "imessage", "slack"]) {
     const result = traceDimensions({ authenticator: "waka-" + channel,
       attributes: { orgId: "org", memberId: "member", threadId: "C1", scheduledOccurrenceId: "job", waUserId: "private-sender" } });
     assert.deepEqual(result, { "waka.org_id": "org", "waka.member_id": "member", "waka.user_id": "member",
@@ -148,7 +148,7 @@ test("a completed SDK span keeps its identity, session, user and metadata throug
 test("root observations retain the channel and internal user before any model step", async () => {
   const exporter = new InMemorySpanExporter();
   const provider = new BasicTracerProvider({ spanProcessors: [agentTraceProcessor(new SimpleSpanProcessor(exporter))] });
-  const channels = ["web", "slack", "telegram", "whatsapp"];
+  const channels = ["web", "slack", "telegram", "whatsapp", "imessage"];
   for (const channel of channels) {
     provider.getTracer("eve.agent").startSpan("invoke_agent waka", { attributes: {
       "agent.channel.kind": "channel:" + channel, "agent.principal.current.type": "user", "agent.principal.current.id": "internal-user",

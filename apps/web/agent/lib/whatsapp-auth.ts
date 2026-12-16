@@ -3,7 +3,7 @@ import { db, readWhatsappSettings, whatsappLinkedMemberOf, whatsappSenderAiChatA
 import type { SessionIdentity } from "./identity";
 
 /** Authenticators of a member's own chat; tools accept each (memberScope). */
-export const MEMBER_AUTHENTICATORS = ["waka-whatsapp", "waka-web", "waka-telegram", "waka-slack"] as const;
+export const MEMBER_AUTHENTICATORS = ["waka-whatsapp", "waka-web", "waka-telegram", "waka-slack", "waka-imessage"] as const;
 
 export function whatsappAuth(identity: SessionIdentity, extra: Record<string, string> = {}) {
   return memberAuth("waka-whatsapp", identity, extra);
