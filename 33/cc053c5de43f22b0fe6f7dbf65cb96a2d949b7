@@ -1,0 +1,21 @@
+apps/web/lib/locales/de.json
+  s_69170cb331b06b::t_92d6d18f4dfd4d 496
+docs/testing.md
+  s_69170cb331b06b::t_e908419e58aeec 304-306
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "33cc053c5de43f22b0fe6f7dbf65cb96a2d949b7",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
