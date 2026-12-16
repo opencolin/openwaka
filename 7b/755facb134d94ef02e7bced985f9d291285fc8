@@ -1,0 +1,39 @@
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_d30d9fb259df86 125-126
+docs/architecture.md
+  s_69170cb331b06b::t_99e14e7cb68fae 27,29,33,35,37,100
+docs/auth-and-teams.md
+  s_69170cb331b06b::t_88917b0e0a3eac 252
+docs/channels.md
+  s_69170cb331b06b::t_a70a8caba3745c 25-26,163,166,168,172,174,176-196,200,208,217,221,238,245,252,254-255,314,317
+docs/dependencies.md
+  s_69170cb331b06b::t_07a2c36616a692 6,16,18,22,24,26,43-44,84-85,689,790,1172-1173,1718-1719,1738-1739,1874
+docs/dependency-audit.json
+  s_69170cb331b06b::t_9f6d7a2d31d54f 2-5,111-126
+docs/deploy/env.md
+  s_69170cb331b06b::t_e2efff8d4e9d0e 87,92-93,95
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_12feebc303a49d 82,100,102-110,115-116,118,120-121,125-128,135
+docs/observability.md
+  s_69170cb331b06b::t_5b3d44d541bcc4 91,115-117
+docs/privacy.md
+  s_69170cb331b06b::t_4548195fc35dc3 39
+docs/testing.md
+  s_69170cb331b06b::t_a5fd2920085ec2 299,306-307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7b755facb134d94ef02e7bced985f9d291285fc8",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
