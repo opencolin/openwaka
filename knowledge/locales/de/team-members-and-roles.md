@@ -2,7 +2,7 @@
 id: team-members-and-roles
 title: Teammitglieder und Rollen
 summary: Wie Personen einem Waka-Team per E-Mail-Einladung oder Einladungslink beitreten, was Admins und Mitglieder jeweils tun können und wie Sie Rollen ändern, Personen entfernen und das Team wechseln.
-source: cb640ad38423
+source: 75799c42520d
 ---
 
 ## Überblick
@@ -27,9 +27,9 @@ Ob Einladungen per E-Mail verschickt werden, hängt von der Installation ab. Ist
 - Offene Einladungen (Admins): Der Tab Einladungen listet jede Einladung mit ihrer Rolle, der absendenden Person und dem Ablaufdatum auf. Sie können ihren Link kopieren, sie zurückziehen oder, wenn E-Mail eingerichtet ist, erneut senden. Verlässt ein Admin das Team, wird entfernt oder gibt die Admin-Rolle ab, werden seine offenen Einladungen automatisch abgebrochen. Auch das Entfernen eines Mitglieds oder das Verlassen des Teams bricht offene Einladungen ab, die an diese Person gerichtet sind.
 - Annehmen: Öffnen Sie den Link. Sind Sie abgemeldet, melden Sie sich auf dieser Seite an oder erstellen ein Konto, und Sie werden hinzugefügt, wenn Sie zurückkehren. Eine E-Mail-Einladung funktioniert nur für die eingeladene Adresse. Sind Sie mit einem anderen Konto angemeldet, werden Sie gebeten zu wechseln. Sie können eine Einladung auch ablehnen.
 - Rolle ändern (Admins): Wählen Sie unter Mitglieder in der Zeile der Person Admin oder Mitglied.
-- Jemanden entfernen (Admins): Öffnen Sie das Menü der Zeile und bestätigen Sie. Die Person verliert den Zugriff auf das Team, und die WhatsApp- oder Telegram-Konten, die sie für dieses Team verknüpft hat, werden getrennt. Sie können sie später erneut einladen.
+- Jemanden entfernen (Admins): Öffnen Sie das Menü der Zeile und bestätigen Sie. Die Person verliert den Zugriff auf das Team, und die WhatsApp-, Telegram- oder iMessage-Konten, die sie für dieses Team verknüpft hat, werden getrennt. Sie können sie später erneut einladen.
 - Als Admin zurücktreten: Nutzen Sie auf der Seite Team die Option Admin-Rolle übertragen, um ein anderes Mitglied zum Admin zu machen. Sie selbst werden Mitglied.
-- Ein Team verlassen: Wählen Sie unter Profil die Option Team verlassen. Um zurückzukehren, brauchen Sie eine neue Einladung, und Ihre WhatsApp- oder Telegram-Verknüpfungen für dieses Team werden entfernt.
+- Ein Team verlassen: Wählen Sie unter Profil die Option Team verlassen. Um zurückzukehren, brauchen Sie eine neue Einladung, und Ihre WhatsApp-, Telegram- oder iMessage-Verknüpfungen für dieses Team werden entfernt.
 - Mehrere Teams: Sie können mehr als einem Team angehören. Wechseln Sie mit dem Team-Menü oben in der Seitenleiste oder über die Liste Teams unter Profil. Wo die Installation mehrere Teams erlaubt (openwaka.com tut das), wählen Sie in diesem Menü Team erstellen, um Admin des neuen Teams zu werden. Das Erstellen ist möglich, solange Sie weniger Teams verwalten als das konfigurierte Limit (standardmäßig drei). Teams, denen Sie als normales Mitglied beitreten, zählen nicht mit. Jedes Team hat seinen eigenen Chat, seine eigenen Dateien, sein eigenes Gedächtnis und seine eigenen Einstellungen.
 
 ## Grenzen

@@ -2,7 +2,7 @@
 id: console-overview
 title: O console da Waka
 summary: Um tour pelo console web da Waka: cada página da barra lateral e de "Configurações", em que idioma a Waka responde e quais configurações só os admins da equipe podem mudar.
-source: d8ef063f9ac6
+source: 5aeaf5644e12
 ---
 
 ## O que faz
@@ -12,7 +12,7 @@ O console web é onde você conversa com a Waka no navegador e configura tudo ao
 Páginas principais:
 
 - "Chat": sua conversa privada com a Waka na web, na equipe atual.
-- "Apps de mensagens" (`/channels`): vincule sua própria conta do WhatsApp ou do Telegram e veja a conexão da equipe com o Slack.
+- "Apps de mensagens" (`/channels`): vincule sua própria conta do WhatsApp, do Telegram ou do iMessage e veja a conexão da equipe com o Slack.
 - "Tarefas agendadas": suas tarefas e as da equipe, em lista ou calendário. Crie uma tarefa com "Nova tarefa", ou edite, duplique, pause, retome ou cancele uma.
 - "Integrações": conecte serviços externos como contas privadas ou da equipe e veja os servidores MCP personalizados da equipe.
 - "Documentos": os Docs online que sua equipe publicou com a Waka. Busque, filtre, abra, baixe ou compartilhe.
@@ -21,13 +21,13 @@ Páginas principais:
 Páginas de "Configurações":
 
 - "Equipe": o nome e o avatar da equipe, o nome que a Waka usa nos chats, o idioma de resposta dela e o fuso horário da equipe.
-- "Membros": todos da equipe, com a função, a data de entrada e se vincularam o WhatsApp ou o Telegram.
+- "Membros": todos da equipe, com a função, a data de entrada e se vincularam o WhatsApp, o Telegram ou o iMessage.
 - "Cobrança": os créditos e o plano da equipe. Só aparece quando a cobrança está ativada na sua instalação.
 - "Perfil": seu nome, e-mail, idioma e fuso horário, as equipes de que você faz parte, "Sair da equipe", "Excluir conta" e "Sair".
 
 ## Disponibilidade e pré-requisitos
 
-Todos da equipe podem abrir todas as páginas; a diferença está no que cada um pode mudar. Membros só do Slack não podem entrar no console. Algumas páginas dependem do que a sua instalação configurou: "Apps de mensagens" mostra o WhatsApp, o Telegram ou o Slack como não configurados até que a instalação os configure, "Integrações" precisa do catálogo de conexões para serviços externos, e "Cobrança" só existe quando a cobrança está ativada.
+Todos da equipe podem abrir todas as páginas; a diferença está no que cada um pode mudar. Membros só do Slack não podem entrar no console. Algumas páginas dependem do que a sua instalação configurou: "Apps de mensagens" mostra o WhatsApp, o Telegram, o iMessage ou o Slack como não configurados até que a instalação os configure, "Integrações" precisa do catálogo de conexões para serviços externos, e "Cobrança" só existe quando a cobrança está ativada.
 
 O menu da equipe, no topo da barra lateral, mostra a equipe atual. Use-o para trocar de equipe, criar uma nova onde a sua instalação permite várias equipes ou gerenciar sua conta e suas equipes. O menu da sua conta, na parte de baixo, mostra os créditos da equipe (quando a cobrança está ativada), "Perfil", o idioma do console e "Sair".
 
@@ -49,7 +49,7 @@ O que os membros podem fazer e o que é reservado aos admins:
 
 - O chat na web aceita texto e arquivos anexados de até 25 MB cada. Só o WhatsApp transcreve áudios.
 - Tudo o que você vê é da equipe atual. Trocar de equipe troca o chat, as tarefas, os Docs, as habilidades, os membros e a cobrança exibidos.
-- O console não configura o WhatsApp, o Telegram nem o próprio app do Slack; isso é feito por quem administra a sua instalação. Quando um app não está configurado, os membros veem "Ainda não disponível — fale com seu administrador".
+- O console não configura o WhatsApp, o Telegram, o iMessage nem o próprio app do Slack; isso é feito por quem administra a sua instalação. Quando um app não está configurado, os membros veem "Ainda não disponível — fale com seu administrador".
 - Excluir uma equipe na página "Equipe" ou excluir sua conta em "Perfil" é imediato e permanente e exige verificação secundária; veja [Dados e privacidade](data-and-privacy.md) para os métodos de verificação, regras de admin único e bloqueios de cobrança.
 
 ## Equívocos comuns

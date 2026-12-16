@@ -2,7 +2,7 @@
 id: who-can-use-waka
 title: Wer Waka nutzen kann
 summary: Wer in welcher App mit Waka sprechen kann und wann Slack Connect externe Teilnehmer zulässt.
-source: cac990d08dd4
+source: 8e86551f9df2
 ---
 
 ## Überblick
@@ -18,14 +18,15 @@ Wer mit Waka sprechen kann, nach Chat-App:
 - Web-Chat: alle, die in der Konsole angemeldet und Mitglied des Teams sind. Jede Person hat pro Team ihre eigene Unterhaltung.
 - WhatsApp: Teammitglieder, die ihr WhatsApp-Konto auf der Seite Chat-Apps verknüpft haben. Eine Nummer, die nicht verknüpft ist, erhält eine Antwort mit einem Link zur Einrichtung, und es läuft keine Anfrage.
 - Telegram: Teammitglieder, die ihr Telegram-Konto unter Chat-Apps verknüpft haben. Ein nicht verknüpftes Konto erhält den Hinweis, es zuerst unter Chat-Apps zu verknüpfen.
+- iMessage: Teammitglieder, die ihre Telefonnummer unter Chat-Apps verknüpft und das Team mit JA bestätigt haben. Eine nicht verknüpfte Nummer erhält einmal am Tag eine Antwort mit einem Link zur Einrichtung, und es läuft keine Anfrage.
 - Slack: Personen im Slack-Workspace, den Ihr Team-Admin verbunden hat. Stimmt die verifizierte Slack-E-Mail-Adresse einer Person mit einem Konto im Team überein, nutzt sie dieses Konto. Jedes andere vollwertige Mitglied des Workspaces wird mit der ersten Direktnachricht oder @-Erwähnung Nur-Slack-Mitglied des Teams.
 
-WhatsApp und Telegram müssen für Ihre Installation eingerichtet und Slack muss von einem Team-Admin verbunden sein, bevor sie jemand nutzen kann.
+WhatsApp, Telegram und iMessage müssen für Ihre Installation eingerichtet und Slack muss von einem Team-Admin verbunden sein, bevor sie jemand nutzen kann.
 
 ## Verwendung
 
 - Um einem Kollegen Zugriff zu geben, lädt ein Team-Admin ihn per E-Mail ein oder teilt den Einladungslink des Teams auf der Seite Mitglieder. In einem verbundenen Slack-Workspace können vollwertige Mitglieder des Workspaces Waka einfach per Direktnachricht oder @-Erwähnung ansprechen.
-- Antwortet Waka, dass Sie Ihr Konto verknüpfen müssen, öffnen Sie Chat-Apps in der Web-Konsole und verknüpfen Sie dort WhatsApp oder Telegram.
+- Antwortet Waka, dass Sie Ihr Konto verknüpfen müssen, öffnen Sie Chat-Apps in der Web-Konsole und verknüpfen Sie dort WhatsApp, Telegram oder iMessage.
 - Nutzen Sie nur Slack und möchten Ihr persönliches Gedächtnis und Ihre privaten Konten haben, melden Sie sich in der Konsole mit derselben verifizierten E-Mail-Adresse wie in Ihrem Slack-Profil an und treten Sie dem Team bei. Waka erkennt Sie dann in Slack als dieses Konto.
 
 ## Grenzen
@@ -34,14 +35,14 @@ WhatsApp und Telegram müssen für Ihre Installation eingerichtet und Slack muss
 - Externe Teilnehmer müssen Waka in einem aktivierten Kanal mit @ erwähnen. Das gibt ihnen keine Team-Mitgliedschaft. Bots und gelöschte Konten können keine Anfragen stellen.
 - Waka erklärt Zugriffsbeschränkungen standardmäßig privat. Teams mit aktivierten öffentlichen Hinweisen sehen die erste Ablehnung im Thread. In den nächsten 10 Minuten sieht nur der Absender jeden weiteren Hinweis in diesem Thread.
 - Geteilte Kanäle nutzen standardmäßig nur das Kanal-Gedächtnis. [Slack-Connect-Berechtigungen](channel-slack.md) können auch das Lesen und Aktualisieren des Team-Gedächtnisses erlauben.
-- Das persönliche Gedächtnis wird nur in Eins-zu-eins-Chats genutzt: Web-Chat, verknüpftes WhatsApp oder Telegram und Slack-Direktnachrichten (für Personen mit vollwertigem Konto). In Kanälen nutzt Waka das Team- und Kanal-Gedächtnis, soweit der Kanal es zulässt.
+- Das persönliche Gedächtnis wird nur in Eins-zu-eins-Chats genutzt: Web-Chat, verknüpftes WhatsApp, Telegram oder iMessage und Slack-Direktnachrichten (für Personen mit vollwertigem Konto). In Kanälen nutzt Waka das Team- und Kanal-Gedächtnis, soweit der Kanal es zulässt.
 - KI-Antworten in WhatsApp sind nach Region begrenzt. Standardmäßig erhalten nur Nummern aus der EU, Island, Liechtenstein, Norwegen, Brasilien und der Türkei Antworten. Andere Nummern können sich verknüpfen, erhalten aber den Hinweis „Für diese Nummer nicht verfügbar“. Der Admin der Installation kann die Prüfung abschalten oder ein Team ausnehmen, damit seine verknüpften Mitglieder aus jeder Region chatten können.
-- WhatsApp und Telegram sind nur private Chats. Waka nimmt nicht an WhatsApp-Gruppen teil und ignoriert Telegram-Gruppennachrichten.
-- Ein WhatsApp- oder Telegram-Konto gehört immer nur einem Teammitglied. Ein Wechsel zu einem anderen Mitglied erfordert eine Bestätigung im verknüpften Chat.
+- WhatsApp, Telegram und iMessage sind nur private Chats. Waka nimmt nicht an WhatsApp-Gruppen teil und ignoriert Gruppennachrichten in Telegram und iMessage.
+- Ein WhatsApp-Konto, ein Telegram-Konto oder eine iMessage-Nummer gehört immer nur einem Teammitglied. Ein Wechsel zu einem anderen Mitglied erfordert eine Bestätigung im verknüpften Chat.
 
 ## Häufige Irrtümer
 
-- „Jede Person, die die WhatsApp-Nummer oder den Telegram-Bot findet, kann unseren Waka nutzen.“ Nein. Nicht verknüpfte Konten erhalten eine Einrichtungsanleitung, keine Antworten.
+- „Jede Person, die die WhatsApp-Nummer, den Telegram-Bot oder die iMessage-Nummer findet, kann unseren Waka nutzen.“ Nein. Nicht verknüpfte Konten erhalten eine Einrichtungsanleitung, keine Antworten.
 - Der Beitritt zu einem Slack-Kanal gibt Gästen keinen Zugriff auf Waka.
 - „Nur-Slack-Mitglieder sind dasselbe wie vollwertige Mitglieder.“ Sie können in Slack chatten und das Team- und Kanal-Gedächtnis nutzen, aber sie können sich nicht in der Konsole anmelden, haben kein persönliches Gedächtnis und können keine Admins sein, bis sie mit einem passenden verifizierten Konto beitreten.
 - Wenn Sie externe Anfragen aktivieren, nutzt Waka gemeinsames Team-Wissen in Antworten, die externe Teilnehmer sehen. Prüfen Sie vorher den Teilnehmerkreis des Kanals.

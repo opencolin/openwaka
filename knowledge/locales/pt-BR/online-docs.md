@@ -2,7 +2,7 @@
 id: online-docs
 title: Docs online
 summary: A Waka pode publicar, encontrar e atualizar Docs online formatados com gráficos, blocos de código, imagens, anexos para download, histórico de versões e exportação em PDF.
-source: 4502e47fd57c
+source: f1c0537a31a3
 ---
 
 ## O que faz
@@ -34,7 +34,7 @@ Na versão hospedada da OpenWaka, os links da equipe e as prévias no Slack abre
 - Para Docs criados por membros, só quem criou o Doc ou um admin da equipe pode publicar uma nova versão. Atualizar um Doc atualmente compartilhado publicamente espera a aprovação do membro que pediu, porque qualquer pessoa com o link público vê a nova versão imediatamente.
 - O texto em Markdown pode ter até 2 MB. As imagens podem usar links HTTPS ou até 32 arquivos locais estáticos PNG, JPEG ou WebP (10 MB no total, até 20 milhões de pixels cada, sem animação). Uma versão pode incluir até 16 anexos para download (10 MB no total; atualizações mantêm os anexos da versão anterior se você não os substituir ou remover).
 - Publicar texto, imagens e anexos sem alterações não cria uma versão duplicada.
-- A exportação em PDF chega como arquivo no WhatsApp, no Telegram e no Slack, e como link de download no chat na web. No Slack, listar, ler, atualizar ou exportar um Doc existente exige uma DM verificada, uma sala interna ou um canal habilitado do Slack Connect. Exportar PDF no Slack Connect exige respostas automáticas. Se um título corresponder a mais de um Doc, a Waka pergunta qual é.
+- A exportação em PDF chega como arquivo no WhatsApp, no Telegram, no iMessage e no Slack, e como link de download no chat na web. No Slack, listar, ler, atualizar ou exportar um Doc existente exige uma DM verificada, uma sala interna ou um canal habilitado do Slack Connect. Exportar PDF no Slack Connect exige respostas automáticas. Se um título corresponder a mais de um Doc, a Waka pergunta qual é.
 - No chat, a Waka só exporta Docs da equipe atual. Para baixar um Doc público de outra equipe, abra o link de leitura.
 
 ## Equívocos comuns

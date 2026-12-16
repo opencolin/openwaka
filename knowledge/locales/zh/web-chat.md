@@ -2,12 +2,12 @@
 id: web-chat
 title: 网页聊天
 summary: 在网页控制台「对话」页和 Waka 聊天：每个团队一个私密对话，回复实时显示，支持点击审批、私密下载及聊天内连接 WhatsApp/Telegram/Slack。
-source: 9731cc2eca09
+source: fa1b3fa3036d
 ---
 
 ## 功能说明
 
-Waka 网页控制台的「对话」页面，是你和团队的 Waka 之间的一对一私密对话。可用的技能、文件和连接和 WhatsApp、Telegram、Slack 一样。Waka 边写，回复边显示出来；你在这里创建的定时任务，结果也会出现在同一个对话里。
+Waka 网页控制台的「对话」页面，是你和团队的 Waka 之间的一对一私密对话。可用的技能、文件和连接和 WhatsApp、Telegram、iMessage、Slack 一样。Waka 边写，回复边显示出来；你在这里创建的定时任务，结果也会出现在同一个对话里。
 
 ## 适用范围和前提条件
 

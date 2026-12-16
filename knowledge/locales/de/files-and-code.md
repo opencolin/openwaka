@@ -2,7 +2,7 @@
 id: files-and-code
 title: Dateien, Code und Medien
 summary: Waka arbeitet mit Dateien im gemeinsamen Teambereich und in Ihrem privaten Bereich, führt Code aus, verarbeitet Dokumente und Medien, liest öffentliche Webseiten und sendet Dateien in den Chat.
-source: 19e8de6e5fc7
+source: 02c48aa16449
 ---
 
 ## Überblick
@@ -24,7 +24,7 @@ Waka kann öffentliche Webseiten lesen und fertige Dateien an Ihren Chat zurück
 
 Dateitools und das Lesen von Webseiten funktionieren in jeder Chat-App. Damit Dateien zwischen Sitzungen erhalten bleiben, muss auf Ihrer Installation Workspace-Speicher eingerichtet sein. Ohne ihn existieren Dateien nur für die Sitzung.
 
-Anhänge können Sie im Web-Chat, in WhatsApp, Telegram und Slack senden. Im Web-Chat hängen Sie Bilder oder Dateien mit der Büroklammer-Schaltfläche an, ziehen sie hinein oder fügen sie ein. Waka behält eine Kopie in Ihren privaten Dateien unter inbox/. In WhatsApp kann Waka einen gesendeten Anhang auch in Ihren privaten Dateien speichern und Sprachnachrichten transkribieren.
+Anhänge können Sie im Web-Chat, in WhatsApp, Telegram, iMessage und Slack senden. Im Web-Chat hängen Sie Bilder oder Dateien mit der Büroklammer-Schaltfläche an, ziehen sie hinein oder fügen sie ein. Waka behält eine Kopie in Ihren privaten Dateien unter inbox/. In WhatsApp kann Waka einen gesendeten Anhang auch in Ihren privaten Dateien speichern und Sprachnachrichten transkribieren, in iMessage noch nicht.
 
 ## Verwendung
 
@@ -39,7 +39,7 @@ Anhänge können Sie im Web-Chat, in WhatsApp, Telegram und Slack senden. Im Web
 
 - Auf Vercel hindert das Entfernen eines Mitglieds dessen bestehende Chats beim nächsten Datei- oder Shell-Aufruf daran, Workspace-Dateien zu öffnen. Sandbox-Befehle überspringen Shell-Startdateien.
 - Auf Vercel kann Waka Dateien nach Namen finden und in gängigen Textformaten bis 256 KiB pro Datei suchen. Grenzen Sie bei einem großen Ordner die Suche nach Unterordner, Dateiname oder Dateityp ein.
-- Gesendete Dateien dürfen bis zu 25 MB groß sein. Im Web-Chat erhalten Sie einen Download-Link, den nur Sie öffnen können, und Bilder und Videos erscheinen auch in der Antwort. WhatsApp, Telegram und Slack erhalten einen Anhang. Dateien werden nie automatisch gesendet.
+- Gesendete Dateien dürfen bis zu 25 MB groß sein. Im Web-Chat erhalten Sie einen Download-Link, den nur Sie öffnen können, und Bilder und Videos erscheinen auch in der Antwort. WhatsApp, Telegram, iMessage und Slack erhalten einen Anhang. Dateien werden nie automatisch gesendet.
 - Das Lesen von Webseiten umfasst nur öffentliche HTTP- und HTTPS-Seiten, keine Seiten hinter einer Anmeldung. Lange Seiten werden nach etwa 50 KB abgeschnitten.
 - Nur Team-Admins können die Skills des Teams ändern, obwohl sie bei den Teamdateien gespeichert sind.
 

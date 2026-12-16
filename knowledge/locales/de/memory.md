@@ -2,7 +2,7 @@
 id: memory
 title: Was Waka sich merkt
 summary: Waka behält kurze, dauerhafte Fakten im Team-, persönlichen, Kanal- und Aufgaben-Gedächtnis. Welche gelten, hängt vom Chat ab.
-source: 37030137a12e
+source: a0bc95eab965
 ---
 
 ## Überblick
@@ -18,7 +18,7 @@ Waka behält kurze, dauerhafte Fakten, damit Sie sie nicht wiederholen müssen, 
 
 Das Gedächtnis braucht eingerichteten Dateispeicher in der Installation (auf openwaka.com ist er es). Welches Gedächtnis gilt, hängt davon ab, wo Sie sprechen:
 
-- Ihr Eins-zu-eins-Chat (Web, verknüpftes WhatsApp oder Telegram, Slack-Direktnachricht): Team und persönlich, jeweils lesen und schreiben.
+- Ihr Eins-zu-eins-Chat (Web, verknüpftes WhatsApp, Telegram oder iMessage, Slack-Direktnachricht): Team und persönlich, jeweils lesen und schreiben.
 - Nutzen Sie nur Slack, können Sie das Team-Gedächtnis für Team-Fakten und das Kanal-Gedächtnis für Fakten nutzen, die in einem internen Slack-Kanal geteilt werden. In einer Slack-Direktnachricht steht nur das Team-Gedächtnis zur Verfügung. Für persönliche Vorlieben melden Sie sich mit derselben verifizierten E-Mail-Adresse wie in Ihrem Slack-Profil bei Waka an und treten dem verbundenen Team bei (nutzen Sie bei Bedarf dessen Einladung oder Einladungslink). Waka ordnet das Konto automatisch zu, sobald Sie ihm das nächste Mal schreiben. Ein Verknüpfungscode ist nicht nötig.
 - Interner öffentlicher Slack-Kanal: Team und Kanal, jeweils lesen und schreiben.
 - Interner privater Slack-Kanal oder Gruppen-Direktnachricht: Kanal lesen und schreiben. Das Team-Gedächtnis kann gelesen, aber nicht geändert werden.

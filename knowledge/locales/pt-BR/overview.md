@@ -1,8 +1,8 @@
 ---
 id: overview
 title: O que é a Waka
-summary: A Waka é a colega de IA da sua equipe. Cada membro fala com ela no privado pelo chat na web, WhatsApp, Telegram ou Slack, e ela usa as habilidades, arquivos e apps da equipe.
-source: 26b02f3eecd5
+summary: A Waka é a colega de IA da sua equipe. Cada membro fala com ela no privado pelo chat na web, WhatsApp, Telegram, iMessage ou Slack, e ela usa as habilidades, arquivos e apps da equipe.
+source: a02a91762b6a
 ---
 
 ## O que faz
@@ -15,10 +15,10 @@ Ela pode responder perguntas, trabalhar com arquivos, publicar Docs, rodar taref
 
 ## Disponibilidade e pré-requisitos
 
-Você pode falar com a Waka em quatro lugares:
+Você pode falar com a Waka em cinco lugares:
 
 - Chat na web, no console. Funciona assim que você entra.
-- WhatsApp e Telegram, depois que estiverem configurados na sua instalação. Você vincula a sua própria conta na página "Apps de mensagens".
+- WhatsApp, Telegram e iMessage, depois que estiverem configurados na sua instalação. Você vincula a sua própria conta ou número na página "Apps de mensagens".
 - Slack, depois que um admin da equipe conectar o workspace do Slack de vocês. A Waka reconhece você pelo seu perfil do Slack.
 
 As ferramentas disponíveis (dados da web, conectores, servidores MCP da equipe) dependem do que a sua instalação e a sua equipe configuraram.
@@ -32,7 +32,7 @@ A Waka mantém dois tipos de espaço separados:
 - Espaço da equipe: arquivos compartilhados, habilidades da equipe, conexões da equipe e memória da equipe, que as conversas de todos os membros podem usar.
 - Espaço pessoal: seus arquivos privados, suas conexões pessoais e sua memória pessoal, que só as suas conversas alcançam.
 
-Cada um destes temas tem o próprio artigo: tarefas agendadas, memória, arquivos e Docs, serviços conectados e servidores MCP, habilidades, consultas de dados ao vivo na web, Slack, e chat na web, WhatsApp e Telegram.
+Cada um destes temas tem o próprio artigo: tarefas agendadas, memória, arquivos e Docs, serviços conectados e servidores MCP, habilidades, consultas de dados ao vivo na web, Slack, e chat na web, WhatsApp, Telegram e iMessage.
 
 ## Limites
 
@@ -43,5 +43,5 @@ Cada um destes temas tem o próprio artigo: tarefas agendadas, memória, arquivo
 ## Equívocos comuns
 
 - "Todo mundo da equipe vê o meu chat." Não. Cada membro tem uma conversa privada. Só o que é salvo de propósito no espaço da equipe, na memória da equipe ou num Doc da equipe é compartilhado.
-- "Cada app de mensagem é uma assistente diferente." Não. Os quatro lugares levam à mesma agente da equipe, com as mesmas habilidades, arquivos e conexões.
+- "Cada app de mensagem é uma assistente diferente." Não. Os cinco lugares levam à mesma agente da equipe, com as mesmas habilidades, arquivos e conexões.
 - "A Waka consegue ver qualquer conta minha." Não. Ela só pode usar as conexões que você ou a sua equipe adicionaram.

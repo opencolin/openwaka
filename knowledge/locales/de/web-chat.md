@@ -2,12 +2,12 @@
 id: web-chat
 title: Web-Chat
 summary: Chatten Sie mit Waka auf der Seite Chat: eine private Unterhaltung pro Team, gestreamte Antworten, anklickbare Freigaben, private Downloads und Verbindungskarten für WhatsApp, Telegram und Slack.
-source: 9731cc2eca09
+source: fa1b3fa3036d
 ---
 
 ## Überblick
 
-Die Seite Chat der Waka-Web-Konsole ist eine private Eins-zu-eins-Unterhaltung zwischen Ihnen und dem Waka Ihres Teams. Sie nutzt dieselben Skills, Dateien und Verbindungen wie WhatsApp, Telegram und Slack. Antworten erscheinen laufend, während Waka sie schreibt, und die Ergebnisse geplanter Aufgaben, die Sie hier erstellt haben, erscheinen in derselben Unterhaltung.
+Die Seite Chat der Waka-Web-Konsole ist eine private Eins-zu-eins-Unterhaltung zwischen Ihnen und dem Waka Ihres Teams. Sie nutzt dieselben Skills, Dateien und Verbindungen wie WhatsApp, Telegram, iMessage und Slack. Antworten erscheinen laufend, während Waka sie schreibt, und die Ergebnisse geplanter Aufgaben, die Sie hier erstellt haben, erscheinen in derselben Unterhaltung.
 
 ## Verfügbarkeit und Voraussetzungen
 

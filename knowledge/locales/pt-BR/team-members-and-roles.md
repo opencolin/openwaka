@@ -2,7 +2,7 @@
 id: team-members-and-roles
 title: Membros da equipe e funções
 summary: Como as pessoas entram numa equipe da Waka por convite por e-mail ou link de convite, o que admins e membros podem fazer e como mudar funções, remover pessoas e trocar de equipe.
-source: cb640ad38423
+source: 75799c42520d
 ---
 
 ## O que faz
@@ -27,9 +27,9 @@ O envio dos convites por e-mail depende da instalação. Se o e-mail estiver con
 - Convites pendentes (admins): a aba "Convites" lista cada convite com a função, quem enviou e quando expira. Você pode copiar o link, revogar o convite ou reenviá-lo quando o e-mail estiver configurado. Se um admin sair, for removido ou deixar de ser admin, os convites pendentes enviados por ele são cancelados automaticamente; remover um membro ou alguém sair também cancela convites pendentes enviados para essa pessoa.
 - Aceitar: abra o link. Se você não estiver com login feito, entre ou crie uma conta nessa página, e você é adicionado ao voltar. Um convite por e-mail só funciona para o endereço convidado; se você estiver com outra conta, vai ser pedido que troque. Você também pode recusar um convite.
 - Mudar uma função (admins): escolha "Administrador" ou "Membro" na linha da pessoa em "Membros".
-- Remover alguém (admins): use o menu da linha e confirme. A pessoa perde o acesso à equipe, e as contas do WhatsApp ou do Telegram que ela vinculou para essa equipe são desvinculadas. Você pode convidá-la de novo depois.
+- Remover alguém (admins): use o menu da linha e confirme. A pessoa perde o acesso à equipe, e as contas do WhatsApp, do Telegram ou do iMessage que ela vinculou para essa equipe são desvinculadas. Você pode convidá-la de novo depois.
 - Deixar de ser admin: na página "Equipe", na seção "Transferir administração", escolha "Transferir" e o novo administrador; você passa a ser membro.
-- Sair de uma equipe: em "Perfil", escolha "Sair da equipe". Você precisa de um novo convite para voltar, e os seus vínculos do WhatsApp ou do Telegram com essa equipe são removidos.
+- Sair de uma equipe: em "Perfil", escolha "Sair da equipe". Você precisa de um novo convite para voltar, e os seus vínculos do WhatsApp, do Telegram ou do iMessage com essa equipe são removidos.
 - Várias equipes: você pode fazer parte de mais de uma equipe. Troque pelo menu de equipes no topo da barra lateral ou pela lista "Equipes" em "Perfil". Onde a instalação permite várias equipes (em openwaka.com permite), selecione "Criar equipe" nesse menu para criar uma equipe e administrá-la. A opção aparece enquanto você administra menos equipes que o limite da instalação (três por padrão). Equipes em que você participa como membro comum não contam. Cada equipe tem o próprio chat, arquivos, memória e configurações.
 
 ## Limites

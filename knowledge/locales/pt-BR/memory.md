@@ -2,7 +2,7 @@
 id: memory
 title: O que a Waka lembra
 summary: A Waka guarda fatos curtos e duradouros nas memórias da equipe, pessoal, de canal e de tarefa, e quais delas valem depende do chat.
-source: 37030137a12e
+source: a0bc95eab965
 ---
 
 ## O que faz
@@ -18,7 +18,7 @@ A Waka guarda fatos curtos e duradouros para você não precisar repeti-los, e o
 
 A memória exige armazenamento de arquivos configurado na instalação (em openwaka.com está). A memória que vale depende de onde você conversa:
 
-- Seu chat individual (web, WhatsApp ou Telegram vinculado, DM no Slack): equipe e pessoal, com leitura e escrita.
+- Seu chat individual (web, WhatsApp, Telegram ou iMessage vinculado, DM no Slack): equipe e pessoal, com leitura e escrita.
 - Se você usa só o Slack, pode usar a memória da equipe para fatos da equipe e a memória de canal para fatos compartilhados num canal interno do Slack. Numa DM no Slack, só a memória da equipe está disponível. Para ter preferências pessoais, entre na Waka com o mesmo e-mail verificado do seu perfil do Slack e entre na equipe conectada (use o convite ou o link de entrada, se precisar). A Waka associa a conta automaticamente na próxima vez que você mandar mensagem. Não é preciso código de vínculo.
 - Canal público interno do Slack: equipe e canal, com leitura e escrita.
 - Canal privado interno do Slack ou DM interna em grupo: canal com leitura e escrita; a memória da equipe pode ser lida, mas não alterada.

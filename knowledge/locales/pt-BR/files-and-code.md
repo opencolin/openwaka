@@ -2,7 +2,7 @@
 id: files-and-code
 title: Arquivos, código e mídia
 summary: A Waka trabalha com arquivos no espaço da equipe e no seu espaço privado, executa código, lida com documentos e mídia, lê páginas públicas e envia arquivos no chat.
-source: 19e8de6e5fc7
+source: 02c48aa16449
 ---
 
 ## O que faz
@@ -24,7 +24,7 @@ A Waka consegue ler páginas públicas da web e mandar arquivos prontos de volta
 
 As ferramentas de arquivos e a leitura da web funcionam em todos os apps de mensagem. Guardar arquivos entre sessões exige armazenamento de workspace configurado na sua instalação. Sem isso, os arquivos só existem durante a sessão.
 
-Você pode mandar anexos no chat na web, no WhatsApp, no Telegram e no Slack. No chat na web, anexe imagens ou arquivos com o botão de clipe, arrastando-os ou colando; a Waka guarda uma cópia nos seus arquivos privados, em inbox/. No WhatsApp, a Waka também pode salvar um anexo que você manda nos seus arquivos privados e transcrever áudios.
+Você pode mandar anexos no chat na web, no WhatsApp, no Telegram, no iMessage e no Slack. No chat na web, anexe imagens ou arquivos com o botão de clipe, arrastando-os ou colando; a Waka guarda uma cópia nos seus arquivos privados, em inbox/. No WhatsApp, a Waka também pode salvar um anexo que você manda nos seus arquivos privados e transcrever áudios; no iMessage, ainda não.
 
 ## Como usar
 
@@ -39,7 +39,7 @@ Você pode mandar anexos no chat na web, no WhatsApp, no Telegram e no Slack. No
 
 - Na Vercel, quando um membro é removido da equipe, as conversas dele perdem acesso aos arquivos do espaço de trabalho na próxima chamada de arquivo ou de shell. Os comandos do sandbox ignoram os arquivos de inicialização do shell.
 - Na Vercel, a Waka encontra arquivos pelo nome e busca dentro de formatos de texto comuns, até 256 KiB por arquivo. Numa pasta grande, restrinja a busca por subpasta, nome ou tipo de arquivo.
-- Os arquivos enviados podem ter até 25 MB. No chat na web, você recebe um link de download que só você consegue abrir, e imagens e vídeos também aparecem na resposta; no WhatsApp, no Telegram e no Slack, chega um anexo. Arquivos nunca são enviados automaticamente.
+- Os arquivos enviados podem ter até 25 MB. No chat na web, você recebe um link de download que só você consegue abrir, e imagens e vídeos também aparecem na resposta; no WhatsApp, no Telegram, no iMessage e no Slack, chega um anexo. Arquivos nunca são enviados automaticamente.
 - A leitura da web cobre só páginas públicas HTTP e HTTPS, não páginas que pedem login. Páginas longas são cortadas depois de uns 50 KB.
 - Só os admins da equipe podem alterar as habilidades da equipe, mesmo que elas fiquem guardadas junto com os arquivos da equipe.
 

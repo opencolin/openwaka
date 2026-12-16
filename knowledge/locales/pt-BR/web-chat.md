@@ -2,12 +2,12 @@
 id: web-chat
 title: Chat na web
 summary: Converse com a Waka na página Chat: uma conversa privada por equipe, respostas em tempo real, aprovações com clique, downloads privados e cards para conectar WhatsApp/Telegram/Slack.
-source: 9731cc2eca09
+source: fa1b3fa3036d
 ---
 
 ## O que faz
 
-A página "Chat" do console na web da Waka é uma conversa privada, só entre você e a Waka da sua equipe. Ela usa as mesmas habilidades, arquivos e conexões do WhatsApp, do Telegram e do Slack. As respostas aparecem enquanto a Waka escreve, e os resultados das tarefas agendadas que você criou aqui chegam na mesma conversa.
+A página "Chat" do console na web da Waka é uma conversa privada, só entre você e a Waka da sua equipe. Ela usa as mesmas habilidades, arquivos e conexões do WhatsApp, do Telegram, do iMessage e do Slack. As respostas aparecem enquanto a Waka escreve, e os resultados das tarefas agendadas que você criou aqui chegam na mesma conversa.
 
 ## Disponibilidade e pré-requisitos
 

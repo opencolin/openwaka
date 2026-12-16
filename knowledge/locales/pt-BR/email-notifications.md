@@ -2,7 +2,7 @@
 id: email-notifications
 title: E-mails da Waka
 summary: Quais e-mails a Waka envia (códigos de acesso, convites, mudanças de equipe e conta, cobrança, tarefas agendadas, contas expiradas), quem recebe cada um e em qual idioma.
-source: 59f106e70d34
+source: 11f55042c341
 ---
 
 ## O que faz
@@ -49,4 +49,4 @@ Os e-mails de cobrança vão para até cinco dos admins mais antigos da equipe c
 
 - Responder a um e-mail da Waka não chega à Waka nem à sua equipe. Use o app web ou um app de mensagens vinculado.
 - Um e-mail não concede acesso. Um membro removido continua removido mesmo que abra um e-mail de convite antigo.
-- Os resultados de tarefas que entregam no WhatsApp, Telegram ou Slack chegam nesse chat, não por e-mail.
+- Os resultados de tarefas que entregam no WhatsApp, Telegram, iMessage ou Slack chegam nesse chat, não por e-mail.

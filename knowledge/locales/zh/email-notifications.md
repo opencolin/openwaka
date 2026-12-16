@@ -2,7 +2,7 @@
 id: email-notifications
 title: Waka 发送的邮件
 summary: Waka 会发哪些邮件（登录验证码、邀请、团队和账号变动、账单、定时任务、过期的账号），每封发给谁、用什么语言。
-source: 59f106e70d34
+source: 11f55042c341
 ---
 
 ## 功能说明
@@ -49,4 +49,4 @@ source: 59f106e70d34
 
 - 回复 Waka 的邮件不会送达 Waka 或你的团队。请使用网页应用或已关联的聊天应用。
 - 邮件不授予任何权限。被移出的成员即使打开旧的邀请邮件，也仍然处于移出状态。
-- 发到 WhatsApp、Telegram 或 Slack 的任务结果会出现在对应聊天里，不会通过邮件发送。
+- 发到 WhatsApp、Telegram、iMessage 或 Slack 的任务结果会出现在对应聊天里，不会通过邮件发送。
