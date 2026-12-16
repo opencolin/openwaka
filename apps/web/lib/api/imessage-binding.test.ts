@@ -184,7 +184,9 @@ describe("imessage link view", () => {
     assert.equal(parseImessageLinkCode({ ...good, qrImage: "https://example.com/qr.png" }), null);
     assert.equal(parseImessageLinkCode({ ...good, code: "WAKA-7K2M-Q9XD-4T6W-8HPN", link: `sms:${line}?&body=WAKA-7K2M-Q9XD-4T6W-8HPN` }), null);
     assert.equal(parseImessageLinkCode({ ...good, expiresAt: 5 }), null);
-    assert.equal(parseImessageLinkCode({ code, expiresAt: good.expiresAt }), null);
+    // Without a number to text, the code comes alone; a partial set of the other fields is refused.
+    assert.deepEqual(parseImessageLinkCode({ code, expiresAt: good.expiresAt }), { code, expiresAt: good.expiresAt });
+    assert.equal(parseImessageLinkCode({ code, expiresAt: good.expiresAt, link: good.link }), null);
   });
 
   it("opens a chat only through an sms: URL of a phone number, and only while linked", () => {

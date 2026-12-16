@@ -103,7 +103,7 @@ function localeOf(handle: string): Locale {
 const teamName = (name: string) => name.trim().replace(/\s+/g, " ");
 
 export async function imessageIntake(input: {
-  /** The sender's handle as Linq reports it. */
+  /** The sender's handle as the provider reports it. */
   handle: string;
   threadId: string;
   isGroup: boolean;
@@ -175,7 +175,7 @@ export async function imessageIntake(input: {
     if (!origin || !await store.setIfNotExists(`imessage-unlinked:${handle}`, true, NOTICE_INTERVAL_MS)) return { kind: "ignore" };
     return { kind: "reply", reason: "not_linked", text: `${text.notLinked}\n${new URL("/login?next=%2Fchannels%3Fconnect%3Dimessage", origin).href}` };
   }
-  // Linq opens a new chat when the line changes: a linked member who writes there is connected through it.
+  // The provider opens a new chat when the line changes: a linked member who writes there is connected through it.
   if (member.threadId !== threadId || member.line !== line) await confirmImessageChat(member.memberId, { threadId, line });
   return { kind: "turn", member: { memberId: member.memberId, organizationId: member.organizationId, userId: member.userId }, handle };
 }

@@ -626,9 +626,10 @@ export const verification = pgTable("verification", {
   index("verification_identifier_idx").on(table.identifier),
 ]);
 
-// A member's iMessage link through Linq. `handle` is the sender's phone number or Apple ID email. `threadId` is Linq's
-// chat ID, which names a chat, not a sender: it keeps the member's chat for scheduled deliveries and for the history
-// purge trigger. `line` is the deployment's number in E.164 that the link was made through.
+// A member's iMessage link (Linq or Photon). `handle` is the sender's phone number or Apple ID email. `threadId` is
+// the provider's chat ID, which names a chat, not a sender: it keeps the member's chat for scheduled deliveries and
+// for the history purge trigger. `line` is what the link was made through: the deployment's number in E.164, or the
+// Photon project ID on Photon's shared pool, which has no number of its own.
 export const imessageBinding = pgTable("imessage_binding", {
   memberId: text().primaryKey(),
   handle: text(),

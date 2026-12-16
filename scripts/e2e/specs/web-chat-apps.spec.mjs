@@ -5,10 +5,10 @@ import { test } from "../harness.mjs";
 
 // The shared stack has WhatsApp configured; these clear it so a web can start without it.
 const NO_WHATSAPP = { WHATSAPP_ACCESS_TOKEN: "", WHATSAPP_PHONE_NUMBER_ID: "", WHATSAPP_APP_SECRET: "", WHATSAPP_VERIFY_TOKEN: "" };
-// iMessage through Linq. The page only reads these settings; the API address is a closed port all the same.
+// iMessage through Photon. The page only reads these settings; the API address is a closed port all the same.
 const IMESSAGE = {
-  LINQ_PHONE_NUMBER: "+14155550100", LINQ_API_KEY: "e2e-chat-apps-linq-key",
-  LINQ_WEBHOOK_SECRET: `whsec_${Buffer.from("e2e-chat-apps-webhook-secret").toString("base64")}`, LINQ_API_BASE_URL: "http://127.0.0.1:9",
+  PHOTON_PROJECT_ID: "pho_prj_e2echatappsgroups", PHOTON_API_KEY: "pho_sk_e2e-chat-apps", PHOTON_PHONE_NUMBER: "+14155550100",
+  PHOTON_WEBHOOK_SECRET: `whsec_${Buffer.from("e2e-chat-apps-webhook-secret").toString("base64")}`, PHOTON_API_BASE_URL: "http://127.0.0.1:9",
 };
 
 /**

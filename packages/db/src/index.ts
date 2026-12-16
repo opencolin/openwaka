@@ -201,8 +201,8 @@ export {
   startImessageBinding,
 } from "./imessage-binding";
 export type { ImessageMember } from "./imessage-binding";
-export { readImessageSettings } from "./imessage-settings";
-export type { ImessageSettings } from "./imessage-settings";
+export { imessageProvidersConflict, readImessageSettings } from "./imessage-settings";
+export type { ImessageSettings, LinqSettings, PhotonSettings } from "./imessage-settings";
 
 export {
   cancelOrgReminders,

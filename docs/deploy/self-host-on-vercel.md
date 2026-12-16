@@ -78,11 +78,13 @@ Telegram supports private chats, inline approvals, and replies to scheduled task
 
 ## iMessage
 
-Waka reaches iMessage through [Linq](https://linqapp.com), an API for iMessage, RCS and SMS. A deployment has one Linq line, and every team and member in the deployment texts Waka on it. Linq delivers to the webhook `https://<your origin>/eve/v1/imessage`, which must be HTTPS.
+Waka reaches iMessage through one hosted provider: [Linq](https://linqapp.com), an API for iMessage, RCS and SMS, or [Photon](https://photon.codes). Choose one; a deployment that has variables of both turns iMessage off. A deployment has one line or Photon project, and every team and member in the deployment texts Waka through it. Both providers deliver to the same webhook, `https://<your origin>/eve/v1/imessage`, which must be HTTPS.
+
+### Linq
 
 1. In Linq ([docs](https://docs.linqapp.com/channel/imessage)), get a line (a phone number) and an API token for your account.
 2. Create a webhook subscription in Linq that sends `message.received` and `message.failed` to your public app origin followed by `/eve/v1/imessage`. With the [Linq CLI](https://www.npmjs.com/package/@linqapp/cli): `linq webhooks create --url https://<your origin>/eve/v1/imessage --events message.received,message.failed`. Keep the subscription's signing secret (`whsec_…`).
-3. In the Vercel project's **Settings → Environment Variables**, add all three variables to the environment you are deploying, then redeploy.
+3. In the Vercel project's **Settings → Environment Variables**, add all three variables to the environment you are deploying, remove any `PHOTON_*` variables, then redeploy.
 
    | Variable | Value |
    | --- | --- |
@@ -92,25 +94,47 @@ Waka reaches iMessage through [Linq](https://linqapp.com), an API for iMessage, 
 
 4. Open **Chat apps**. The iMessage card is listed under **Personal chat apps**. Select **Link iMessage**, text the code to the line, and reply YES when Waka asks which team to link. Then send a message.
 
+### Photon
+
+Waka works with Photon 2.0 projects (IDs start with `pho_prj_`), not with 1.0 (Spectrum) projects. Photon calls 2.0 a beta and recommends 1.0 for production, but has retired its Chat SDK adapter for 1.0.
+
+On the Business plan the project has a dedicated line: set `PHOTON_PHONE_NUMBER`, and members text that number, as with Linq. On the Free and Pro plans it uses shared lines: leave `PHOTON_PHONE_NUMBER` unset. Photon then gives each person you add a number from its pool.
+
+1. In the [Photon dashboard](https://app.beta.photon.codes), create a project and copy its ID. Under **API keys**, create a key with `project:read` and `project:write`.
+2. Under **Webhooks**, add a destination for `https://<your origin>/eve/v1/imessage` with API version `2026-07-01` and the events `message.received` and `message.failed`. Copy its signing secret right away; Photon shows it once.
+3. In the Vercel project's **Settings → Environment Variables**, add the variables to the environment you are deploying, remove any `LINQ_*` variables, then redeploy.
+
+   | Variable | Value |
+   | --- | --- |
+   | `PHOTON_PROJECT_ID` | The project ID. |
+   | `PHOTON_API_KEY` | The API key. |
+   | `PHOTON_WEBHOOK_SECRET` | The webhook's signing secret. |
+   | `PHOTON_PHONE_NUMBER` | Dedicated line only: the number with its country code, such as `+14155550100`. Leave it unset on shared lines. |
+
+4. Shared lines only: add each member who will use Waka, with the phone number or Apple ID email their iMessage sends from, on the **iMessage** page. Give them the number Photon assigns them. Waka does not add anyone to Photon. Photon refuses to send to anyone else, so a sender you have not added gets no reply at all, not even the sign-in hint. If someone you added gets no reply, [debug.photon.codes](https://debug.photon.codes) shows which address their iMessage really sends from.
+5. Open **Chat apps** and select **Link iMessage**. On a dedicated line the dialog works as with Linq. On shared lines it shows only the code: the member texts it from iMessage to the number Photon assigned them (step 4), then replies YES when Waka names the team.
+
 ### Check the setup
 
-- `/eve/v1/imessage` answers 503 until all three variables are set.
-- A webhook that is not signed with the subscription's secret gets 401. Linq uses [Standard Webhooks](https://www.standardwebhooks.com) headers.
-- The [channel health](../observability.md#channel-health) check logs `channel.health` with `platform: imessage`: `token_invalid` when Linq rejects the API token, and `line_missing` when the line is not one of the account's.
-- A message that Linq could not deliver is logged as `channel.send_failed` with a `linq_<code>` reason.
+- `/eve/v1/imessage` answers 503 until one provider's variables are complete, and while variables of both Linq and Photon are set.
+- A webhook that is not signed with the provider's secret gets 401. Linq and Photon both use [Standard Webhooks](https://www.standardwebhooks.com) headers.
+- The [channel health](../observability.md#channel-health) check logs `channel.health` with `platform: imessage`: `token_invalid` when the provider rejects the credentials, `line_missing` when the Linq line is not one of the account's (Photon's number is not checked), `unexpected_response` when Photon answers in another shape, and `provider_conflict` when the variables contradict each other.
+- A message that Linq or Photon could not deliver is logged as `channel.send_failed` with a `linq_<code>` or `photon_<code>` reason.
 
 ### What to know before you offer it
 
-- **SMS senders can be forged.** Waka knows a member by the number a message comes from. iMessage authenticates that number and SMS does not. Someone who knows a linked member's number can therefore text Waka as that member, approve a pending action, or move the number to their own account. Replies still go to the real number. Waka does not block SMS. Offer the line only where that risk is acceptable.
+- **SMS senders can be forged.** Waka knows a member by the number a message comes from. iMessage authenticates that number and SMS does not. On Linq, Waka accepts SMS, so someone who knows a linked member's number can text Waka as that member, approve a pending action, or move the number to their own account. Replies still go to the real number. Offer a Linq line only where that risk is acceptable. On Photon, Waka ignores anything that did not come over iMessage.
 - **One-to-one chats only.** Group chats are ignored.
-- **Android phones** reach the same number over RCS or SMS. SMS loses formatting and is not end-to-end encrypted.
-- **Strangers.** A number that is not linked gets one short reply a day with a sign-in link, and no turn runs.
+- **Android phones** reach a Linq number over RCS or SMS. SMS loses formatting and is not end-to-end encrypted. On Photon, members need iMessage: a text that goes out as a green bubble gets no answer, and Waka logs that it ignored it.
+- **Strangers.** A number that is not linked gets one short reply a day with a sign-in link, and no turn runs. On Photon shared lines, a number you have not added gets no reply.
 - **Approvals are typed.** Members answer with a number or a word, as on WhatsApp.
-- **Let members text first.** Linq can flag a line that mostly sends messages nobody answers. Its free shared line allows only a few contacts, so give a team a dedicated line.
-- **Changing the line** shows members as not connected until they text Waka on the new line, which reconnects them without a new code. Tasks scheduled in the old chat stop and record `imessage_not_linked`; members ask for them again in the new chat.
+- **Let members text first.** Providers can flag a line that mostly sends messages nobody answers ([Photon's guidance](https://photon.codes/docs/best-practices/imessage-deliverability)). Linq's free shared line allows only a few contacts, so give a team a dedicated line.
+- **Photon's Free and Pro plans** cap the number of users at 25 and 100 as of December 2026 ([pricing](https://photon.codes/pricing)).
+- **Changing the line or the provider** shows members as not connected until they text Waka through the new setup, which reconnects them without a new code. Tasks scheduled in the old chat stop and record `imessage_not_linked`; members ask for them again in the new chat.
 - **iPhone photos.** A photo from the iPhone camera usually arrives as HEIC, which Waka cannot open yet. Screenshots, and photos sent as JPEG, work.
+- **Checked live: Photon on shared lines.** A dedicated Photon line has run only against local stand-ins.
 
-[iMessage](../channels.md#imessage) covers the identity checks and the limits.
+[iMessage](../channels.md#imessage) covers the identity checks, the limits and how the providers differ.
 
 ## Slack
 

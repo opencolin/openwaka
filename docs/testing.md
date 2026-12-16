@@ -296,17 +296,20 @@ Real-model output varies, so the assertions are loose. Turn anything the check f
 
 ## iMessage checks
 
-`pnpm e2e web-imessage` runs the channel against a fake Linq API and AI Gateway: linking with a code and YES, two messages at once, a photo, a sent file, a typed approval, a scheduled delivery and unlinking. There is no real-model script like the WhatsApp one. `pnpm test` covers the channel with these files:
+`pnpm e2e web-imessage` runs the channel against a fake Linq API and AI Gateway: linking with a code and YES, two messages at once, a photo, a sent file, a typed approval, a scheduled delivery and unlinking. It also links a member and answers on Photon shared lines, against a fake Photon API. There is no real-model script like the WhatsApp one. `pnpm test` covers the channel with these files:
 
 | File | Covers |
 | --- | --- |
 | [`imessage.test.ts`](../packages/db/src/imessage.test.ts), [`imessage-binding.test.ts`](../packages/db/src/imessage-binding.test.ts) | Code format and parsing, handle normalization, linking after the sender confirms, moves, expiry, two senders using one code at once, the history purge on unlink and move |
 | [`imessage-intake.test.ts`](../apps/web/agent/lib/imessage-intake.test.ts) | Group chats, the once-a-day reply to strangers, YES and NO, the wrong-code limit, several messages at once, a tool call after the number was unlinked |
 | [`imessage-channel.test.ts`](../apps/web/agent/lib/imessage-channel.test.ts) | Signed webhooks against a local stand-in for the Linq API: 503 when unconfigured, 401 for a bad signature, a link and then a turn as the member, two messages at once, a received file |
+| [`imessage-photon-channel.test.ts`](../apps/web/agent/lib/imessage-photon-channel.test.ts) | Photon webhooks against a local stand-in for its API: 503 and `provider_conflict` with both providers set, 401 for unsigned, forged, stale and mismatched webhooks, messages in groups, over SMS or RCS, on other platforms and of another project ignored, a link and turns, two messages at once, files in both directions, sends to a stored thread, a failed delivery logged, and the health probe |
 | [`imessage-scheduled.test.ts`](../apps/web/agent/lib/imessage-scheduled.test.ts) | Scheduling from an iMessage chat, and delivery only to a chat that is still linked |
 | [`imessage-binding.test.ts`](../apps/web/lib/api/imessage-binding.test.ts) | The Chat apps API for the caller's own link |
 
-A live check needs a development Linq line and its `LINQ_*` variables in the root `.env`. Create a webhook subscription that reaches the local app over HTTPS, such as through a tunnel, and use its secret. `linq webhooks listen --forward-to` does not work on its own: it signs each event again with a secret it does not show, so the app answers 401. A development server never starts scheduled tasks by itself; start the due ones with `curl -X POST http://localhost:3000/eve/v1/dev/schedules/reminders`.
+A live check needs a development Linq line and its `LINQ_*` variables in the root `.env`. Create a webhook subscription that reaches the local app over HTTPS, such as through a tunnel, and use its secret. `linq webhooks listen --forward-to` does not work on its own: it signs each event again with a secret it does not show, so the app answers 401.
+
+A live Photon check needs a development Photon project, its `PHOTON_*` variables in the root `.env` and a webhook that reaches the local app over HTTPS, such as a tunnel. A development server never starts scheduled tasks by itself; start the due ones with `curl -X POST http://localhost:3000/eve/v1/dev/schedules/reminders`. Photon on shared lines has been checked live. A dedicated Photon line has run only against the stand-ins above.
 
 ## Verification levels
 

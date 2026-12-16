@@ -20,8 +20,15 @@ export type ImessageBindingStatus = {
   openUrl: string | null;
 };
 
+/**
+ * Without a number (a Photon shared-pool project, whose admin hands the number out) the code comes alone: no sms: link,
+ * no QR code and no number.
+ */
 export type ImessageLinkStart = {
   /** Text this to the deployment's number. */
+  code: string;
+  expiresAt: string;
+} | {
   code: string;
   expiresAt: string;
   /** sms: link that opens a conversation with the number and the code typed in. */
@@ -41,12 +48,12 @@ export async function readOwnImessageBinding(actor: OrgActor, settings: Imessage
     handle: view.handle,
     linkedAt: view.linkedAt?.toISOString() ?? null,
     pendingUntil: view.pendingUntil?.toISOString() ?? null,
-    openUrl: view.linked && settings ? `sms:${settings.line}` : null,
+    openUrl: view.linked && settings?.phoneNumber ? `sms:${settings.phoneNumber}` : null,
   };
 }
 
 /** Issues a new code for the caller; it replaces any unused one. A handle already linked stays linked until a code arrives. */
-export async function startOwnImessageLink(actor: OrgActor, phoneNumber: string): Promise<ImessageLinkStart | { error: "email_verification_required" } | null> {
+export async function startOwnImessageLink(actor: OrgActor, phoneNumber: string | null): Promise<ImessageLinkStart | { error: "email_verification_required" } | null> {
   const member = await db.query.member.findFirst({
     where: { organizationId: actor.organizationId, userId: actor.userId }, columns: { id: true },
     with: { user: { columns: { email: true, emailVerified: true } } },
@@ -54,7 +61,8 @@ export async function startOwnImessageLink(actor: OrgActor, phoneNumber: string)
   if (!member) return null;
   if (!canLinkChat(member.user)) return { error: "email_verification_required" };
   const { code, expiresAt } = await startImessageBinding(member.id);
-  return { code, expiresAt: expiresAt.toISOString(), ...await imessageMessageLink(phoneNumber, code), phoneNumber };
+  const issued = { code, expiresAt: expiresAt.toISOString() };
+  return phoneNumber ? { ...issued, ...await imessageMessageLink(phoneNumber, code), phoneNumber } : issued;
 }
 
 /** `sms:<number>?&body=` is the form iOS, macOS and Android all read the body from. */

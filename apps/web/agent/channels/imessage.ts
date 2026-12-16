@@ -1,5 +1,5 @@
 import { createPostgresState } from "@chat-adapter/state-pg";
-import { imessageKeyPrefix, readImessageSettings, type ImessageSettings, type MessagePart } from "@waka/db";
+import { readImessageSettings, type ImessageSettings, type MessagePart } from "@waka/db";
 import type { FileUpload, Message, PostableMarkdown, Thread } from "chat";
 import { POST, type RouteHandlerArgs } from "eve/channels";
 import { chatSdkChannel, messageContentOf } from "eve/channels/chat-sdk";
@@ -11,7 +11,7 @@ import { creditNotice } from "../lib/credit-notice";
 import { deliverFinalReply } from "../lib/final-reply";
 import { currentImessageLink, imessageAuth, verifyImessageScheduledRun } from "../lib/imessage-auth";
 import { imessageIntake } from "../lib/imessage-intake";
-import { connectLinq, linqParties } from "../lib/imessage-linq";
+import { imessageProvider } from "../lib/imessage-provider";
 import { failScheduledRun, finishScheduledRun } from "../lib/scheduled-result";
 import { scheduledSessionAddress } from "../lib/scheduled-run";
 import { applySkillCommand } from "../lib/skill-command";
@@ -26,17 +26,18 @@ async function reportFailure(failure: TurnFailure, thread: Thread | null, sessio
 }
 
 async function createBridge(settings: ImessageSettings) {
-  const linq = await connectLinq(settings);
+  const provider = imessageProvider(settings);
+  const connection = await provider.connect();
   const state = createPostgresState({
     url: process.env.DATABASE_URL ?? "postgresql://localhost/openwaka",
     autoCreateSchema: false,
-    keyPrefix: imessageKeyPrefix(settings.line),
+    keyPrefix: provider.keyPrefix,
   });
   const bridge = chatSdkChannel({
     userName: "Waka",
-    adapters: { linq: linq.adapter },
+    adapters: { [provider.adapterName]: connection.adapter },
     state,
-    routes: { linq: "/eve/v1/imessage" },
+    routes: { [provider.adapterName]: "/eve/v1/imessage" },
     // People send several bubbles in a row: handle each as it arrives, and Eve queues the turns (turnPolicy "queue").
     concurrency: "concurrent",
     turnPolicy: "queue",
@@ -70,7 +71,7 @@ async function createBridge(settings: ImessageSettings) {
         }
         // The handle may have been unlinked or moved to another team while the turn ran.
         if (!await currentImessageLink(auth)) return;
-        // Not retried and no notice: the Linq client retries by itself.
+        // Not retried and no notice: the Linq and Photon clients retry by themselves.
         await deliverFinalReply("imessage", () => deliverImessage(thread.id, { markdown: text })).catch(() => undefined);
       },
       async "turn.settled"({ data }, { channel, session, view }) {
@@ -104,17 +105,19 @@ async function createBridge(settings: ImessageSettings) {
 
   async function receiveDirectMessage(thread: Thread, message: Message) {
     if (message.author.isMe) return;
-    const { handle, line } = linqParties(message);
-    // One Linq account can hold several lines; Waka answers on the configured one only.
+    const { handle, line } = provider.parties(message);
+    // One account can hold several lines; Waka answers on the configured one only.
     if (line && line !== settings.line) return;
     // Before intake, so an empty message does not use up a stranger's daily sign-in link.
     if (!message.text.trim() && message.attachments.length === 0) return;
     const intake = await imessageIntake({
-      handle, threadId: thread.id, isGroup: !thread.isDM, text: message.text, line: settings.line, store: state,
+      handle, threadId: thread.id, isGroup: !provider.isDirect(thread, message), text: message.text, line: settings.line, store: state,
     });
     if (intake.kind === "ignore") return;
-    await linq.adapter.markRead(thread.id, message.id).catch(() => undefined);
+    await connection.markRead(thread.id, message.id).catch(() => undefined);
     if (intake.kind === "reply") {
+      // Logged, not thrown: on its shared lines Photon refuses to message a number the admin has not added, which an
+      // unlinked sender may be.
       await thread.post(intake.text).catch(() => console.warn(`Could not send the iMessage ${intake.reason} reply`));
       return;
     }
@@ -136,7 +139,7 @@ async function createBridge(settings: ImessageSettings) {
   // iMessage has no buttons: an approval is its numbered text, answered by typing.
   installTypedApprovals({ adapter: compiledAdapter(bridge.channel), state, label: "iMessage", renderPrompt: (localized) => localized.fallbackText });
 
-  return { ...bridge, post: linq.post, state };
+  return { ...bridge, post: connection.post, state };
 }
 
 type Bridge = Awaited<ReturnType<typeof createBridge>>;
@@ -161,7 +164,14 @@ export async function configuredImessage() {
   }
 }
 
-/** Posts to an iMessage chat through Linq. */
+/** The configured provider's Chat SDK adapter name, for a send to a stored thread ID. */
+export function imessageAdapterName() {
+  const settings = readImessageSettings();
+  if (!settings) throw new Error("imessage_not_configured");
+  return imessageProvider(settings).adapterName;
+}
+
+/** Posts to an iMessage chat through the configured provider. */
 export async function deliverImessage(threadId: string, message: string | PostableMarkdown) {
   const active = await configuredImessage();
   if (!active) throw new Error("imessage_not_configured");
@@ -198,7 +208,7 @@ async function handleWebhook(request: Request, args: RouteHandlerArgs<ChannelSta
   const active = await configuredImessage();
   const route = active?.channel.routes.find((candidate) => candidate.method === request.method);
   if (!active || !route || route.transport === "websocket") return new Response("iMessage is not configured", { status: 503 });
-  // Linq's adapter checks the signature before it reads the event.
+  // The adapter checks the provider's signature before it reads the event.
   return route.handler(request, {
     ...args,
     from(threadId) {

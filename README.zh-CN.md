@@ -56,7 +56,7 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 
 | | 网页聊天 | Slack | WhatsApp | Telegram | iMessage |
 | --- | --- | --- | --- | --- | --- |
-| 配置 | 无需配置 | 团队管理员点 **Add to Slack** | 部署接入一个 Meta Cloud API 号码 | 部署添加一个机器人 token | 部署接入一条 Linq 线路 |
+| 配置 | 无需配置 | 团队管理员点 **Add to Slack** | 部署接入一个 Meta Cloud API 号码 | 部署添加一个机器人 token | 部署接入一条 Linq 或 Photon 线路 |
 | 成员怎么加入 | 登录控制台 | 按已验证邮箱匹配；工作区正式成员首次发消息时自动加入 | 一次性绑定码 | `/start` 绑定码 | 一次性绑定码，再回复“是”或 YES |
 | 在哪里问 | 自己的对话 | 私信、频道里 @，以及 Waka 跟随的讨论串里直接回复 | 私聊 | 私聊 | 私聊 |
 | 回复方式 | 流式输出 | 完成后发送 | 完成后发送 | 实时草稿，再发最终消息 | 完成后发送 |

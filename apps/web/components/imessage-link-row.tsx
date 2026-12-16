@@ -102,6 +102,7 @@ function unlinkedStatus(status: ImessageLinkStatus): ImessageLinkStatus {
 /**
  * Issues one code on open (or on "Get a new code"), then polls the status every few seconds and on window focus until
  * the link lands. The code is shown three ways: an sms: button, a QR code for a phone, and the code and line to type.
+ * Without a number (the admin hands it out) only the code is shown.
  */
 function ImessageLinkDialog({ orgId, onStatus, onClose }: { orgId: string; onStatus(status: ImessageLinkStatus): void; onClose(): void }) {
   const { t } = useLocale();
@@ -232,7 +233,13 @@ function ImessageLinkDialog({ orgId, onStatus, onClose }: { orgId: string; onSta
                 <Loader2 className="size-5 animate-spin text-foreground/70" aria-hidden />
                 <span>{t("imessagePreparing")}</span>
               </div>
-            ) : prepared && !expired ? (
+            ) : prepared && !expired && !("link" in prepared) ? (
+              <>
+                <ManualCode code={prepared.code} hint={t("imessageAdminNumberHint")} />
+                <WaitingForText countdown={countdown} />
+                <p className="text-sm text-muted-foreground">{t("imessageConfirmHint")}</p>
+              </>
+            ) : prepared && !expired && "link" in prepared ? (
               <>
                 <p className="text-sm text-muted-foreground">{t("imessageLinkHint")}</p>
                 {/* An sms: link: the system opens Messages (or the SMS app) with the code typed in. */}

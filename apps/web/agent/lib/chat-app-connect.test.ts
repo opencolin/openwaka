@@ -170,6 +170,7 @@ test("runtimeCapabilities counts an iMessage link only when it was made through 
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     LINQ_API_KEY: "key", LINQ_WEBHOOK_SECRET: "whsec_test", LINQ_PHONE_NUMBER: "+15550002222",
+    PHOTON_PROJECT_ID: "", PHOTON_API_KEY: "", PHOTON_WEBHOOK_SECRET: "", PHOTON_PHONE_NUMBER: "",
   };
   t.mock.property(process, "env", env);
   await db.insert(tables.imessageBinding).values({

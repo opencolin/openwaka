@@ -32,6 +32,7 @@
   "imessageNewCode": "Neuen Code anfordern",
   "imessageOpen": "Nachrichten-App öffnen",
   "imessageManualHint": "Oder senden Sie diesen Code selbst an {number}:",
+  "imessageAdminNumberHint": "Senden Sie diesen Code per iMessage an die Nummer, die Sie von Ihrem Admin erhalten haben:",
   "imessageCopyCode": "Code kopieren",
   "imessageCodeCopied": "Kopiert",
   "imessageCopyFailed": "Kopieren fehlgeschlagen. Markieren Sie den Code und kopieren Sie ihn manuell.",

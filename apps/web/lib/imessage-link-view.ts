@@ -17,7 +17,8 @@ export type ImessageLinkStatus = {
   openUrl: string | null;
 };
 
-export type ImessageLinkCode = {
+/** Without a number to text (the member's admin hands it out) the code comes alone. */
+export type ImessageLinkCode = { code: string; expiresAt: string } | {
   code: string;
   expiresAt: string;
   /** `sms:+<digits>?&body=<code>`. */
@@ -53,6 +54,7 @@ export function parseImessageLinkCode(body: Record<string, unknown>): ImessageLi
   const { code, expiresAt, link, qrImage, phoneNumber } = body;
   if (typeof code !== "string" || !CODE.test(code)) return null;
   if (typeof expiresAt !== "string" || Number.isNaN(Date.parse(expiresAt))) return null;
+  if (link === undefined && qrImage === undefined && phoneNumber === undefined) return { code, expiresAt };
   if (typeof phoneNumber !== "string" || !E164.test(phoneNumber)) return null;
   if (typeof link !== "string" || !link.startsWith("sms:+") || link !== `sms:${phoneNumber}?&body=${encodeURIComponent(code)}`) return null;
   if (typeof qrImage !== "string" || !QR_IMAGE.test(qrImage)) return null;

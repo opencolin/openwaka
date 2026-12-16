@@ -24,9 +24,9 @@ Production deployments require Vercel. Local development uses Docker and a [loca
 ## Dependency security
 
 <!-- npm-audit:start -->
-**npm registry** · 2026-12-16 10:57 UTC · Stale after 2026-12-17 10:57 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
+**npm registry** · 2026-12-16 10:49 UTC · Stale after 2026-12-17 10:49 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
 
-| Severity | Production (880) | All (1,287) |
+| Severity | Production (888) | All (1,295) |
 | --- | ---: | ---: |
 | 🔴 Critical | 0 | 0 |
 | 🟠 High | 0 | 0 |
@@ -75,7 +75,7 @@ Each channel is an Eve channel in [`agent/channels/`](../apps/web/agent/channels
 | Web chat | `POST /eve/v1/web` (send), `GET /eve/v1/web` (history) | The Better Auth session cookie and the console's active team ([`web-member.ts`](../apps/web/agent/lib/web-member.ts)). No signed-in member gets `401`. One conversation per member: thread `web:{memberId}:chat`. | Streamed in the same HTTP response as text, followed by any open approval or question as numbered options. |
 | WhatsApp | `GET`/`POST /eve/v1/whatsapp` | The sender's `WhatsappBinding` ([`whatsapp-intake.ts`](../apps/web/agent/lib/whatsapp-intake.ts)). A one-time link code links an account; an unlinked sender gets a sign-in link; unsupported regions get a notice. | One message per completed reply through the WhatsApp Cloud API ([`whatsapp.ts`](../apps/web/agent/channels/whatsapp.ts)). Files go out with `send_file`. |
 | Telegram | `POST /eve/v1/telegram` | The sender's `TelegramBinding`, private chats only ([`telegram-intake.ts`](../apps/web/agent/lib/telegram-intake.ts)); `/start <code>` links an account. Approval buttons are accepted from linked members only. | One Telegram message per completed reply. |
-| iMessage | `POST /eve/v1/imessage` | The sender's `ImessageBinding`, 1:1 chats only ([`imessage-intake.ts`](../apps/web/agent/lib/imessage-intake.ts)). Webhooks come from [Linq](https://linqapp.com) and are signed. A one-time link code plus a YES reply links a phone number or Apple ID. | One message per completed reply through Linq's API ([`imessage.ts`](../apps/web/agent/channels/imessage.ts)). Approvals are typed replies. |
+| iMessage | `POST /eve/v1/imessage` | The sender's `ImessageBinding`, 1:1 chats only ([`imessage-intake.ts`](../apps/web/agent/lib/imessage-intake.ts)). Webhooks come from one provider, [Linq](https://linqapp.com) or [Photon](https://photon.codes), and are signed. A one-time link code plus a YES reply links a phone number or Apple ID. | One message per completed reply through the provider's API ([`imessage.ts`](../apps/web/agent/channels/imessage.ts)). Approvals are typed replies. |
 | Slack | `POST /eve/v1/slack` | A verified account already on the connected team or an auto-created Slack-only membership ([`slack-member.ts`](../apps/web/agent/lib/slack-member.ts)). Direct messages and `@` mentions. [Slack Connect](channels.md#slack-connect-permissions) can also admit external mentions as a team service. | Same thread, with [private review](channels.md#replies-files-and-approvals) by default for external or unverified rooms. |
 
 After authentication the principal carries `orgId`, `userId` and `memberId`. Everything downstream (tools, files, connectors, credits) is scoped to that team and member. [`identity.ts`](../apps/web/agent/lib/identity.ts) defines the identity shape and which chat a scheduled task posts back to.
@@ -97,7 +97,7 @@ Chat SDK keeps subscriptions, locks and thread history for the channels in `chat
 | `Invitation` | A pending email invitation to a team. |
 | `WhatsappBinding` | Links a member to one WhatsApp account: hash of a pending one-time code, the linked WhatsApp user id, and when it was linked. |
 | `TelegramBinding` | The same for a member's private Telegram chat. |
-| `ImessageBinding` | Links a member to one phone number or Apple ID email on the deployment's iMessage line: hash of a pending code, the linked handle, Linq's chat, the line and when it was linked. |
+| `ImessageBinding` | Links a member to one phone number or Apple ID email on the deployment's iMessage line: hash of a pending code, the linked handle, the provider's chat, the line (the Photon project ID on shared lines) and when it was linked. |
 | `CreditGrant` | One block of team credits (starter, manual, subscription, top-up). Turns draw down `remainingMicros`. See [billing.md](billing.md). |
 | `Subscription` | Stripe subscription state per team, maintained by the Better Auth Stripe plugin. |
 | `Reminder` | A scheduled task: instruction, structured schedule (`once`, `weekly`, `monthly`, `interval`), time zone, visibility (`personal` or `org`), context mode (`conversation` or `task`), status and `nextRunAt`. See [scheduled-tasks.md](scheduled-tasks.md). |

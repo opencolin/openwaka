@@ -29,7 +29,7 @@ export function reminderChatOf(auth: { authenticator: string; attributes: Record
         ? { platform: "slack", channelId: slackThreadId, chatType: slackThreadId.startsWith("D") ? "p2p" : "group" }
         : null;
     case "waka-imessage":
-      // The chat is the Linq thread the number writes from; requireMember checks the number is still linked to it.
+      // The chat is the provider's thread the number writes from; requireMember checks the number is still linked to it.
       return readImessageSettings() && typeof auth.attributes.imessageThreadId === "string"
         ? { platform: "imessage", channelId: auth.attributes.imessageThreadId, chatType: "p2p" }
         : null;

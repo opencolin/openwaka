@@ -1,9 +1,9 @@
 import { createHash, randomInt } from "node:crypto";
 
 /**
- * iMessage helpers shared by the web app and the Eve iMessage channel (apps/web/agent). Messages travel through Linq
- * (see imessage-settings.ts). A deployment has one line; members link their own number or Apple ID to it (see
- * imessage-binding.ts). Nothing here touches the database or the network.
+ * iMessage helpers shared by the web app and the Eve iMessage channel (apps/web/agent). Messages travel through
+ * one provider, Linq or Photon (see imessage-settings.ts). A deployment has one line; members link their own number
+ * or Apple ID to it (see imessage-binding.ts). Nothing here touches the database or the network.
  */
 
 /**

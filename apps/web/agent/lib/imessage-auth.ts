@@ -2,7 +2,7 @@ import { db, imessageMemberOf, type ImessageMember } from "@waka/db";
 
 import { memberAuth } from "./whatsapp-auth";
 
-/** `handle` is the sender's normalized phone number or Apple ID email; `threadId` is the Linq chat the turn runs in. */
+/** `handle` is the sender's normalized phone number or Apple ID email; `threadId` is the provider's chat the turn runs in. */
 export function imessageAuth(member: ImessageMember, chat: { handle: string; threadId: string }, extra: Record<string, string> = {}) {
   return memberAuth(
     "waka-imessage",

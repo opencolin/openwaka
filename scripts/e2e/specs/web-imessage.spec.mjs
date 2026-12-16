@@ -12,7 +12,7 @@ const linqSecret = `whsec_${Buffer.from("e2e-linq-webhook-secret").toString("bas
 // A one-pixel PNG: the photo the member sends.
 const photo = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
-test("Chat apps explains iMessage setup to admins and members when it is not set up", async (t) => {
+test("Chat apps explains iMessage setup to admins and members when no provider is configured", async (t) => {
   const admin = await t.user("iMessage setup admin");
   const team = await t.team(admin, "iMessage setup");
   const member = await t.member(admin, team, "iMessage setup member");
@@ -33,7 +33,7 @@ test("Chat apps explains iMessage setup to admins and members when it is not set
     const guide = card.getByRole("link", { name: "Setup guide" });
     t.assert.equal(await guide.count(), person === admin ? 1 : 0);
     if (person === admin) t.assert.match(await guide.getAttribute("href"), /self-host-on-vercel\.md#imessage$/);
-    t.assert.equal(await page.getByText(/LINQ_/).count(), 0);
+    t.assert.equal(await page.getByText(/LINQ_|PHOTON_/).count(), 0);
     await t.screenshot(page, person === admin ? "admin-setup" : "member-setup", { caption });
     t.assert.deepEqual(page.errors, []);
   }
@@ -242,6 +242,160 @@ test("iMessage through Linq links a member, answers, reads a file, approves and 
       `To chat with Waka, sign in or create an account and link iMessage:\n${web.url}/login?next=%2Fchannels%3Fconnect%3Dimessage`);
     t.assert.deepEqual(sent.slice(before.sent), [signIn]);
     t.assert.equal(modelCalls.length, before.model);
+    t.assert.deepEqual(page.errors, []);
+  } finally {
+    await web?.stop();
+    await new Promise((resolve) => fake.close(resolve));
+  }
+}, { timeout: 300_000 });
+
+test("iMessage through Photon shows only a code on a shared line, links the member and answers", async (t) => {
+  const admin = await t.user("Photon admin");
+  const team = await t.team(admin, "Photon shop");
+  const member = await t.member(admin, team, "Photon member");
+  const [{ id: memberId }] = await t.query('SELECT id FROM member WHERE "organizationId" = $1 AND "userId" = $2', [team.id, member.userId]);
+  const photonId = (kind) => `pho_${kind}_${randomUUID().replaceAll("-", "").slice(0, 26)}`;
+  const project = photonId("prj");
+  const apiKey = "pho_sk_e2e-photon-api-key";
+  const secret = `whsec_${Buffer.from("e2e-photon-webhook-secret").toString("base64")}`;
+  const handle = "+14155550177";
+  // The member as a Photon User, the Agent User that answers on Photon's shared line, and the direct Space they share.
+  const sender = photonId("usr");
+  const agent = photonId("usr");
+  const space = photonId("spc");
+  const photonRequests = [];
+  const sent = [];
+  const modelCalls = [];
+  // One server plays Photon's API and the AI Gateway.
+  const fake = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    const input = body.length && req.headers["content-type"]?.startsWith("application/json") ? JSON.parse(body.toString()) : {};
+    const path = req.url ?? "";
+    const json = (status, value) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(value));
+    if (path === "/v1/models/catalog") {
+      json(200, {
+        models: [{ slug: model, providers: [{ provider: "anthropic", providerModelId: "claude-sonnet-5.5", contextWindowTokens: 200_000 }] }],
+        providerAliases: {},
+      });
+    } else if (path.endsWith("/language-model")) {
+      modelCalls.push(input);
+      const said = JSON.stringify(input.prompt.findLast(({ role }) => role === "user"));
+      const reply = said.includes("What is on today?") ? "Nothing is on the calendar today." : "Hello from iMessage.";
+      res.writeHead(200, { "content-type": "text/event-stream" }).end([
+        { type: "text-start", id: "reply" },
+        { type: "text-delta", id: "reply", delta: reply },
+        { type: "text-end", id: "reply" },
+        {
+          type: "finish", finishReason: { unified: "stop" }, providerMetadata: { gateway: { cost: "0.000080" } },
+          usage: { inputTokens: { total: 10, noCache: 10 }, outputTokens: { total: 5, text: 5 } },
+        },
+      ].map((part) => `data: ${JSON.stringify(part)}\n\n`).join(""));
+    } else if (path.startsWith("/v1/projects/")) {
+      photonRequests.push(`${req.method} ${path}`);
+      const at = new Date().toISOString();
+      if (req.headers.authorization !== `Bearer ${apiKey}`) {
+        json(401, { title: "Unauthorized", status: 401, code: "UNAUTHENTICATED" });
+      } else if (req.method === "POST" && path === `/v1/projects/${project}/messages`) {
+        if (input.content.type !== "typing") sent.push(input);
+        json(202, {
+          id: photonId("msg"), platform: "imessage", projectId: project, status: "accepted", content: input.content,
+          createdAt: at, updatedAt: at, deletedAt: null, timestamps: {}, metadata: {},
+          sentBy: { id: input.senderId, kind: "agent", platform: "imessage", projectId: project, details: {}, metadata: {} },
+          space: { id: input.spaceId, kind: "direct", platform: "imessage", participantIds: [], projectId: project, details: {}, metadata: {} },
+        });
+      } else if (req.method === "POST" && path === `/v1/projects/${project}/spaces/${space}/read`) {
+        res.writeHead(204).end();
+      } else {
+        res.writeHead(404).end();
+      }
+    } else {
+      res.writeHead(404).end();
+    }
+  }).listen(0, "127.0.0.1");
+  await once(fake, "listening");
+  const fakeOrigin = `http://127.0.0.1:${fake.address().port}`;
+  const { PORT, BETTER_AUTH_URL, WAKA_NEXT_DIST_DIR, ...stackEnv } = t.stack.env;
+  let web;
+  try {
+    // No PHOTON_PHONE_NUMBER: the project answers on a shared line, whose number its admin hands out.
+    web = await t.stack.startWeb("web-imessage-photon", {
+      ...stackEnv,
+      PHOTON_PROJECT_ID: project,
+      PHOTON_API_KEY: apiKey,
+      PHOTON_WEBHOOK_SECRET: secret,
+      PHOTON_API_BASE_URL: fakeOrigin,
+      WAKA_E2E_GATEWAY_ORIGIN: fakeOrigin,
+      WAKA_MODEL: model,
+      AI_GATEWAY_API_KEY: "test-gateway-key",
+      WAKA_E2E_BASE_SANDBOX: "1",
+      AISA_API_KEY: "",
+    }, { cleanEnv: true });
+    /** A message from `handle` on the shared line, signed as Photon signs webhooks (Standard Webhooks) unless told otherwise. */
+    function webhook(text, { key = secret, signed = true } = {}) {
+      const at = new Date().toISOString();
+      const event = {
+        id: photonId("evt"), type: "message.received", apiVersion: "2026-07-01", source: "imessage.photon", timestamp: at,
+        data: {
+          projectId: project,
+          object: {
+            id: photonId("msg"), platform: "imessage", projectId: project, status: "received", content: { type: "text", format: "plain", text },
+            createdAt: at, updatedAt: at, deletedAt: null, timestamps: { receivedAt: at }, metadata: { transport: "imessage" },
+            sentBy: { id: sender, kind: "human", handle, platform: "imessage", details: {}, metadata: {}, projectId: project },
+            receivedBy: { id: agent, kind: "agent", handle: "+14155550188", platform: "imessage", details: { type: "shared" }, metadata: {}, projectId: project },
+            space: { id: space, kind: "direct", platform: "imessage", details: {}, metadata: {}, participantIds: [sender, agent], projectId: project },
+          },
+        },
+      };
+      const body = JSON.stringify(event);
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signature = createHmac("sha256", Buffer.from(key.slice("whsec_".length), "base64")).update(`${event.id}.${timestamp}.${body}`).digest("base64");
+      return fetch(web.url + "/eve/v1/imessage", {
+        method: "POST", body,
+        headers: { "content-type": "application/json", ...(signed && { "webhook-id": event.id, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` }) },
+      });
+    }
+    function findReply(snippet) {
+      return waitFor(() => sent.find((message) => message.spaceId === space && message.senderId === agent && message.content.text?.includes(snippet)),
+        { timeout: 60_000, message: `iMessage reply containing "${snippet}"` });
+    }
+
+    const page = await t.page(member);
+    await page.goto(web.url + "/channels");
+    const card = page.getByRole("region", { name: "Personal chat apps" }).getByRole("region", { name: "iMessage" });
+    await card.getByRole("button", { name: "Link iMessage", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "iMessage" });
+    await dialog.getByText("Text this code from iMessage to the number your admin gave you:").waitFor();
+    const code = await dialog.locator("code").textContent();
+    t.assert.match(code, /^IMSG(?:-[0-9A-Z]{4}){4}$/);
+    // The code is valid for ten minutes, and the dialog counts them down.
+    await dialog.getByText(/^Waiting for your text\s*·\s*Expires in \d+:\d\d$/).waitFor();
+    t.assert.equal(await dialog.getByRole("link", { name: "Open Messages" }).count(), 0);
+    t.assert.equal(await dialog.getByRole("img", { name: "Scan to open Messages with your link code to Waka" }).count(), 0);
+    await t.screenshot(page, "photon-code", { caption: "When Photon hands out the numbers, the member gets the code alone, with no button or QR code, to text to the number their admin gave them." });
+
+    t.assert.equal((await webhook(code, { signed: false })).status, 401);
+    t.assert.equal((await webhook(code, { key: `whsec_${Buffer.from("forged").toString("base64")}` })).status, 401);
+    t.assert.deepEqual(photonRequests, []);
+    t.assert.equal((await webhook(code)).status, 200);
+    // A code alone links nothing: Waka names the team and waits for YES.
+    await findReply(`Link this number to Waka for ${team.name}? Reply YES to link it, or NO to cancel.`);
+    t.assert.deepEqual(await t.query('SELECT handle FROM imessage_binding WHERE "memberId" = $1', [memberId]), [{ handle: null }]);
+    t.assert.equal((await webhook("YES")).status, 200);
+    await findReply(`Linked to Waka for ${team.name}. You can chat here now.`);
+    t.assert.deepEqual(await t.query('SELECT handle, "threadId", line FROM imessage_binding WHERE "memberId" = $1', [memberId]),
+      [{ handle, threadId: `photon:${space}:${agent}:direct`, line: project }]);
+    await dialog.getByText("Text Waka from Messages to start chatting.").waitFor();
+    await page.keyboard.press("Escape");
+    await card.getByText(handle).waitFor();
+    await card.getByRole("button", { name: "Unlink", exact: true }).waitFor();
+    t.assert.equal(await card.getByRole("link", { name: "Open chat", exact: true }).count(), 0);
+    await t.screenshot(page, "photon-linked", { caption: "Once linked, the card shows the member's number and Unlink, but no Open chat: Waka has no number of its own to open." });
+
+    t.assert.equal((await webhook("What is on today?")).status, 200);
+    await findReply("Nothing is on the calendar today.");
+    t.assert.ok(modelCalls.some((call) => JSON.stringify(call.prompt).includes("What is on today?")), "the member's text reaches the model");
     t.assert.deepEqual(page.errors, []);
   } finally {
     await web?.stop();

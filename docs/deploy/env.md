@@ -11,7 +11,7 @@ See [Self-host on Vercel](self-host-on-vercel.md) for the setup steps that use t
 
 ## Development and production instances
 
-- Every external service (Neon database, S3 bucket, Resend, Meta/WhatsApp app, Telegram bot, Linq line, Slack app, Stripe, PostHog, OOMOL, OAuth apps) has a separate development instance. Local `.env` files use development instances only.
+- Every external service (Neon database, S3 bucket, Resend, Meta/WhatsApp app, Telegram bot, Linq line or Photon project, Slack app, Stripe, PostHog, OOMOL, OAuth apps) has a separate development instance. Local `.env` files use development instances only.
 - Never copy a production value into a local `.env`. Automated tests and `pnpm e2e` refuse non-local databases and run against local fakes (see [Local development and tests](#local-development-and-tests)).
 - Telegram keeps one webhook per bot, so each environment needs its own bot.
 - Preview deployments use a separate Neon branch. The build ([vercel-build.mjs](../../scripts/vercel-build.mjs)) checks the environment and migrates only when `VERCEL_ENV` is `production` or `preview`, and for `preview` it requires `WAKA_PRODUCTION_DB_ENDPOINT` (the production Neon endpoint ID) and exits before migrating when it is missing or when `DATABASE_URL` or `DATABASE_URL_UNPOOLED` contains that endpoint ID. Give Preview its own provider credentials as well.
@@ -74,7 +74,9 @@ WhatsApp is enabled only when all five Cloud API variables are set. See [Connect
 
 ### iMessage
 
-Messages go through [Linq](https://linqapp.com); its webhook is `POST /eve/v1/imessage`. Set `LINQ_API_KEY`, `LINQ_WEBHOOK_SECRET` and `LINQ_PHONE_NUMBER`; the channel is off until all three are set. Subscribe the webhook to `message.received` and `message.failed`. See [iMessage](self-host-on-vercel.md#imessage).
+Messages go through one provider, [Linq](https://linqapp.com) or [Photon](https://photon.codes); the webhook is `POST /eve/v1/imessage` for either. The channel is off until one provider's required variables are set, and stays off while variables of both are set (channel health reports `provider_conflict`). See [iMessage](self-host-on-vercel.md#imessage).
+
+For Linq, set `LINQ_API_KEY`, `LINQ_WEBHOOK_SECRET` and `LINQ_PHONE_NUMBER`. Subscribe the webhook to `message.received` and `message.failed`.
 
 | Variable | Required | What it does |
 | --- | --- | --- |
@@ -82,6 +84,16 @@ Messages go through [Linq](https://linqapp.com); its webhook is `POST /eve/v1/im
 | `LINQ_WEBHOOK_SECRET` | Optional | Signing secret of the Linq webhook subscription (`whsec_…`); verifies webhook signatures. |
 | `LINQ_PHONE_NUMBER` | Optional | The Linq line with its country code. Members link their own number or Apple ID to it. Messages to other lines of the account are ignored. |
 | `LINQ_API_BASE_URL` | Optional | Another Linq API endpoint. Local tests only. |
+
+For Photon, set `PHOTON_PROJECT_ID`, `PHOTON_API_KEY` and `PHOTON_WEBHOOK_SECRET`. Add `PHOTON_PHONE_NUMBER` for a dedicated line.
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `PHOTON_PROJECT_ID` | Optional | Photon project ID. |
+| `PHOTON_API_KEY` | Optional | Photon API key with `project:read` and `project:write`; sends messages. |
+| `PHOTON_WEBHOOK_SECRET` | Optional | Signing secret of the Photon webhook; verifies webhook signatures. |
+| `PHOTON_PHONE_NUMBER` | Optional | The project's dedicated line with its country code. Messages to other lines are ignored. Unset on shared lines: members get a link code without a number and text it to the number their admin gives them. |
+| `PHOTON_API_BASE_URL` | Optional | Another Photon API endpoint. Local tests only. |
 
 ### Telegram
 

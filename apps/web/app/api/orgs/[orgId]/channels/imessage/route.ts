@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: Params) {
   const settings = readImessageSettings();
   const status = await readOwnImessageBinding(ctx.actor, settings);
   if (!status) return json({ error: "not_found" }, 404);
-  return json({ available: Boolean(settings), phoneNumber: settings?.line ?? null, ...status });
+  return json({ available: Boolean(settings), phoneNumber: settings?.phoneNumber ?? null, ...status });
 }
 
 /**
@@ -28,7 +28,7 @@ export async function POST(request: Request, { params }: Params) {
   if (!ctx.ok) return json({ error: ctx.error }, ctx.status);
   const settings = readImessageSettings();
   if (!settings) return json({ error: "imessage_unavailable" }, 403);
-  const started = await startOwnImessageLink(ctx.actor, settings.line);
+  const started = await startOwnImessageLink(ctx.actor, settings.phoneNumber);
   if (!started) return json({ error: "not_found" }, 404);
   if ("error" in started) return json(started, 403);
   return json(started);

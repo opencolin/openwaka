@@ -24,7 +24,7 @@ Who can talk to Waka, by chat app:
 - Web chat: anyone signed in to the console who is a member of the team. Each person gets their own conversation per team.
 - WhatsApp: team members who have linked their WhatsApp account on the Chat apps page. A number that is not linked gets a reply with a link to set it up, and no request runs.
 - Telegram: team members who have linked their Telegram account on Chat apps. An unlinked account is told to link it from Chat apps first.
-- iMessage: team members who have linked their phone number on Chat apps and confirmed the team with YES. A number that is not linked gets one reply a day with a link to set it up, and no request runs.
+- iMessage: team members who have linked their phone number on Chat apps and confirmed the team with YES. A number that is not linked gets one reply a day with a link to set it up, and no request runs. Where the admin hands out the iMessage number, a number they have not added gets no reply at all.
 - Slack: people in the Slack workspace your team admin connected. A person whose verified Slack email matches an account already on the team uses that account. Any other full member of the workspace becomes a Slack-only member of the team with their first DM or @mention.
 
 WhatsApp, Telegram and iMessage must be set up for your installation, and Slack must be connected by a team admin, before anyone can use them.

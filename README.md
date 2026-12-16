@@ -56,7 +56,7 @@ Mention Waka in a Slack thread or send a direct message on WhatsApp, Telegram or
 
 | | Web chat | Slack | WhatsApp | Telegram | iMessage |
 | --- | --- | --- | --- | --- | --- |
-| Setup | None | A team admin clicks **Add to Slack** | The deployment connects one Meta Cloud API number | The deployment adds one bot token | The deployment connects one Linq line |
+| Setup | None | A team admin clicks **Add to Slack** | The deployment connects one Meta Cloud API number | The deployment adds one bot token | The deployment connects one Linq or Photon line |
 | How members join | Console sign-in | Matched by verified email, or added on first message as a full workspace member | One-time link code | `/start` link code | One-time link code, then YES |
 | Where to ask | Their own conversation | DMs, @mentions in channels and replies in threads Waka follows | Private chat | Private chat | Private chat |
 | Replies | Streamed | Posted when complete | Posted when complete | Live draft, then final message | Posted when complete |

@@ -56,7 +56,7 @@ Mencione a Waka em uma conversa no Slack ou mande uma mensagem no privado pelo W
 
 | | Chat na web | Slack | WhatsApp | Telegram | iMessage |
 | --- | --- | --- | --- | --- | --- |
-| Configuração | Nenhuma | Um administrador da equipe clica em **Add to Slack** | A instalação conecta um número da API de Nuvem da Meta | A instalação adiciona o token de um bot | A instalação conecta uma linha da Linq |
+| Configuração | Nenhuma | Um administrador da equipe clica em **Add to Slack** | A instalação conecta um número da API de Nuvem da Meta | A instalação adiciona o token de um bot | A instalação conecta uma linha da Linq ou da Photon |
 | Como as pessoas entram | Login no console | Pelo e-mail verificado, ou na primeira mensagem, se forem membros plenos do workspace | Código de vínculo de uso único | Código de vínculo com `/start` | Código de vínculo de uso único, depois SIM |
 | Onde pedir | Na própria conversa | Mensagens diretas, menções em canais e respostas em conversas que a Waka acompanha | Conversa privada | Conversa privada | Conversa privada |
 | Respostas | Em tempo real | Enviadas ao terminar | Enviadas ao terminar | Rascunho ao vivo, depois a mensagem final | Enviadas ao terminar |
