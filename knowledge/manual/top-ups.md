@@ -7,7 +7,7 @@ visibility: public
 status: shipped
 coversTools: []
 coversSkills: []
-coversChannels: [web, whatsapp, telegram, slack]
+coversChannels: [web, whatsapp, telegram, imessage, slack]
 ownerDoc: docs/billing.md
 ---
 

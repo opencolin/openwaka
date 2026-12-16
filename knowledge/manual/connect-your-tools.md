@@ -7,7 +7,7 @@ visibility: public
 status: shipped
 coversTools: [connector_search_actions, connector_list_actions, connector_get_action, connector_connect, connector_disconnect]
 coversSkills: []
-coversChannels: [web, whatsapp, telegram, slack]
+coversChannels: [web, whatsapp, telegram, imessage, slack]
 ownerDoc: docs/integrations.md
 ---
 

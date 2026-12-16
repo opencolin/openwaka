@@ -13,7 +13,7 @@ ownerDoc: docs/channels.md
 
 ## What it does
 
-The Chat page of the Waka web console is a private one-to-one conversation between you and your team's Waka. It uses the same skills, files and connections as WhatsApp, Telegram and Slack. Replies stream in as Waka writes them, and results of scheduled tasks you created here appear in the same conversation.
+The Chat page of the Waka web console is a private one-to-one conversation between you and your team's Waka. It uses the same skills, files and connections as WhatsApp, Telegram, iMessage and Slack. Replies stream in as Waka writes them, and results of scheduled tasks you created here appear in the same conversation.
 
 ## Availability and prerequisites
 

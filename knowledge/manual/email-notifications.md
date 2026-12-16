@@ -55,4 +55,4 @@ Billing emails go to up to five of the team's earliest admins with a verified em
 
 - A reply to a Waka email does not reach Waka or your team. Use the web app or a linked chat app.
 - An email does not grant access. A removed member stays removed even if they open an older invitation email.
-- Results of tasks that deliver to WhatsApp, Telegram or Slack arrive in that chat, not by email.
+- Results of tasks that deliver to WhatsApp, Telegram, iMessage or Slack arrive in that chat, not by email.

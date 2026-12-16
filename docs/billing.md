@@ -40,7 +40,7 @@ Teams that predate the migration keep their eligibility and existing grants. For
 
 At the start of every member turn the agent reads the balance and cancels the turn before calling the model if the balance is zero. When a model or AIsa charge leaves the balance at zero, the agent cancels the turn before calling the model again.
 
-- **Web chat** shows a localized out-of-credits notice if no reply text has streamed yet. **WhatsApp, Telegram and Slack** show the notice when the turn stops before the first model call. Admins get a Billing link. Other members are asked to contact an admin.
+- **Web chat** shows a localized out-of-credits notice if no reply text has streamed yet. **WhatsApp, Telegram, iMessage and Slack** show the notice when the turn stops before the first model call. Admins get a Billing link. Other members are asked to contact an admin.
 - A **scheduled task** run ends with the reason `credits_exhausted`.
 
 When a team's balance is positive but at or below US$0.50 and card automatic top-up is not enabled, paid turns serialize on a single organization-scoped lease (`chat_state_locks`, prefix `credit-turn-hold`, 10-minute TTL, renewed before paid steps and released on pause or settlement). A concurrent turn is cancelled with a low-balance busy notice (`low_balance_busy`) rather than an out-of-credits error. Above US$0.50 or with card automatic top-up enabled, turns run concurrently without acquiring this lease.

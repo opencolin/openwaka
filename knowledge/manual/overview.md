@@ -1,13 +1,13 @@
 ---
 id: overview
 title: What Waka is
-summary: Waka is your team's shared AI coworker. Each member talks to it privately in web chat, WhatsApp, Telegram or Slack, and it works with the team's skills, files and connected apps.
+summary: Waka is your team's shared AI coworker. Each member talks to it privately in web chat, WhatsApp, Telegram, iMessage or Slack, and it works with the team's skills, files and connected apps.
 category: getting-started
 visibility: public
 status: shipped
 coversTools: []
 coversSkills: []
-coversChannels: [web, whatsapp, telegram, slack]
+coversChannels: [web, whatsapp, telegram, imessage, slack]
 ownerDoc: README.md
 ---
 
@@ -21,10 +21,10 @@ It can answer questions, work with files, publish Docs, run scheduled tasks, rem
 
 ## Availability and prerequisites
 
-You can talk to Waka in four places:
+You can talk to Waka in five places:
 
 - Web chat in the console. It works as soon as you sign in.
-- WhatsApp and Telegram, once they are set up for your installation. You link your own account on the Chat apps page.
+- WhatsApp, Telegram and iMessage, once they are set up for your installation. You link your own account or number on the Chat apps page.
 - Slack, once a team admin has connected your Slack workspace. Waka recognizes you by your Slack profile.
 
 Which tools are available (web data, connectors, team MCP servers) depends on what your installation and team have set up.
@@ -38,7 +38,7 @@ Waka keeps two kinds of space apart:
 - Team space: shared files, team skills, team connections and team memory that every member's conversations can use.
 - Personal space: your private files, your personal connections and your personal memory, which only your own conversations can reach.
 
-Each of these has its own article: scheduled tasks, memory, files and Docs, connected services and MCP servers, skills, live web and data lookups, Slack, and web chat, WhatsApp and Telegram.
+Each of these has its own article: scheduled tasks, memory, files and Docs, connected services and MCP servers, skills, live web and data lookups, Slack, and web chat, WhatsApp, Telegram and iMessage.
 
 ## Limits and boundaries
 
@@ -49,5 +49,5 @@ Each of these has its own article: scheduled tasks, memory, files and Docs, conn
 ## Common misconceptions
 
 - "Everyone on the team sees my chat." No. Each member has a private conversation. Only things deliberately saved to team space, team memory or a team Doc are shared.
-- "Each chat app is a different assistant." No. All four places reach the same team agent with the same skills, files and connections.
+- "Each chat app is a different assistant." No. All five places reach the same team agent with the same skills, files and connections.
 - "Waka can see any of my accounts." No. It can use only the connections you or your team have added.

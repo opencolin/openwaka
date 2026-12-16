@@ -7,7 +7,7 @@ visibility: public
 status: shipped
 coversTools: [aisa_search, aisa_get_schema, aisa_quote, aisa_run, aisa_set_budget]
 coversSkills: [aisa]
-coversChannels: [web, whatsapp, telegram, slack]
+coversChannels: [web, whatsapp, telegram, imessage, slack]
 ownerDoc: docs/agent.md
 ---
 

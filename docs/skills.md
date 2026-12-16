@@ -58,7 +58,7 @@ The same files are the ones the console shows: a skill has no table, version or 
 
 ## Request a skill by name
 
-Start a Web, WhatsApp or Telegram message with `/skill-name`, followed by an optional request. For example, `/weekly-sales-report summarize last week` asks Waka to load the skill with `eve__skill` before answering. In Slack, start with a mention of the OpenWaka bot, as in `@OpenWaka /weekly-sales-report summarize last week`. The Web composer suggests available names as you type. Click one or use the arrow keys and Enter to insert it, then write the request and send.
+Start a Web, WhatsApp, Telegram or iMessage message with `/skill-name`, followed by an optional request. For example, `/weekly-sales-report summarize last week` asks Waka to load the skill with `eve__skill` before answering. In Slack, start with a mention of the OpenWaka bot, as in `@OpenWaka /weekly-sales-report summarize last week`. The Web composer suggests available names as you type. Click one or use the arrow keys and Enter to insert it, then write the request and send.
 
 Only a registered built-in, enabled team skill, or enabled managed skill available to this team is recognized. Unrecognized commands pass through as ordinary messages. Telegram handles its existing `/start` account-linking command first.
 

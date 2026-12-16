@@ -1,6 +1,6 @@
 # Architecture
 
-OpenWaka is one Next.js application that hosts both the team console and the agent. People talk to the agent (Waka) in web chat, WhatsApp, Telegram and Slack. Each message becomes an agent turn that can use tools, team files and connected services.
+OpenWaka is one Next.js application that hosts both the team console and the agent. People talk to the agent (Waka) in web chat, WhatsApp, Telegram, iMessage and Slack. Each message becomes an agent turn that can use tools, team files and connected services.
 
 [Technology choices](#technology-choices) · [Dependency security](#dependency-security) · [Data and permissions](#data-and-permissions) · [Runtime diagram](#runtime-diagram) · [Dependency catalog](dependencies.md)
 
@@ -24,9 +24,9 @@ Production deployments require Vercel. Local development uses Docker and a [loca
 ## Dependency security
 
 <!-- npm-audit:start -->
-**npm registry** · 2026-12-16 08:36 UTC · Stale after 2026-12-17 08:36 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
+**npm registry** · 2026-12-16 10:57 UTC · Stale after 2026-12-17 10:57 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
 
-| Severity | Production (877) | All (1,284) |
+| Severity | Production (880) | All (1,287) |
 | --- | ---: | ---: |
 | 🔴 Critical | 0 | 0 |
 | 🟠 High | 0 | 0 |
@@ -75,6 +75,7 @@ Each channel is an Eve channel in [`agent/channels/`](../apps/web/agent/channels
 | Web chat | `POST /eve/v1/web` (send), `GET /eve/v1/web` (history) | The Better Auth session cookie and the console's active team ([`web-member.ts`](../apps/web/agent/lib/web-member.ts)). No signed-in member gets `401`. One conversation per member: thread `web:{memberId}:chat`. | Streamed in the same HTTP response as text, followed by any open approval or question as numbered options. |
 | WhatsApp | `GET`/`POST /eve/v1/whatsapp` | The sender's `WhatsappBinding` ([`whatsapp-intake.ts`](../apps/web/agent/lib/whatsapp-intake.ts)). A one-time link code links an account; an unlinked sender gets a sign-in link; unsupported regions get a notice. | One message per completed reply through the WhatsApp Cloud API ([`whatsapp.ts`](../apps/web/agent/channels/whatsapp.ts)). Files go out with `send_file`. |
 | Telegram | `POST /eve/v1/telegram` | The sender's `TelegramBinding`, private chats only ([`telegram-intake.ts`](../apps/web/agent/lib/telegram-intake.ts)); `/start <code>` links an account. Approval buttons are accepted from linked members only. | One Telegram message per completed reply. |
+| iMessage | `POST /eve/v1/imessage` | The sender's `ImessageBinding`, 1:1 chats only ([`imessage-intake.ts`](../apps/web/agent/lib/imessage-intake.ts)). Webhooks come from [Linq](https://linqapp.com) and are signed. A one-time link code plus a YES reply links a phone number or Apple ID. | One message per completed reply through Linq's API ([`imessage.ts`](../apps/web/agent/channels/imessage.ts)). Approvals are typed replies. |
 | Slack | `POST /eve/v1/slack` | A verified account already on the connected team or an auto-created Slack-only membership ([`slack-member.ts`](../apps/web/agent/lib/slack-member.ts)). Direct messages and `@` mentions. [Slack Connect](channels.md#slack-connect-permissions) can also admit external mentions as a team service. | Same thread, with [private review](channels.md#replies-files-and-approvals) by default for external or unverified rooms. |
 
 After authentication the principal carries `orgId`, `userId` and `memberId`. Everything downstream (tools, files, connectors, credits) is scoped to that team and member. [`identity.ts`](../apps/web/agent/lib/identity.ts) defines the identity shape and which chat a scheduled task posts back to.
@@ -96,6 +97,7 @@ Chat SDK keeps subscriptions, locks and thread history for the channels in `chat
 | `Invitation` | A pending email invitation to a team. |
 | `WhatsappBinding` | Links a member to one WhatsApp account: hash of a pending one-time code, the linked WhatsApp user id, and when it was linked. |
 | `TelegramBinding` | The same for a member's private Telegram chat. |
+| `ImessageBinding` | Links a member to one phone number or Apple ID email on the deployment's iMessage line: hash of a pending code, the linked handle, Linq's chat, the line and when it was linked. |
 | `CreditGrant` | One block of team credits (starter, manual, subscription, top-up). Turns draw down `remainingMicros`. See [billing.md](billing.md). |
 | `Subscription` | Stripe subscription state per team, maintained by the Better Auth Stripe plugin. |
 | `Reminder` | A scheduled task: instruction, structured schedule (`once`, `weekly`, `monthly`, `interval`), time zone, visibility (`personal` or `org`), context mode (`conversation` or `task`), status and `nextRunAt`. See [scheduled-tasks.md](scheduled-tasks.md). |
@@ -105,7 +107,7 @@ Chat SDK keeps subscriptions, locks and thread history for the channels in `chat
 | `ConnectorRevocation` | A record, written by a database trigger, of remote connector authorizations to revoke after a connection row is deleted or replaced. Holds identifiers only, no credentials. |
 | `SlackConnection` | The team's internal Slack app installation, with unique Slack workspace and app IDs and encrypted credentials. |
 | `SlackChannelPolicy` | Per-channel [Slack Connect permissions](channels.md#slack-connect-permissions), scoped to the connected team and workspace. |
-| `Chat` | A conversation row per team, platform (`whatsapp`, `web`, `telegram`, `slack`) and channel thread. Scheduled Slack destinations use a member ID or, for team-owned external tasks, the installation ID as their thread root. |
+| `Chat` | A conversation row per team, platform (`whatsapp`, `web`, `telegram`, `slack`, `imessage`) and channel thread. Scheduled Slack destinations use a member ID or, for team-owned external tasks, the installation ID as their thread root. |
 | `Message` | Rows for scheduled-run segments (trigger and result) and per-turn charge rows carrying `costMicrosUsd`. Used by run history and usage views. Chat transcripts themselves live in `chat_state_*`. |
 | `Doc` | A published HTML document: title, visibility (`team` or `public`) and an optional creator. Team service publications have no user ID. |
 | `DocVersion` | An immutable version of a Doc: number, size, SHA-256 of the stored HTML, fingerprint of its source. |
@@ -135,7 +137,7 @@ Team skills live under `/team/skills/`. A sandbox never sees another member's sp
 
 ## Auth and teams
 
-Sign-in uses Better Auth: email and password without a Resend key, email codes when a key is configured; Google and AIsa sign-in when configured. The organization plugin provides teams, members and invitations. Teams have two roles, admin and member. Members join by email invitation or a shared invite link. Chat channels recognise people through bindings (WhatsApp, Telegram) or a verified email (Slack). Details are in [auth-and-teams.md](auth-and-teams.md).
+Sign-in uses Better Auth: email and password without a Resend key, email codes when a key is configured; Google and AIsa sign-in when configured. The organization plugin provides teams, members and invitations. Teams have two roles, admin and member. Members join by email invitation or a shared invite link. Chat channels recognise people through bindings (WhatsApp, Telegram, iMessage) or a verified email (Slack). Details are in [auth-and-teams.md](auth-and-teams.md).
 
 ## Billing and credits
 
@@ -143,7 +145,7 @@ When `WAKA_BILLING=1`, each team has a credit balance. An account’s first team
 
 ## Scheduled tasks
 
-Scheduled tasks are `Reminder` rows created in the console or by the agent in a web, WhatsApp, Telegram or Slack chat. An Eve schedule ([`agent/schedules/reminders.ts`](../apps/web/agent/schedules/reminders.ts)) wakes up every minute (every 15 minutes on a Vercel Hobby plan), finds due slots, and starts a queued agent turn in the task's chat as the member who created it — sharing that chat's Eve session for personal tasks in conversation mode, and running in an isolated session for task-mode runs (every org-visible task, and personal tasks set to run separately). See [scheduled-tasks.md](scheduled-tasks.md).
+Scheduled tasks are `Reminder` rows created in the console or by the agent in a web, WhatsApp, Telegram, iMessage or Slack chat. An Eve schedule ([`agent/schedules/reminders.ts`](../apps/web/agent/schedules/reminders.ts)) wakes up every minute (every 15 minutes on a Vercel Hobby plan), finds due slots, and starts a queued agent turn in the task's chat as the member who created it — sharing that chat's Eve session for personal tasks in conversation mode, and running in an isolated session for task-mode runs (every org-visible task, and personal tasks set to run separately). See [scheduled-tasks.md](scheduled-tasks.md).
 
 ## Published Docs
 
@@ -165,7 +167,7 @@ Workbench pages are under [`app/(app)/(workbench)/`](<../apps/web/app/(app)/(wor
 | Route | Page |
 | --- | --- |
 | `/chat` | Web chat with Waka. |
-| `/channels` | Chat apps: which channels are configured, link your WhatsApp or Telegram account, AI readiness notice. |
+| `/channels` | Chat apps: which channels are configured, link your WhatsApp, Telegram or iMessage account, AI readiness notice. |
 | `/skills`, `/skills/{name}` | Team skills: list, view, upload, import, export. |
 | `/connector`, `/connector/{service}`, `/connector/{service}/{accountId}`, `/connector/mcp/{id}` | Integrations: connector services and accounts, custom MCP servers. |
 | `/reminders`, `/reminders/{id}` | Scheduled tasks and their run history. |

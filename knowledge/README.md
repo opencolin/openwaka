@@ -18,7 +18,7 @@ Each `manual/<id>.md` starts with this frontmatter, one `key: value` per line (l
 | `status` | `shipped`, `beta` (code exists but is not enabled everywhere) or `deprecated`. |
 | `coversTools` | Agent tools the article explains, by tool name. |
 | `coversSkills` | Built-in and managed skills the article explains. |
-| `coversChannels` | Any of `web`, `whatsapp`, `telegram`, `slack`. |
+| `coversChannels` | Any of `web`, `whatsapp`, `telegram`, `imessage`, `slack`. |
 | `ownerDoc` | The developer page under `docs/` with the implementation details, or `null`. |
 
 The body has no H1 and exactly these H2 sections, in order: `What it does`, `Availability and prerequisites`, `How to use it`, `Limits and boundaries`, `Common misconceptions`. Describe implemented behavior only, in plain English for end users, without tool names or source paths. Keep the body within 6,000 characters (the build enforces it) so the manual tool returns the whole article; split a longer one.

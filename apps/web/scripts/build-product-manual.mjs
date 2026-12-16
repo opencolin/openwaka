@@ -12,7 +12,7 @@ const ENUMS = {
   visibility: ["public", "internal"],
   status: ["shipped", "beta", "deprecated"],
 };
-const CHANNELS = ["web", "whatsapp", "telegram", "slack"];
+const CHANNELS = ["web", "whatsapp", "telegram", "imessage", "slack"];
 export const BODY_SECTIONS = ["What it does", "Availability and prerequisites", "How to use it", "Limits and boundaries", "Common misconceptions"];
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const NAME = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/;

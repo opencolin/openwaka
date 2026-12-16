@@ -45,7 +45,7 @@ Keep each fact in one place and link to it elsewhere. Docs describe implemented 
 | Product overview, features, quick start | [`README.md`](README.md) |
 | Components, request flow per channel, data model, console pages | [`docs/architecture.md`](docs/architecture.md) |
 | The Eve agent: instructions, tools, skills at turn time, files and sandbox | [`docs/agent.md`](docs/agent.md) |
-| Web chat, WhatsApp, Telegram, Slack | [`docs/channels.md`](docs/channels.md) |
+| Web chat, WhatsApp, Telegram, iMessage, Slack | [`docs/channels.md`](docs/channels.md) |
 | Skills, integrations (connectors, custom MCP), scheduled tasks | [`docs/skills.md`](docs/skills.md), [`docs/integrations.md`](docs/integrations.md), [`docs/scheduled-tasks.md`](docs/scheduled-tasks.md) |
 | Sign-in, teams, roles, invitations; credits and Stripe | [`docs/auth-and-teams.md`](docs/auth-and-teams.md), [`docs/billing.md`](docs/billing.md) |
 | Telemetry and product analytics | [`docs/observability.md`](docs/observability.md) |

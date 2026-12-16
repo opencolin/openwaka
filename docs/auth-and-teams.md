@@ -43,7 +43,7 @@ Without Resend, nothing is emailed. Invitations are still created; the Members p
 
 Local scripts and tests can mint a code without email: `pnpm --filter @waka/web sign-in-code <email>` ([sign-in-code.ts](../apps/web/lib/auth/sign-in-code.ts)). It refuses to run in production or against a non-local `DATABASE_URL`.
 
-First-time email verification clears existing WhatsApp and Telegram bindings and pending link codes across all of the user’s teams. The verified user can link their chat accounts again from Chat apps.
+First-time email verification clears existing WhatsApp, Telegram and iMessage bindings and pending link codes across all of the user’s teams. The verified user can link their chat accounts again from Chat apps.
 
 ### Google and AIsa
 
@@ -111,7 +111,7 @@ There are two roles, `admin` and `member` (the UI shows "Admin" and "Member"). B
 
 | Action | Member | Admin |
 | --- | --- | --- |
-| Use the agent in web chat and linked chat apps, see the members list, link their own WhatsApp or Telegram | yes | yes |
+| Use the agent in web chat and linked chat apps, see the members list, link their own WhatsApp, Telegram or iMessage | yes | yes |
 | Leave the team (from `/account`) | yes | yes, unless the last admin |
 | Invite people, cancel or resend invitations, create or reset the join link | no | yes |
 | Change roles, remove members | no | yes |
@@ -128,7 +128,7 @@ Better Auth refuses to let the last admin leave, be removed or be demoted, so a 
 
 ## Members page
 
-`/members` ([members-view.tsx](../apps/web/components/members-view.tsx)) lists every member with role, join date and whether they linked WhatsApp and Telegram (yes or no only, never the number). Members can read it. Admins also get:
+`/members` ([members-view.tsx](../apps/web/components/members-view.tsx)) lists every member with role, join date and whether they linked WhatsApp, Telegram and iMessage (yes or no only, never the number). Members can read it. Admins also get:
 
 - **Invite people.** Paste emails (comma, semicolon, space or newline separated; up to 20 unique addresses at once; `Name <a@b.com>` works) and choose a role. The dialog shows a live count (`N / 20`), warns immediately and disables submit when more than 20 addresses are entered, and submits the batch in a single request to `POST /api/orgs/{orgId}/invitations/batch`. One invitation is created per address through Better Auth so role, membership-cap and 24-hour team email limits still apply. With email configured each invitee is emailed; without it the dialog lists a link per address to copy.
 - **Invites tab.** Pending invitations with expiry, plus Resend (email mode only), copy link and cancel. Only admins can list invitations; the full-organization response omits them.
@@ -192,7 +192,7 @@ Users can delete their own account from `/account`, and team admins can permanen
 
 Deleting a team stops active/paused reminders, calls `uninstallSlack` and clears Slack thread cache, deletes `{orgId}/` workspace/Doc files and all 4-layer Eve memory objects (`_eve-memory/v1/`) for that org, deletes `chat_state_*` rows (including any low-balance `credit-turn-hold` lock), cascades all org-scoped DB tables (enqueuing OOMOL connections into `connector_revocation` via the database delete trigger and draining best-effort), and removes org-exclusive `@slack.invalid` placeholder users. Deleting an account additionally clears `verification` rows for that email/user and matching `whatsapp_login` rows. If the deleted account previously received starter credits, OpenWaka retains keyed HMAC-SHA256 digests of its verified email and OAuth provider identities in `starter_credit_claim` solely to detect repeat starter-credit claims (no plaintext email or third-party account ID is stored in that table).
 
-Messages already delivered to external Slack, WhatsApp, or Telegram servers and any telemetry forwarded to external services configured by the deployment operator (PostHog, OTLP) cannot be deleted retroactively by OpenWaka.
+Messages already delivered to external Slack, WhatsApp, Telegram or Linq (iMessage) servers and any telemetry forwarded to external services configured by the deployment operator (PostHog, OTLP) cannot be deleted retroactively by OpenWaka.
 
 ### Self-hosted operator fallback (CLI / SQL)
 
@@ -255,4 +255,5 @@ Chat channels resolve the person behind a message to a member of a team. Setup p
 - **Web chat**: the signed-in session, in the active team ([`#web-chat`](channels.md#web-chat)).
 - **WhatsApp**: each member links their own number from Chat apps by sending a code to the team's business number ([`#whatsapp`](channels.md#whatsapp)).
 - **Telegram**: each member links from Chat apps by opening the bot and pressing Start ([`#telegram`](channels.md#telegram)).
+- **iMessage**: each member texts a code from Chat apps to the deployment's iMessage line, then replies YES to confirm the team ([`#imessage`](channels.md#imessage)). There is no sign-in to the web with iMessage.
 - **Slack**. Workspace senders use their verified OpenWaka account if it is already on the connected team. Other full workspace members get a Slack-only membership for chat; Slack guests get none and cannot use Waka. Slack-only members appear on the Members page with a Slack label and have no web sign-in or administrator role. [Slack](channels.md#slack)

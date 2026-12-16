@@ -37,6 +37,7 @@ These are not telemetry: they carry the data a feature needs. Each is used only 
 | Postgres (Neon on Vercel) | All app data | `DATABASE_URL` |
 | Object storage (S3 or a local folder) | Team and personal files, skills, conversation memory | [Storage](deploy/env.md#storage) |
 | WhatsApp, Telegram, Slack | Receiving and sending chat messages | [Channels](deploy/env.md#channels) |
+| Linq (iMessage) | Receiving and sending iMessage messages, including their text, attachments and the phone numbers or Apple IDs involved. Linq also carries RCS and SMS: a message that falls back to SMS is carried by mobile carriers without end-to-end encryption. | [iMessage](deploy/env.md#imessage) |
 | Resend | Sign-in codes, invitations and scheduled-task notices by email | `RESEND_API_KEY` |
 | Google and AIsa sign-in | Optional OAuth sign-in | `GOOGLE_CLIENT_ID`, `AISA_OAUTH_CLIENT_ID` and their secrets |
 | AIsa data tools | Search and data calls the agent makes; receives the query | `AISA_API_KEY` |

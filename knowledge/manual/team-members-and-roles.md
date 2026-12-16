@@ -7,7 +7,7 @@ visibility: public
 status: shipped
 coversTools: []
 coversSkills: []
-coversChannels: [web, whatsapp, telegram, slack]
+coversChannels: [web, whatsapp, telegram, imessage, slack]
 ownerDoc: docs/auth-and-teams.md
 ---
 
@@ -33,9 +33,9 @@ Whether invitations are emailed depends on the installation. If email is set up,
 - Pending invitations (admins): the Invites tab lists each invitation with its role, who sent it and when it expires. You can copy its link, revoke it, or resend it when email is set up. If an admin leaves, is removed, or steps down from admin, their pending invitations are cancelled automatically; removing a member or someone leaving also cancels pending invitations addressed to them.
 - Accepting: open the link. If you are signed out, sign in or create an account on that page and you are added when you return. An email invitation works only for the invited address; signed in with another account, you are asked to switch. You can also decline an invitation.
 - Change a role (admins): pick Admin or Member in the person's row on Members.
-- Remove someone (admins): use the row's menu and confirm. They lose access to the team, and the WhatsApp or Telegram accounts they linked for this team are unlinked. You can invite them again later.
+- Remove someone (admins): use the row's menu and confirm. They lose access to the team, and the WhatsApp, Telegram or iMessage accounts they linked for this team are unlinked. You can invite them again later.
 - Step down as admin: on the Team page, use Transfer admin to make another member an admin; you become a member.
-- Leave a team: on Profile, choose Leave team. You need a new invitation to come back, and your WhatsApp or Telegram links for that team are removed.
+- Leave a team: on Profile, choose Leave team. You need a new invitation to come back, and your WhatsApp, Telegram or iMessage links for that team are removed.
 - Several teams: you can belong to more than one team. Switch with the team menu at the top of the sidebar, or from the Teams list on Profile. Where the installation allows several teams (openwaka.com does), choose Create team in that menu to become the new team’s admin. Creation is available while you administer fewer than the configured limit (three by default). Teams you join as a regular member do not count. Each team has its own chat, files, memory and settings.
 
 ## Limits and boundaries

@@ -35,13 +35,13 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 | **源码与部署** | 直接 Fork 仓库，修改智能体和控制台，自行部署。 | 在 Viktor 的托管服务中创建工作区。 |
 | **市场调研** | 结合自家销售数据和 [6,000+ 个外部数据 API](#6000-个外部数据-api)，分析竞品价格、广告素材和搜索需求。 | 搜索网页，并使用已连接的业务应用开展调研。 |
 | **应用集成** | 通过 [OpenConnector](https://github.com/oomol-lab/open-connector) 接入 [1,700+ 个应用](#1700-个应用集成)，以及团队添加的任意远程 MCP 服务。 | 9,800+ 个集成。 |
-| **聊天渠道** | 网页、Slack、WhatsApp 和 Telegram | 网页、Slack、Microsoft Teams、Discord 和邮件 |
+| **聊天渠道** | 网页、Slack、WhatsApp、Telegram 和 iMessage | 网页、Slack、Microsoft Teams、Discord 和邮件 |
 
 <sub>自托管的基础设施和模型用量另计。使用前端需保留品牌和版权信息，同一部署服务多个团队需另获商业授权。Viktor 的信息来自 2026 年 12 月的 viktor.com；产品名称归各自所有者。</sub>
 
 ## 为使用 <img src="docs/media/chat-apps.svg" width="84" height="24" align="absmiddle" alt="Slack、WhatsApp 和 Telegram"> 的团队而建
 
-在 Slack 讨论串里 @Waka，或在 WhatsApp、Telegram 上私信 Waka。任务完成后，Waka 会把结果发回原来的对话。
+在 Slack 讨论串里 @Waka，或在 WhatsApp、Telegram、iMessage 上私信 Waka。任务完成后，Waka 会把结果发回原来的对话。
 
 - **创始人和运营负责人**在周一开会前就能看到上周的回款和支出。
 - **电商和客服团队**在回复客户前可以查到订单、退货政策和过往沟通记录。
@@ -54,13 +54,13 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
   <br><sub>示例对话，来自 openwaka.com 首页</sub>
 </p>
 
-| | 网页聊天 | Slack | WhatsApp | Telegram |
-| --- | --- | --- | --- | --- |
-| 配置 | 无需配置 | 团队管理员点 **Add to Slack** | 部署接入一个 Meta Cloud API 号码 | 部署添加一个机器人 token |
-| 成员怎么加入 | 登录控制台 | 按已验证邮箱匹配；工作区正式成员首次发消息时自动加入 | 一次性绑定码 | `/start` 绑定码 |
-| 在哪里问 | 自己的对话 | 私信、频道里 @，以及 Waka 跟随的讨论串里直接回复 | 私聊 | 私聊 |
-| 回复方式 | 流式输出 | 完成后发送 | 完成后发送 | 实时草稿，再发最终消息 |
-| 审批方式 | 复选框和按钮 | Block Kit 按钮 | 回复数字选项 | 内联按钮 |
+| | 网页聊天 | Slack | WhatsApp | Telegram | iMessage |
+| --- | --- | --- | --- | --- | --- |
+| 配置 | 无需配置 | 团队管理员点 **Add to Slack** | 部署接入一个 Meta Cloud API 号码 | 部署添加一个机器人 token | 部署接入一条 Linq 线路 |
+| 成员怎么加入 | 登录控制台 | 按已验证邮箱匹配；工作区正式成员首次发消息时自动加入 | 一次性绑定码 | `/start` 绑定码 | 一次性绑定码，再回复“是”或 YES |
+| 在哪里问 | 自己的对话 | 私信、频道里 @，以及 Waka 跟随的讨论串里直接回复 | 私聊 | 私聊 | 私聊 |
+| 回复方式 | 流式输出 | 完成后发送 | 完成后发送 | 实时草稿，再发最终消息 | 完成后发送 |
+| 审批方式 | 复选框和按钮 | Block Kit 按钮 | 回复数字选项 | 内联按钮 | 回复数字选项 |
 
 文件收发、WhatsApp 24 小时窗口外的定时结果等细节见[聊天渠道](docs/channels.md)。
 
@@ -70,7 +70,7 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 
 ## Waka 能帮你做什么？
 
-可以先在[网页聊天](docs/channels.md#web-chat)里提问或上传文件。成员可以在[聊天应用](docs/channels.md#chat-apps-page)中绑定 WhatsApp 或 Telegram，管理员可以为团队接入 Slack。
+可以先在[网页聊天](docs/channels.md#web-chat)里提问或上传文件。成员可以在[聊天应用](docs/channels.md#chat-apps-page)中绑定 WhatsApp、Telegram 或 iMessage，管理员可以为团队接入 Slack。
 
 <table width="100%">
   <thead>
@@ -176,7 +176,7 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 2. **连接数据库和存储。** 按提示从 Vercel Marketplace 添加 Neon Postgres 和 Amazon S3，它们会提供构建所需的环境变量。
 3. **创建管理员账号。** 构建时会自动执行数据库迁移。完成后打开生产环境网址，用密码注册。第一个账号会成为团队管理员。
 4. **启用 AI 回复。** 确保 Vercel 团队有足够的 AI Gateway 额度。新账号需要先在 **AI Gateway** 添加付款卡。项目通过 OIDC 认证，无需填写 `AI_GATEWAY_API_KEY`。
-5. **发送第一条消息。** 打开 `/chat` 即可对话。也可以接入 Slack、Telegram 或 [WhatsApp](#whatsapp-ai-政策)，并[配置邮件服务](docs/deploy/self-host-on-vercel.md#set-up-email)来发送登录验证码和团队邀请。
+5. **发送第一条消息。** 打开 `/chat` 即可对话。也可以接入 Slack、Telegram、iMessage 或 [WhatsApp](#whatsapp-ai-政策)，并[配置邮件服务](docs/deploy/self-host-on-vercel.md#set-up-email)来发送登录验证码和团队邀请。
 
 [完整部署指南](docs/deploy/self-host-on-vercel.md) · [环境变量](docs/deploy/env.md)
 

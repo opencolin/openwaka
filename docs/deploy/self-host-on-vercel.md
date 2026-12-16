@@ -10,7 +10,7 @@ Enable Fluid Compute on the Vercel project. Eve's Workflow function requests the
 2. Wait for the build and open the project's production URL. Leave OIDC and system environment variables enabled. The integrations supply the database and storage environment variables. The build applies Drizzle migrations over Neon's direct URL and the app uses its pooled URL at runtime. Start with an empty database for a new installation.
 3. Open **Sign in** and create your account. Password sign-up is available until you configure a Resend key. With a key, complete [email setup](#set-up-email) to receive codes. The first account becomes admin of the deployment's one team; people who sign up later without an invitation are asked for one ([one team per deployment](../auth-and-teams.md#one-team-per-deployment)). To bring someone into your team, use **Members → Invite people** or share the team join link. While email is unavailable, copy the invitation link and share it privately with the invitee. Team admins can upload a skill under **Skills**.
 4. Give the Vercel team AI Gateway credits before you message the agent. Every model call goes through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway); on Vercel the app authenticates with the project's OIDC token, so there is no API key to set. The model is `WAKA_MODEL`, an AI Gateway model ID (default `anthropic/claude-sonnet-5.5`). On a new Vercel account, open **AI Gateway** in the Vercel dashboard and add a payment card first: in our test on a new Hobby account, the agent could not reply until a card was added. Until then each chat reply is "Waka’s AI needs a payment method before it can reply. Ask your deployment admin to add one in Vercel AI Gateway." If the configured model is unavailable on your plan, the reply says so instead. In both cases **Chat apps** shows the same notice until a later turn succeeds ([turn-failure.ts](../../apps/web/agent/lib/turn-failure.ts), [ai-readiness.ts](../../apps/web/lib/ai-readiness.ts)).
-5. Web chat at `/chat` works now. Follow [Connect WhatsApp](#connect-whatsapp), [Telegram](#telegram) or [Slack](#slack) when you are ready.
+5. Web chat at `/chat` works now. Follow [Connect WhatsApp](#connect-whatsapp), [Telegram](#telegram), [iMessage](#imessage) or [Slack](#slack) when you are ready.
 
 On the Hobby plan, scheduled tasks are checked every 15 minutes instead of every minute (see [Environment variables](#environment-variables)).
 
@@ -75,6 +75,42 @@ Check Meta's current terms before you widen access.
 4. Select **Link Telegram → Open Telegram**, then tap **Start** in the private chat before sending your first message.
 
 Telegram supports private chats, inline approvals, and replies to scheduled tasks created in Telegram. Replies post after generation. `send_file` is available in WhatsApp.
+
+## iMessage
+
+Waka reaches iMessage through [Linq](https://linqapp.com), an API for iMessage, RCS and SMS. A deployment has one Linq line, and every team and member in the deployment texts Waka on it. Linq delivers to the webhook `https://<your origin>/eve/v1/imessage`, which must be HTTPS.
+
+1. In Linq ([docs](https://docs.linqapp.com/channel/imessage)), get a line (a phone number) and an API token for your account.
+2. Create a webhook subscription in Linq that sends `message.received` and `message.failed` to your public app origin followed by `/eve/v1/imessage`. With the [Linq CLI](https://www.npmjs.com/package/@linqapp/cli): `linq webhooks create --url https://<your origin>/eve/v1/imessage --events message.received,message.failed`. Keep the subscription's signing secret (`whsec_…`).
+3. In the Vercel project's **Settings → Environment Variables**, add all three variables to the environment you are deploying, then redeploy.
+
+   | Variable | Value |
+   | --- | --- |
+   | `LINQ_PHONE_NUMBER` | The Linq line with its country code, such as `+14155550100`. |
+   | `LINQ_API_KEY` | The Linq API token. |
+   | `LINQ_WEBHOOK_SECRET` | The webhook subscription's signing secret. |
+
+4. Open **Chat apps**. The iMessage card is listed under **Personal chat apps**. Select **Link iMessage**, text the code to the line, and reply YES when Waka asks which team to link. Then send a message.
+
+### Check the setup
+
+- `/eve/v1/imessage` answers 503 until all three variables are set.
+- A webhook that is not signed with the subscription's secret gets 401. Linq uses [Standard Webhooks](https://www.standardwebhooks.com) headers.
+- The [channel health](../observability.md#channel-health) check logs `channel.health` with `platform: imessage`: `token_invalid` when Linq rejects the API token, and `line_missing` when the line is not one of the account's.
+- A message that Linq could not deliver is logged as `channel.send_failed` with a `linq_<code>` reason.
+
+### What to know before you offer it
+
+- **SMS senders can be forged.** Waka knows a member by the number a message comes from. iMessage authenticates that number and SMS does not. Someone who knows a linked member's number can therefore text Waka as that member, approve a pending action, or move the number to their own account. Replies still go to the real number. Waka does not block SMS. Offer the line only where that risk is acceptable.
+- **One-to-one chats only.** Group chats are ignored.
+- **Android phones** reach the same number over RCS or SMS. SMS loses formatting and is not end-to-end encrypted.
+- **Strangers.** A number that is not linked gets one short reply a day with a sign-in link, and no turn runs.
+- **Approvals are typed.** Members answer with a number or a word, as on WhatsApp.
+- **Let members text first.** Linq can flag a line that mostly sends messages nobody answers. Its free shared line allows only a few contacts, so give a team a dedicated line.
+- **Changing the line** shows members as not connected until they text Waka on the new line, which reconnects them without a new code. Tasks scheduled in the old chat stop and record `imessage_not_linked`; members ask for them again in the new chat.
+- **iPhone photos.** A photo from the iPhone camera usually arrives as HEIC, which Waka cannot open yet. Screenshots, and photos sent as JPEG, work.
+
+[iMessage](../channels.md#imessage) covers the identity checks and the limits.
 
 ## Slack
 

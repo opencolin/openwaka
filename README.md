@@ -35,13 +35,13 @@ From the agent to the team console, you can inspect the code, change how Waka wo
 | **Source code** | Fork the repo and customize the agent and console. | Set up a workspace in Viktor’s hosted service. |
 | **Market research** | Combine your sales data with [6,000+ external data APIs](#6000-external-data-apis) covering prices, ads, search demand and more. | Research the web and use connected business apps. |
 | **Integrations** | [1,700+ apps](#1700-app-integrations) through [OpenConnector](https://github.com/oomol-lab/open-connector), plus any remote MCP server your team adds. | 9,800+ integrations. |
-| **Chat** | Web, Slack, WhatsApp and Telegram | Web, Slack, Microsoft Teams, Discord and email |
+| **Chat** | Web, Slack, WhatsApp, Telegram and iMessage | Web, Slack, Microsoft Teams, Discord and email |
 
 <sub>Hosting and model usage cost extra. Keep the Waka branding and copyright notices in the frontend. Hosting multiple teams in one deployment requires a commercial license. Viktor details from viktor.com in December 2026; product names belong to their owners.</sub>
 
 ## Built for Teams on <img src="docs/media/chat-apps.svg" width="84" height="24" align="absmiddle" alt="Slack, WhatsApp and Telegram">
 
-Mention Waka in a Slack thread or send a direct message on WhatsApp or Telegram. Waka brings the result back to the same conversation.
+Mention Waka in a Slack thread or send a direct message on WhatsApp, Telegram or iMessage. Waka brings the result back to the same conversation.
 
 - **Founders and operators** get a weekly breakdown of revenue and spending before Monday’s meeting.
 - **E-commerce and support teams** check orders, return policies and past conversations before replying.
@@ -54,13 +54,13 @@ Mention Waka in a Slack thread or send a direct message on WhatsApp or Telegram.
   <br><sub>Sample conversations from the openwaka.com homepage</sub>
 </p>
 
-| | Web chat | Slack | WhatsApp | Telegram |
-| --- | --- | --- | --- | --- |
-| Setup | None | A team admin clicks **Add to Slack** | The deployment connects one Meta Cloud API number | The deployment adds one bot token |
-| How members join | Console sign-in | Matched by verified email, or added on first message as a full workspace member | One-time link code | `/start` link code |
-| Where to ask | Their own conversation | DMs, @mentions in channels and replies in threads Waka follows | Private chat | Private chat |
-| Replies | Streamed | Posted when complete | Posted when complete | Live draft, then final message |
-| Approvals | Checkboxes and buttons | Block Kit buttons | Numbered text reply | Inline buttons |
+| | Web chat | Slack | WhatsApp | Telegram | iMessage |
+| --- | --- | --- | --- | --- | --- |
+| Setup | None | A team admin clicks **Add to Slack** | The deployment connects one Meta Cloud API number | The deployment adds one bot token | The deployment connects one Linq line |
+| How members join | Console sign-in | Matched by verified email, or added on first message as a full workspace member | One-time link code | `/start` link code | One-time link code, then YES |
+| Where to ask | Their own conversation | DMs, @mentions in channels and replies in threads Waka follows | Private chat | Private chat | Private chat |
+| Replies | Streamed | Posted when complete | Posted when complete | Live draft, then final message | Posted when complete |
+| Approvals | Checkboxes and buttons | Block Kit buttons | Numbered text reply | Inline buttons | Numbered text reply |
 
 Details, including files and scheduled results outside WhatsApp's 24-hour window: [Channels](docs/channels.md).
 
@@ -70,7 +70,7 @@ Before enabling WhatsApp, self-hosters must confirm that Meta’s [WhatsApp Busi
 
 ## What Can OpenWaka Do For You?
 
-Start in [web chat](docs/channels.md#web-chat) with a file or a question. In [Chat apps](docs/channels.md#chat-apps-page), members can link WhatsApp or Telegram and admins can connect Slack for the team.
+Start in [web chat](docs/channels.md#web-chat) with a file or a question. In [Chat apps](docs/channels.md#chat-apps-page), members can link WhatsApp, Telegram or iMessage and admins can connect Slack for the team.
 
 <table width="100%">
   <thead>
@@ -176,7 +176,7 @@ Vercel is the only supported production host for the open source version. You ca
 2. **Connect storage.** Add Neon Postgres and Amazon S3 from the Vercel Marketplace when prompted. They supply the environment variables for the build.
 3. **Create the admin account.** The build applies database migrations. When it finishes, open the production URL and sign up with a password. The first account becomes the team admin.
 4. **Enable AI replies.** Make sure your Vercel team has AI Gateway credits. On a new account, add a payment card in **AI Gateway**. The project authenticates via OIDC, so you can leave `AI_GATEWAY_API_KEY` unset.
-5. **Send your first message** at `/chat`. You can also connect Slack, Telegram or [WhatsApp](#whatsapp-ai-policy) and [set up email](docs/deploy/self-host-on-vercel.md#set-up-email) for sign-in codes and invitations.
+5. **Send your first message** at `/chat`. You can also connect Slack, Telegram, iMessage or [WhatsApp](#whatsapp-ai-policy) and [set up email](docs/deploy/self-host-on-vercel.md#set-up-email) for sign-in codes and invitations.
 
 [Full deployment guide](docs/deploy/self-host-on-vercel.md) · [Environment variables](docs/deploy/env.md)
 

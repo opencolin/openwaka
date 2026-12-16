@@ -18,7 +18,7 @@ The web console is where you chat with Waka in the browser and set up everything
 Main pages:
 
 - Chat: your private web conversation with Waka for the current team.
-- Chat apps (`/channels`): link your own WhatsApp or Telegram account, and see the team's Slack connection.
+- Chat apps (`/channels`): link your own WhatsApp, Telegram or iMessage account, and see the team's Slack connection.
 - Scheduled tasks: your tasks and the team's tasks, in a list or a calendar. Create a task with New task, or edit, duplicate, pause, resume or cancel one.
 - Integrations: connect outside services as private or team accounts, and see the team's custom MCP servers.
 - Docs: the online Docs your team has published with Waka. Search, filter, open, download or share them.
@@ -27,13 +27,13 @@ Main pages:
 Settings pages:
 
 - Team: the team's name and avatar, the name Waka uses in chats, its reply language and the team time zone.
-- Members: everyone on the team, with their role, join date and whether they linked WhatsApp or Telegram.
+- Members: everyone on the team, with their role, join date and whether they linked WhatsApp, Telegram or iMessage.
 - Billing: the team's credits and plan. It appears only when billing is turned on for your installation.
 - Profile: your name, email, language and time zone, the teams you belong to, Leave team, Delete account and Sign out.
 
 ## Availability and prerequisites
 
-Everyone on a team can open every page; the difference is what they can change. Slack-only members cannot sign in to the console. Some pages depend on what your installation has set up: Chat apps shows WhatsApp, Telegram or Slack as not set up until the installation configures them, Integrations needs the connection catalog for outside services, and Billing exists only when billing is on.
+Everyone on a team can open every page; the difference is what they can change. Slack-only members cannot sign in to the console. Some pages depend on what your installation has set up: Chat apps shows WhatsApp, Telegram, iMessage or Slack as not set up until the installation configures them, Integrations needs the connection catalog for outside services, and Billing exists only when billing is on.
 
 The team menu at the top of the sidebar shows the current team. Use it to switch team, create a new team where your installation allows several teams, or manage your account and teams. Your account menu at the bottom shows your team's credits (when billing is on), Profile, the console language and Sign out.
 
@@ -55,7 +55,7 @@ What members can do, and what is reserved for admins:
 
 - Web chat takes text and attached files up to 25 MB each. Voice recordings are transcribed only in WhatsApp.
 - Everything you see is for the current team. Switching team switches the chat, tasks, Docs, skills, members and billing shown.
-- The console cannot set up WhatsApp, Telegram or the Slack app itself; that is done by whoever runs your installation. When an app is not set up, members see "Not available yet — ask your admin".
+- The console cannot set up WhatsApp, Telegram, iMessage or the Slack app itself; that is done by whoever runs your installation. When an app is not set up, members see "Not available yet — ask your admin".
 - Deleting a team from the Team page or deleting your account from Profile is immediate and permanent and requires secondary verification; see [Data and privacy](data-and-privacy.md) for verification methods, sole-admin rules and billing blocks.
 
 ## Common misconceptions
