@@ -1,0 +1,114 @@
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_1489ce5a0a09d7 3,5-6,9,11,17,19,21-24
+apps/web/agent/lib/imessage-linq.ts
+  s_69170cb331b06b::t_fbfe3cc80e955e 1-2,8-32,34-36,39-47,49
+  s_69170cb331b06b::t_f68ac8e89c4b8c 48
+README.md
+  s_69170cb331b06b::t_fd4f891547fefb 59
+README.pt-BR.md
+  s_69170cb331b06b::t_21a4b0cc5d6cc5 59
+README.zh-CN.md
+  s_69170cb331b06b::t_662708c21ca883 59
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_92caeff8030d74 2,14,29,33,37,39,73,107-108,113,116,139,164,201
+apps/web/agent/lib/channel-health.ts
+  s_69170cb331b06b::t_3cb15c939c3b22 1,7,135
+apps/web/agent/lib/identity.ts
+  s_69170cb331b06b::t_66e97283ab08c8 32
+apps/web/agent/lib/imessage-auth.ts
+  s_69170cb331b06b::t_5099159d340193 5
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_508e27d1bb2c1f 106,178
+apps/web/agent/schedules/reminders.ts
+  s_69170cb331b06b::t_58e7fe37384d74 3,27
+apps/web/app/api/orgs/[orgId]/channels/imessage/route.ts
+  s_69170cb331b06b::t_509ece189d6737 18,31
+apps/web/components/imessage-link-row.tsx
+  s_69170cb331b06b::t_1b6ad885fafbbb 235
+apps/web/lib/api/imessage-binding.test.ts
+  s_69170cb331b06b::t_f81525de5fd52d 187
+apps/web/lib/api/imessage-binding.ts
+  s_69170cb331b06b::t_145ad0a8fd8659 44,49,57
+apps/web/lib/imessage-link-view.ts
+  s_69170cb331b06b::t_b3a3e73960454d 20
+apps/web/package.json
+  s_69170cb331b06b::t_1b0592dc602296 20
+docs/architecture.md
+  s_69170cb331b06b::t_81d52490cdd83e 27,29,78,100
+docs/auth-and-teams.md
+  s_69170cb331b06b::t_5183b4a1344c2e 189,252
+docs/channels.md
+  s_69170cb331b06b::t_2a674f3d30cb97 8,25-26,31,163,165-170,174,182,191,195,200,210,212,219,226-227,284,289,292
+docs/dependencies.md
+  s_7eae8e7d7b73ec::t_e97e2926c1d2c8 6,16,18
+docs/dependency-audit.json
+  s_7eae8e7d7b73ec::t_80199fd686fed2 2-5
+docs/deploy/env.md
+  s_69170cb331b06b::t_e66b4c06e67669 14,76
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_43137776f4f58c 82,86,98-101,105,108,110-111,114
+docs/observability.md
+  s_69170cb331b06b::t_bf66445d7e9a17 92,94
+docs/privacy.md
+  s_69170cb331b06b::t_ae8500b90e165f 40
+docs/scheduled-tasks.md
+  s_69170cb331b06b::t_2139fe441a35ea 108
+docs/security.md
+  s_69170cb331b06b::t_4c98b90e276c62 68,75
+docs/testing.md
+  s_69170cb331b06b::t_188f02d77d3299 299,309
+knowledge/locales/de/link-imessage.md
+  s_69170cb331b06b::t_f7b062e5b0a7cf 5,10,20,22,34,48
+knowledge/locales/de/who-can-use-waka.md
+  s_69170cb331b06b::t_c79a5685b85ec0 5,21
+knowledge/locales/pt-BR/link-imessage.md
+  s_69170cb331b06b::t_97dcbe7a199178 5,10,20,22,34,48
+knowledge/locales/pt-BR/who-can-use-waka.md
+  s_69170cb331b06b::t_fde8036525fcc9 5,21
+knowledge/locales/zh/link-imessage.md
+  s_69170cb331b06b::t_eb8500286e0ce0 5,10,20,22,34,48
+knowledge/locales/zh/who-can-use-waka.md
+  s_69170cb331b06b::t_fca804af2dc728 5,21
+knowledge/manual/link-imessage.md
+  s_69170cb331b06b::t_2837e79fcf5c97 16,26,28,40,54
+knowledge/manual/who-can-use-waka.md
+  s_69170cb331b06b::t_0f78aa1385e68a 27
+packages/db/drizzle/20261215204303_imessage_binding/migration.sql
+  s_69170cb331b06b::t_982354295a3387 18
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_57dadae13b5ff5 12,60,64-67,71-74
+packages/db/src/imessage.ts
+  s_69170cb331b06b::t_5854f98dc1fb3e 4-6
+packages/db/src/index.ts
+  s_69170cb331b06b::t_ec639c672bbd07 204-205
+packages/db/src/schema.ts
+  s_69170cb331b06b::t_084ce784f2ed00 629-631
+scripts/e2e/specs/web-chat-apps.spec.mjs
+  s_69170cb331b06b::t_256d99ee7819fc 8,10-11
+scripts/e2e/specs/web-imessage.spec.mjs
+  s_69170cb331b06b::t_1e1e91c2a61f2f 15,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1493ee9c1c28dc36a0f92241476e2bfdde967da6",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    },
+    "s_7eae8e7d7b73ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3e3b6b0-1586-4e83-8a8d-71118eb3ef7c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
