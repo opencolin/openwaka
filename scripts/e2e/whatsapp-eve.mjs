@@ -7,7 +7,8 @@
 //   0. the webhook verifies Meta's hub.challenge and rejects a bad signature;
 //   a. a linked member's text message -> one Eve turn -> exactly one reply posted to the mock Graph API;
 //   b. an unlinked sender -> the sign-in/link reply, and no model call;
-//   c. the same webhook delivered twice -> one turn, one reply.
+//   c. the same webhook delivered twice -> one turn, one reply;
+//   d. two texts that arrive together -> each is answered, in one reply or two.
 // Needs AI_GATEWAY_API_KEY (environment or apps/web/.env.local). Never touches production services.
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
@@ -167,6 +168,24 @@ try {
     log(`(c) webhooks ${first.status}, ${second.status}; replies ${JSON.stringify(replies.map((r) => r.text))}; model calls ${calls.length}`);
     check("(c) duplicate delivery: exactly one reply", replies.length === 1 && /PONG-ONCE/.test(replies[0].text), JSON.stringify(replies));
     check("(c) duplicate delivery: one turn's model calls", calls.length === 1, `${calls.length} calls`);
+  }
+
+  // d. Two texts that arrive together -> both answered. Eve may fold them into one turn or run two.
+  {
+    const calls0 = modelCalls().length;
+    const sent0 = graph.replies().length;
+    const markers = ["PONG-ALPHA", "PONG-BRAVO"];
+    const responses = await Promise.all(markers.map((marker) => post(webhook, body(LINKED, `Include ${marker} in your reply.`))));
+    const read = () => graph.replies().slice(sent0).filter((r) => r.to === LINKED);
+    const answered = (replies) => markers.every((marker) => replies.some((r) => r.text.includes(marker)));
+    // Wait for both answers, not a fixed time, then a quiet period so late duplicates would show up too.
+    await waitFor(async () => answered(read()), 120_000, "a reply to each text").catch(() => {});
+    await sleep(12_000);
+    const replies = read();
+    const calls = modelCalls().slice(calls0);
+    log(`(d) webhooks ${responses.map((r) => r.status).join(", ")}; replies ${JSON.stringify(replies.map((r) => r.text))}; model calls ${calls.length}`);
+    check("(d) two texts together: each text is answered", answered(replies), JSON.stringify(replies));
+    check("(d) two texts together: at most one reply per text", replies.length <= markers.length, JSON.stringify(replies));
   }
 
   {

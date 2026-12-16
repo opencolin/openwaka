@@ -123,7 +123,7 @@ Outside these markets, members linked to an exempt organization can chat and rec
 
 ### Replies, files and approvals
 
-- **Delivery.** WhatsApp cannot edit a sent message, so each reply is posted when complete. Narration between tool calls is not sent. Replies use Markdown rendered for WhatsApp, and the agent writes for a phone.
+- **Delivery.** WhatsApp cannot edit a sent message, so each reply is posted when complete. Narration between tool calls is not sent. Replies use Markdown rendered for WhatsApp, and the agent writes for a phone. Messages that arrive close together are all answered: those that arrive while a turn runs wait for it to end, then share the next reply.
 - **Files in.** Photos, documents and voice notes arrive as attachments in the session sandbox. The `save_attachment` tool copies one to the sender's private `inbox/` and, for audio, transcribes it with `WAKA_TRANSCRIBE_MODEL` (default `openai/gpt-4o-mini-transcribe`) ([`whatsapp-files.ts`](../apps/web/agent/lib/whatsapp-files.ts)).
 - **Files out.** The `send_file` tool sends a file from the session's workspace to the current chat, up to 25 MB. Files are never sent automatically.
 - **Approvals.** The channel has no custom approval UI; pending approvals go through Eve's Chat SDK handling for the linked member's thread.

@@ -287,6 +287,7 @@ It creates a `waka_e2e_eve_*` database, starts a mock Meta Graph API and `next d
 | Linked member's text | Exactly one Eve turn and one reply on the Graph API, produced by the model |
 | Unlinked sender | One sign-in and link reply, no model call |
 | Same webhook delivered twice | One turn, one reply, one turn's worth of model calls |
+| Two texts that arrive together | Each text is answered, in one reply or two; no more than one reply per text |
 | With `--fake-model` | `#e2e send-file` makes the agent write `outputs/report.txt` and send it as a document. The local OTLP collector receives the hosted search query and sources and excludes chat and file content. |
 | Spend | Total reported model cost under $1 |
 

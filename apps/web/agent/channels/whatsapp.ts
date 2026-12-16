@@ -66,6 +66,8 @@ function createBridge(settings: WhatsappSettings) {
     userName: "Waka",
     adapters: { whatsapp },
     state,
+    // People send several messages in a row: handle each as it arrives and let Eve queue the turns.
+    concurrency: "concurrent",
     turnPolicy: "queue",
     // WhatsApp cannot edit a sent message: post the reply once when the turn completes.
     streaming: false,
