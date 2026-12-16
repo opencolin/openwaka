@@ -5,6 +5,11 @@ import { test } from "../harness.mjs";
 
 // The shared stack has WhatsApp configured; these clear it so a web can start without it.
 const NO_WHATSAPP = { WHATSAPP_ACCESS_TOKEN: "", WHATSAPP_PHONE_NUMBER_ID: "", WHATSAPP_APP_SECRET: "", WHATSAPP_VERIFY_TOKEN: "" };
+// iMessage through Linq. The page only reads these settings; the API address is a closed port all the same.
+const IMESSAGE = {
+  LINQ_PHONE_NUMBER: "+14155550100", LINQ_API_KEY: "e2e-chat-apps-linq-key",
+  LINQ_WEBHOOK_SECRET: `whsec_${Buffer.from("e2e-chat-apps-webhook-secret").toString("base64")}`, LINQ_API_BASE_URL: "http://127.0.0.1:9",
+};
 
 /**
  * The team's Slack routes as the shared API contract defines them, answered in the browser with Playwright's
@@ -114,27 +119,28 @@ test("Chat apps groups apps into personal, team and not set up, hiding empty gro
   }
 
   try {
-    await withWeb("chat-apps-all", TELEGRAM, async (web) => {
+    await withWeb("chat-apps-all", { ...TELEGRAM, ...IMESSAGE }, async (web) => {
       const state = slackState(CONNECTED);
       const page = await openChatApps(t, web, admin, { slack: as(admin, state) });
       await page.getByRole("button", { name: "Link Telegram", exact: true }).waitFor();
-      t.assert.deepEqual(await groups(page), [["Personal chat apps", ["WhatsApp", "Telegram"]], ["Team chat apps", ["Slack"]]]);
+      t.assert.deepEqual(await groups(page), [["Personal chat apps", ["WhatsApp", "Telegram", "iMessage"]], ["Team chat apps", ["Slack"]]]);
       await page.getByText("Each member links their own account to Waka, so Waka knows who is talking.", { exact: true }).waitFor();
       await page.getByText("Anyone in the connected Slack workspace can DM or @mention Waka.", { exact: true }).waitFor();
-      await t.screenshot(page, "all-configured", { caption: "WhatsApp、Telegram 在「Personal chat apps」，已接入的 Slack 在「Team chat apps」，每组标题下一行说明；没有「Not set up」组。" });
+      await t.screenshot(page, "all-configured", { caption: "WhatsApp、Telegram、iMessage 在「Personal chat apps」，已接入的 Slack 在「Team chat apps」，每组标题下一行说明；没有「Not set up」组。" });
       t.assert.deepEqual(page.errors, []);
 
       await t.query('UPDATE "user" SET locale=$1 WHERE id=$2', ["zh", member.userId]);
       const zh = await openChatApps(t, web, member, { locale: "zh", slack: as(member, state) });
       await zh.getByRole("button", { name: "关联 Telegram", exact: true }).waitFor();
-      t.assert.deepEqual(await groups(zh), [["个人渠道", ["WhatsApp", "Telegram"]], ["团队渠道", ["Slack"]]]);
+      t.assert.deepEqual(await groups(zh), [["个人渠道", ["WhatsApp", "Telegram", "iMessage"]], ["团队渠道", ["Slack"]]]);
       await zh.getByText("Waka 加入团队的 Slack 工作区。工作区里的成员可以直接私聊或 @Waka。", { exact: true }).waitFor();
-      await t.screenshot(zh, "all-configured-zh", { caption: "中文界面（成员）：「个人渠道」放 WhatsApp、Telegram，「团队渠道」放 Slack，说明文字同样是一行。" });
+      await t.screenshot(zh, "all-configured-zh", { caption: "中文界面（成员）：「个人渠道」放 WhatsApp、Telegram、iMessage，「团队渠道」放 Slack，说明文字同样是一行。" });
       t.assert.deepEqual(zh.errors, []);
       await t.query('UPDATE "user" SET locale=$1 WHERE id=$2', ["en", member.userId]);
 
       const phone = await openChatApps(t, web, member, { viewport: { width: 390, height: 844 }, slack: as(member, state) });
       await phone.getByRole("button", { name: "Link Telegram", exact: true }).waitFor();
+      await phone.getByRole("button", { name: "Link iMessage", exact: true }).waitFor();
       await t.screenshot(phone, "all-configured-390", { caption: "手机宽度 390：分组标题和说明换行正常，卡片里的按钮排到状态下面。" });
       t.assert.deepEqual(phone.errors, []);
     });
@@ -143,23 +149,23 @@ test("Chat apps groups apps into personal, team and not set up, hiding empty gro
       for (const person of [admin, member]) {
         const page = await openChatApps(t, web, person, { slack: as(person, slackState()) });
         await page.getByRole("button", { name: "Link Telegram", exact: true }).waitFor();
-        t.assert.deepEqual(await groups(page), [["Personal chat apps", ["Telegram"]], ["Team chat apps", ["Slack"]], ["Not set up", ["WhatsApp"]]]);
+        t.assert.deepEqual(await groups(page), [["Personal chat apps", ["Telegram"]], ["Team chat apps", ["Slack"]], ["Not set up", ["WhatsApp", "iMessage"]]]);
         const notSetUp = page.getByRole("region", { name: "Not set up" });
-        t.assert.equal(await notSetUp.getByRole("link", { name: "Setup guide" }).count(), person === admin ? 1 : 0);
+        t.assert.equal(await notSetUp.getByRole("link", { name: "Setup guide" }).count(), person === admin ? 2 : 0);
         await t.screenshot(page, person === admin ? "telegram-only-admin" : "telegram-only-member", {
           caption: person === admin
-            ? "没配置 WhatsApp（管理员）：Telegram 在「Personal chat apps」，部署配好了 Slack 应用，Slack 在「Team chat apps」（未接入，可「Add to Slack」），WhatsApp 在最后的「Not set up」，带设置指南。"
-            : "没配置 WhatsApp（成员）：Slack 提示请管理员把 Waka 添加到 Slack；「Not set up」里的 WhatsApp 提示请管理员开通，没有设置指南。",
+            ? "没配置 WhatsApp 和 iMessage（管理员）：Telegram 在「Personal chat apps」，部署配好了 Slack 应用，Slack 在「Team chat apps」（未接入，可「Add to Slack」），WhatsApp、iMessage 在最后的「Not set up」，各带设置指南。"
+            : "没配置 WhatsApp 和 iMessage（成员）：Slack 提示请管理员把 Waka 添加到 Slack；「Not set up」里的 WhatsApp、iMessage 提示请管理员开通，没有设置指南。",
         });
         t.assert.deepEqual(page.errors, []);
       }
     });
 
-    // A deployment without a Slack app: Slack joins WhatsApp and Telegram under "Not set up".
+    // A deployment without a Slack app: Slack joins WhatsApp, Telegram and iMessage under "Not set up".
     await withWeb("chat-apps-none", NO_WHATSAPP, async (web) => {
       for (const person of [admin, member]) {
         const page = await openChatApps(t, web, person, { slack: as(person, slackState({ configured: false })) });
-        t.assert.deepEqual(await groups(page), [["Not set up", ["WhatsApp", "Telegram", "Slack"]]]);
+        t.assert.deepEqual(await groups(page), [["Not set up", ["WhatsApp", "Telegram", "iMessage", "Slack"]]]);
         const slack = page.getByRole("region", { name: "Not set up" }).getByRole("region", { name: "Slack" });
         if (person === admin) {
           await slack.getByText("Once it's on, your team can add Waka to Slack.").waitFor();
@@ -172,8 +178,8 @@ test("Chat apps groups apps into personal, team and not set up, hiding empty gro
         }
         await t.screenshot(page, person === admin ? "none-admin" : "none-member", {
           caption: person === admin
-            ? "部署里一个聊天应用都没配置（管理员）：Slack 也没有配应用，和 WhatsApp、Telegram 一起在「Not set up」，各带一个设置指南链接，没有「Add to Slack」。"
-            : "一个都没配置（成员）：WhatsApp、Telegram、Slack 都提示请管理员开通。",
+            ? "部署里一个聊天应用都没配置（管理员）：Slack 也没有配应用，和 WhatsApp、Telegram、iMessage 一起在「Not set up」，各带一个设置指南链接，没有「Add to Slack」。"
+            : "一个都没配置（成员）：WhatsApp、Telegram、iMessage、Slack 都提示请管理员开通。",
         });
         t.assert.deepEqual(page.errors, []);
       }
