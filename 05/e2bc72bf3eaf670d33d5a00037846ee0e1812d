@@ -1,0 +1,45 @@
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_0b72c93b935ce0 6,9,19-21,24,28-31,34,38-41,55,60-64
+apps/web/agent/lib/imessage-photon-channel.test.ts
+  s_69170cb331b06b::t_21ef24cccda2ac 1-438
+apps/web/agent/lib/imessage-photon.ts
+  s_69170cb331b06b::t_5aeb4baa339084 1-70
+.env.example
+  s_69170cb331b06b::t_d601ae4e534eb3 34-36,38
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_e14d707eb9583b 79-80
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_d5a032bfc78b59 162
+apps/web/agent/lib/imessage-provider.ts
+  s_69170cb331b06b::t_db4cafb0bfc9ee 5,21-24,26-30,35-38,46-50
+apps/web/agent/lib/imessage-spectrum-channel.test.ts
+  s_69170cb331b06b::t_d11b78a5c9cebf 89
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_4cb8308f79ca51 275
+apps/web/package.json
+  s_69170cb331b06b::t_dfba6b8848792d 20,48
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_57c01c88be80a1 12,60,62,64,77-87,93-104
+packages/db/src/index.ts
+  s_69170cb331b06b::t_5ecd06872f6bb3 205
+pnpm-lock.yaml
+  s_69170cb331b06b::t_b4265eee6d2d28 282-284,2077-2080,2086-2091,2690-2692,4449-4455,6612-6619,7083-7086,8598-8603,8619-8634,9238-9239,10782-10795,13605-13622,14194-14195
+scripts/dependency-roles.json
+  s_69170cb331b06b::t_f9cc88f127a2ec 26-27,357,418,601-602,1026-1027,1123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05e2bc72bf3eaf670d33d5a00037846ee0e1812d",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
