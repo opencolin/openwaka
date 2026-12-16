@@ -1,0 +1,45 @@
+packages/db/src/imessage-binding.ts
+  s_69170cb331b06b::t_2971d92141ba61 79-81,83-90,99
+packages/db/src/index.ts
+  s_69170cb331b06b::t_a40d3e4ea967e3 200
+apps/web/lib/api/team-api.ts
+  s_69170cb331b06b::t_95ca8f11653111 20
+  s_81434e1083945b::t_ac59c86fe5e828 1,43,52,64
+apps/web/agent/lib/imessage-channel.test.ts
+  s_69170cb331b06b::t_dbb8ff8637e576 204-214
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_54fdc945282e64 118-119,123
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_85a94dc49d2335 271-276,280-281
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_0d2077163bf60a 211
+  s_69170cb331b06b::t_e9df438fdcfded 158-180
+packages/db/src/imessage-binding.test.ts
+  s_69170cb331b06b::t_3bdda07095c96d 236-237
+apps/web/agent/lib/runtime-capabilities.ts
+  s_69170cb331b06b::t_f1ea5c0b6b76a2 2,66,74,111-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc59e02ab67d9918d99774d701819406ba59241d",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    },
+    "s_81434e1083945b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b2ac96b7-ac30-4934-aca6-51b8177c4b72",
+        "model": "unknown"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
