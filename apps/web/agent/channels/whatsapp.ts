@@ -5,23 +5,10 @@ import { Actions, Button, Card, CardText, NotImplementedError, ThreadImpl, type 
 import { GET, POST, type RouteHandlerArgs } from "eve/channels";
 import { chatSdkChannel, messageContentOf } from "eve/channels/chat-sdk";
 
-import { offeredBudget } from "../../lib/aisa-choices";
-import { batchCopy, batchRows, selectedIndices } from "../../lib/batch-selection";
-import { inferApprovalLocale, parseTypedApprovalDecision } from "../../lib/approval-copy";
 import { recordAiReadiness } from "../../lib/ai-readiness";
 import { withWebhookEvent } from "../../lib/event-log";
-import {
-  clearTrackedInteractions,
-  extractPlainMessageText,
-  resolveTypedApprovalInput,
-  trackOpenedInteraction,
-  trackSettledInteraction,
-  wrapChatSdkCommitted,
-  type ApprovalOption,
-  type ApprovalUxState,
-} from "../lib/approval-ux";
+import { clearTrackedInteractions, type ApprovalUxState } from "../lib/approval-ux";
 import { whatsappBudgetSelection } from "../lib/batch-channel-controls";
-import { memberLocale } from "../lib/connector-sign-in";
 import { creditNotice } from "../lib/credit-notice";
 import { deliverFinalReply, fetchFinalReply } from "../lib/final-reply";
 import type { SessionIdentity } from "../lib/identity";
@@ -30,6 +17,7 @@ import { scheduledSessionAddress } from "../lib/scheduled-run";
 import { memberScope } from "../lib/tool-support";
 import { applySkillCommand } from "../lib/skill-command";
 import { turnFailureNotice, type TurnFailure } from "../lib/turn-failure";
+import { installTypedApprovals, typedApprovalAttributes } from "../lib/typed-approvals";
 import { resolveWhatsappInputAuth, whatsappAuth } from "../lib/whatsapp-auth";
 import { whatsappIntake } from "../lib/whatsapp-intake";
 
@@ -139,15 +127,15 @@ function createBridge(settings: WhatsappSettings) {
       return;
     }
     const { member: linkedMember } = intake;
-    const reply = message.text.trim();
-    const selection = /^(?:[\d,，\s]+|all|none)$/i.test(reply) && !message.attachments.length
-      ? await state.get<string | { budgetInteraction: string; budgetMicros: string }>(`batch:${thread.id}:${linkedMember.memberId}`) : null;
+    const attributes = await typedApprovalAttributes(state, {
+      threadId: thread.id, memberId: linkedMember.memberId, text: message.text, hasAttachments: message.attachments.length > 0,
+    });
     await bridge.send(await applySkillCommand(messageContentOf(message), linkedMember.organizationId, "whatsapp"), {
       thread,
       idempotencyKey: message.id,
       auth: whatsappAuth({ ...linkedMember, orgId: linkedMember.organizationId }, {
         waUserId: message.author.userId,
-        ...(typeof selection === "string" ? { batchInteraction: selection, batchSelection: reply } : reply === "2" && selection),
+        ...attributes,
       }),
     });
   }
@@ -158,110 +146,15 @@ function createBridge(settings: WhatsappSettings) {
   });
   bridge.bot.onSubscribedMessage(handle);
 
-  type WhatsappAdapterState = ApprovalUxState & {
-    shownPromptId?: string;
-    pendingInputCards?: Record<string, { requests: unknown[]; resolved: Record<string, unknown> }>;
-  };
-  type WhatsappDeliverCtx = { state: WhatsappAdapterState; thread?: Thread | null };
-  type WhatsappEventCtx = {
-    state: WhatsappAdapterState;
-    thread?: Thread | null;
-    session?: { auth?: { current?: { attributes: Record<string, unknown> } | null } };
-  };
-  const adapter = compiledAdapter(bridge.channel);
-  const originalDeliver = adapter.deliver as ((payload: { answers?: readonly unknown[]; message?: unknown; context?: readonly string[] }, ctx: WhatsappDeliverCtx) => unknown) | undefined;
-  if (originalDeliver) {
-    adapter.deliver = async (
-      payload: { auth?: { attributes: Record<string, unknown> }; answers?: readonly unknown[]; message?: unknown; context?: readonly string[] },
-      ctx: WhatsappDeliverCtx,
-    ) => {
-      if (!payload.answers?.length && payload.message !== undefined) {
-        const text = extractPlainMessageText(payload.message);
-        const shown = ctx.state.shownPromptId && ctx.state.wakaPendingApprovals?.[ctx.state.shownPromptId];
-        const offer = shown && offeredBudget(shown.prompt);
-        if (shown && offer && text && /^[123]$/.test(text.trim())) {
-          const attrs = payload.auth?.attributes;
-          if (text.trim() === "2" && (attrs?.budgetInteraction !== shown.interactionId || attrs.budgetMicros !== String(offer.micros))) return;
-          return { answers: [{ interactionId: shown.interactionId, optionId: text.trim() === "3" ? "deny" : "approve" }], context: payload.context };
-        }
-        const batch = shown && batchRows(shown.prompt);
-        if (shown && batch && text !== null) {
-          const indices = selectedIndices(text, batch.rows.length);
-          if (indices && payload.auth?.attributes.batchInteraction === shown.interactionId) {
-            return { answers: [{ interactionId: shown.interactionId, optionId: indices.length ? "approve" : "deny" }], context: payload.context };
-          }
-          if (/^\s*(?:[\d,，]|all\b|none\b)/i.test(text) || parseTypedApprovalDecision(text)) {
-            await ctx.thread?.post(batchCopy[shown.locale].hint);
-            return;
-          }
-        }
-        const typed = resolveTypedApprovalInput(ctx.state, extractPlainMessageText(payload.message));
-        if (typed.kind === "answer") {
-          return { answers: [typed.answer], context: payload.context };
-        }
-        if (typed.kind === "ambiguous") {
-          await ctx.thread?.post(typed.hint).catch(() => console.error("WhatsApp multi-approval hint failed"));
-          return undefined;
-        }
-      }
-      return originalDeliver(payload, ctx);
-    };
-  }
-
-  const defaultOpened = adapter["interaction.opened"] as ((event: { data: { interactionId: string; request?: { kind?: string; prompt?: string; options?: readonly ApprovalOption[] } } }, ctx: WhatsappEventCtx) => Promise<void>) | undefined;
-  adapter["interaction.opened"] = async (
-    event: { data: { interactionId: string; request?: { kind?: string; prompt?: string; options?: readonly ApprovalOption[] } } },
-    ctx: WhatsappEventCtx,
-  ) => {
-    const userId = ctx.session?.auth?.current?.attributes.userId;
-    const fallback = typeof userId === "string" ? await memberLocale(userId) : "en";
-    const locale = inferApprovalLocale(event.data.request?.prompt, fallback);
-    trackOpenedInteraction(
-      ctx.state,
-      {
-        interactionId: event.data.interactionId,
-        kind: event.data.request?.kind,
-        prompt: event.data.request?.prompt,
-        options: event.data.request?.options,
-      },
-      locale,
-    );
-    await defaultOpened?.(event, ctx);
-  };
-
-  const defaultSettled = adapter["interaction.settled"] as ((event: { data: { interactionId: string } }, ctx: WhatsappEventCtx) => Promise<void>) | undefined;
-  adapter["interaction.settled"] = async (
-    event: { data: { interactionId: string } },
-    ctx: WhatsappEventCtx,
-  ) => {
-    trackSettledInteraction(ctx.state, event.data.interactionId);
-    await defaultSettled?.(event, ctx);
-  };
-
-  const defaultCommitted = adapter["committed"] as ((event: unknown, ctx: WhatsappEventCtx) => Promise<void>) | undefined;
-  if (defaultCommitted) {
-    const postPrompt = wrapChatSdkCommitted(
-      defaultCommitted,
-      "eve_input:",
-      (localized) => localized.buttons.length ? {
-        card: Card({ children: [CardText(localized.prompt), Actions(localized.buttons.map(button => Button(button)))] }),
-        fallbackText: localized.fallbackText,
-      } : localized.fallbackText,
-    );
-    adapter["committed"] = async (event: unknown, ctx: WhatsappEventCtx) => {
-      const previous = ctx.state.shownPromptId;
-      await postPrompt(event, ctx);
-      const shown = ctx.state.shownPromptId;
-      const memberId = ctx.session?.auth?.current?.attributes.memberId;
-      if (shown === previous || !ctx.thread || typeof memberId !== "string") return;
-      const key = `batch:${ctx.thread.id}:${memberId}`;
-      const prompt = shown && ctx.state.wakaPendingApprovals?.[shown]?.prompt;
-      const offer = prompt && offeredBudget(prompt);
-      if (shown && offer) await state.set(key, { budgetInteraction: shown, budgetMicros: String(offer.micros) }, 2 * 60 * 60 * 1000);
-      else if (shown && prompt && batchRows(prompt)) await state.set(key, shown);
-      else await state.delete(key);
-    };
-  }
+  installTypedApprovals({
+    adapter: compiledAdapter(bridge.channel),
+    state,
+    label: "WhatsApp",
+    renderPrompt: (localized) => localized.buttons.length ? {
+      card: Card({ children: [CardText(localized.prompt), Actions(localized.buttons.map(button => Button(button)))] }),
+      fallbackText: localized.fallbackText,
+    } : localized.fallbackText,
+  });
 
   return { ...bridge, whatsapp, state, phoneNumberId: settings.phoneNumberId, scheduledDelivery };
 }
