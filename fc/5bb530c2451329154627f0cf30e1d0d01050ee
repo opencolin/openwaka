@@ -1,0 +1,23 @@
+knowledge/locales/de/email-notifications.md
+  s_69170cb331b06b::t_481451a50d80bd 5,52
+knowledge/locales/pt-BR/email-notifications.md
+  s_69170cb331b06b::t_3fdb9454cf18aa 5,52
+knowledge/locales/zh/email-notifications.md
+  s_69170cb331b06b::t_d68ae83c0125e2 5,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc5bb530c2451329154627f0cf30e1d0d01050ee",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
