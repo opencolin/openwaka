@@ -1,0 +1,25 @@
+knowledge/locales/de/link-imessage.md
+  s_7eae8e7d7b73ec::t_ef0b0c8e28190d 5,42,44
+knowledge/locales/pt-BR/link-imessage.md
+  s_7eae8e7d7b73ec::t_3b66c17446ab2a 5,42,44
+knowledge/locales/zh/link-imessage.md
+  s_7eae8e7d7b73ec::t_471f352dc3fd75 5,42,44
+knowledge/manual/link-imessage.md
+  s_7eae8e7d7b73ec::t_f9b542cd681efe 48,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c64387815471500e87bbfcb0bb334c192f12a09c",
+  "prompts": {},
+  "sessions": {
+    "s_7eae8e7d7b73ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3e3b6b0-1586-4e83-8a8d-71118eb3ef7c",
+        "model": "unknown"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
