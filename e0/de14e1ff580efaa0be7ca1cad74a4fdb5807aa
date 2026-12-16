@@ -1,0 +1,23 @@
+scripts/e2e/specs/web-chat-apps.spec.mjs
+  s_69170cb331b06b::t_b3033546bf2f03 8-12,122,126,129,135,137,143,152,154,157-158,164,168,181-182
+scripts/e2e/specs/web-imessage.spec.mjs
+  s_69170cb331b06b::t_98c5c69d55f406 252,257-260,262-315,317-318,322,326,328-333,335,337-351,353,356,359-362,378-380,382-383,386-388,395-398,402,404
+scripts/e2e/stack.mjs
+  s_69170cb331b06b::t_1bffb64998972e 25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e0de14e1ff580efaa0be7ca1cad74a4fdb5807aa",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
