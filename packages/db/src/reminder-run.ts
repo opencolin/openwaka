@@ -22,6 +22,7 @@ import { scheduleFromColumns, slotsBetween } from "./reminder-schedule";
 import { telegramThreadId } from "./telegram-binding";
 import { runOf, summarizeTurn } from "./turn-outcome";
 import { whatsappThreadId } from "./whatsapp";
+import { readImessageSettings } from "./imessage-settings";
 import { readWhatsappSettings } from "./whatsapp-settings";
 
 type ReminderTickOutcome = {
@@ -41,6 +42,7 @@ type ScheduledTarget = {
   | ({ memberId: string; userId: string } & (
     | { platform: "whatsapp"; phoneNumberId: string; waUserId: string }
     | { platform: "telegram"; telegramUserId: string }
+    | { platform: "imessage"; handle: string }
     | { platform: "slack" }
     | { platform: "web" }
   ))
@@ -78,7 +80,9 @@ type ReminderTargetRow = { visibility: string; executionMode: string; organizati
  * conversation: whatsapp_not_paired (no number configured, or the chat belongs to another number),
  * whatsapp_not_linked (the binding is gone, moved to another member or another WhatsApp account),
  * channel_not_connected (the chat is not a WhatsApp chat).
- * Nothing is sent to anyone else. Telegram, Slack and web tasks keep their recorded chat or thread.
+ * Nothing is sent to anyone else. Telegram, iMessage, Slack and web tasks keep their recorded chat or thread.
+ * An iMessage task fails with imessage_not_configured while iMessage is not set up, and with imessage_not_linked when
+ * its creator's link is gone or now runs through another chat or line.
  */
 async function resolveScheduledTarget(
   reminder: ReminderTargetRow,
@@ -92,7 +96,7 @@ async function resolveScheduledTarget(
       .then((row) => row ?? null)
     : null;
   if (reminder.chatId && (!chat || chat.organizationId !== reminder.organizationId ||
-      (chat.platform !== "whatsapp" && chat.platform !== "telegram" && chat.platform !== "slack" && chat.platform !== "web"))) {
+      (chat.platform !== "whatsapp" && chat.platform !== "telegram" && chat.platform !== "slack" && chat.platform !== "web" && chat.platform !== "imessage"))) {
     return { ok: false, reason: "channel_not_connected" };
   }
   if (chat?.platform === "web") {
@@ -154,6 +158,26 @@ async function resolveScheduledTarget(
     const telegramUserId = member.telegramBinding?.telegramUserId;
     if (!telegramUserId || telegramThreadId(telegramUserId) !== chat.channelId) return { ok: false, reason };
     return { ok: true, target: { ...target, platform, telegramUserId } };
+  }
+  if (chat?.platform === "imessage") {
+    const line = readImessageSettings()?.line;
+    if (!line) return { ok: false, reason: "imessage_not_configured" };
+    const member = reminder.createdByUserId && await db.query.member
+      .findFirst({
+        where: { id: chat.threadRootId, organizationId: reminder.organizationId, userId: reminder.createdByUserId },
+        columns: { id: true, userId: true },
+        with: { imessageBinding: { columns: { handle: true, threadId: true, line: true } } },
+      })
+      .then((row) => row ?? null);
+    const link = member ? member.imessageBinding : null;
+    // The task keeps the chat it was made in: a number that was unlinked, or that now writes from another chat, gets nothing.
+    if (!member || !link?.handle || link.threadId !== chat.channelId || link.line !== line) {
+      return { ok: false, reason: "imessage_not_linked" };
+    }
+    return { ok: true, target: {
+      platform: "imessage", organizationId: reminder.organizationId, chatRowId: chat.id,
+      threadId: chat.channelId, memberId: member.id, userId: member.userId, handle: link.handle,
+    } };
   }
   const phoneNumberId = readWhatsappSettings()?.phoneNumberId;
   if (!phoneNumberId) return { ok: false, reason: "whatsapp_not_paired" };

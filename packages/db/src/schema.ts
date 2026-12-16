@@ -626,6 +626,30 @@ export const verification = pgTable("verification", {
   index("verification_identifier_idx").on(table.identifier),
 ]);
 
+// A member's iMessage link through Linq. `handle` is the sender's phone number or Apple ID email. `threadId` is Linq's
+// chat ID, which names a chat, not a sender: it keeps the member's chat for scheduled deliveries and for the history
+// purge trigger. `line` is the deployment's number in E.164 that the link was made through.
+export const imessageBinding = pgTable("imessage_binding", {
+  memberId: text().primaryKey(),
+  handle: text(),
+  threadId: text(),
+  codeHash: text(),
+  codeExpiresAt: timestamp({ precision: 3 }),
+  boundAt: timestamp({ precision: 3 }),
+  line: text(),
+}, (table) => [
+  foreignKey({
+    columns: [table.memberId],
+    foreignColumns: [member.id],
+    name: "imessage_binding_memberId_fkey"
+  }).onUpdate("cascade").onDelete("cascade"),
+  uniqueIndex("imessage_binding_codeHash_key").on(table.codeHash),
+  uniqueIndex("imessage_binding_handle_key").on(table.handle),
+  check("imessage_binding_code_check", sql`(("codeHash" IS NULL) = ("codeExpiresAt" IS NULL))`),
+  check("imessage_binding_linked_check", sql`(("handle" IS NULL) = ("boundAt" IS NULL)) AND (("handle" IS NULL) = ("threadId" IS NULL)) AND (("handle" IS NULL) = ("line" IS NULL))`),
+  check("imessage_binding_state_check", sql`(("handle" IS NOT NULL) OR ("codeHash" IS NOT NULL))`),
+]);
+
 export const whatsappBinding = pgTable("whatsapp_binding", {
   memberId: text().primaryKey(),
   waUserId: text(),

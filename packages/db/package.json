@@ -8,7 +8,7 @@
     "migrate:deploy": "node scripts/migrate.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "node ../../scripts/test-db.mjs tsx --test src/pool-slots.test.ts src/deployment-secret.test.ts src/starter-claim.test.ts src/deletion.test.ts src/slack-channel-policy.test.ts src/docs.test.ts src/grant-credits.test.ts src/execution-guarantees.test.ts src/reminder-schedule.test.ts src/turn-outcome.test.ts src/reminder-scheduler.test.ts src/org-connection.test.ts src/files.test.ts src/blob-store.test.ts src/s3-blob-store.test.ts src/object-store.test.ts src/fs/object-fs.test.ts src/sandbox-credentials.test.ts scripts/migrate.test.mjs src/skill-file.test.ts src/skill-folders.test.ts src/skill-reads.test.ts src/zip.test.ts src/mcp-server.test.ts src/whatsapp.test.ts src/whatsapp-binding.test.ts src/telegram-binding.test.ts",
+    "test": "node ../../scripts/test-db.mjs tsx --test src/pool-slots.test.ts src/deployment-secret.test.ts src/starter-claim.test.ts src/deletion.test.ts src/slack-channel-policy.test.ts src/docs.test.ts src/grant-credits.test.ts src/execution-guarantees.test.ts src/reminder-schedule.test.ts src/turn-outcome.test.ts src/reminder-scheduler.test.ts src/org-connection.test.ts src/files.test.ts src/blob-store.test.ts src/s3-blob-store.test.ts src/object-store.test.ts src/fs/object-fs.test.ts src/sandbox-credentials.test.ts scripts/migrate.test.mjs src/skill-file.test.ts src/skill-folders.test.ts src/skill-reads.test.ts src/zip.test.ts src/mcp-server.test.ts src/whatsapp.test.ts src/whatsapp-binding.test.ts src/telegram-binding.test.ts src/imessage.test.ts src/imessage-binding.test.ts",
     "with-test-db": "node ../../scripts/test-db.mjs"
   },
   "exports": {

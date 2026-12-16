@@ -49,6 +49,7 @@ export const relations = defineRelations(tables, (r) => ({
     connections: r.many.connection({ from: r.member.id, to: r.connection.ownerMemberId }),
     whatsappBinding: r.one.whatsappBinding({ from: r.member.id, to: r.whatsappBinding.memberId }),
     telegramBinding: r.one.telegramBinding({ from: r.member.id, to: r.telegramBinding.memberId }),
+    imessageBinding: r.one.imessageBinding({ from: r.member.id, to: r.imessageBinding.memberId }),
   },
   invitation: {
     organization: r.one.organization({ from: r.invitation.organizationId, to: r.organization.id, optional: false }),
@@ -63,6 +64,9 @@ export const relations = defineRelations(tables, (r) => ({
   slackChannelPolicy: {
     organization: r.one.organization({ from: r.slackChannelPolicy.organizationId, to: r.organization.id, optional: false }),
     updatedBy: r.one.user({ from: r.slackChannelPolicy.updatedByUserId, to: r.user.id }),
+  },
+  imessageBinding: {
+    member: r.one.member({ from: r.imessageBinding.memberId, to: r.member.id, optional: false }),
   },
   slackConnection: {
     organization: r.one.organization({ from: r.slackConnection.organizationId, to: r.organization.id, optional: false }),

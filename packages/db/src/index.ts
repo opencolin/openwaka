@@ -184,6 +184,25 @@ export {
 } from "./whatsapp-settings";
 
 export { consumeTelegramCode, resolveTelegramMove, startTelegramBinding, telegramMemberOf, telegramThreadId } from "./telegram-binding";
+export {
+  hashImessageBindCode,
+  imessageBindCodeIn,
+  imessageKeyPrefix,
+  normalizeImessageHandle,
+} from "./imessage";
+export {
+  confirmImessageChat,
+  consumeImessageBindCode,
+  deleteImessageBinding,
+  deleteImessageBindings,
+  imessageBindingView,
+  imessageMemberOf,
+  isCurrentImessageLink,
+  startImessageBinding,
+} from "./imessage-binding";
+export type { ImessageMember } from "./imessage-binding";
+export { readImessageSettings } from "./imessage-settings";
+export type { ImessageSettings } from "./imessage-settings";
 
 export {
   cancelOrgReminders,

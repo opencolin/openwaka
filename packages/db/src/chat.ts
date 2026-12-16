@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 
 
 /** whatsapp: a WhatsApp conversation; web: a member's console chat (apps/web/agent/channels/web.ts). */
-export type ChatPlatform = "whatsapp" | "web" | "telegram" | "slack";
+export type ChatPlatform = "whatsapp" | "web" | "telegram" | "slack" | "imessage";
 export type ChatType = "p2p" | "group";
 
 /** One web conversation per member, scoped to that user's membership in a team. */

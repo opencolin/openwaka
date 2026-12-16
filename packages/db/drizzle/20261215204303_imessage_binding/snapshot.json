@@ -1,0 +1,325 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7b2660ce-9a65-4132-9557-8e02e28b4d45",
+  "prevIds": [
+    "09850053-f823-497b-bd57-3b48fe326cc1"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "imessage_binding"
+      ],
+      "writes": [
+        "s|tbl|public.imessage_binding",
+        "n|tbl|public.imessage_binding",
+        "e|tbl|public.imessage_binding",
+        "n|rel|public.imessage_binding",
+        "n|type|public.imessage_binding",
+        "n|rel|public.imessage_binding_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "imessage_binding",
+        "imessage_binding_codeHash_key"
+      ],
+      "writes": [
+        "s|idx|public.imessage_binding_codeHash_key",
+        "n|idx|public.imessage_binding_codeHash_key",
+        "e|idx|public.imessage_binding_codeHash_key",
+        "n|rel|public.imessage_binding_codeHash_key"
+      ],
+      "reads": [
+        "n|tbl|public.imessage_binding",
+        "n|sch|public",
+        "n|col|public.imessage_binding.codeHash"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "imessage_binding",
+        "imessage_binding_handle_key"
+      ],
+      "writes": [
+        "s|idx|public.imessage_binding_handle_key",
+        "n|idx|public.imessage_binding_handle_key",
+        "e|idx|public.imessage_binding_handle_key",
+        "n|rel|public.imessage_binding_handle_key"
+      ],
+      "reads": [
+        "n|tbl|public.imessage_binding",
+        "n|sch|public",
+        "n|col|public.imessage_binding.handle"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "imessage_binding"
+      ],
+      "writes": [
+        "s|fk|public.imessage_binding.imessage_binding_memberId_fkey",
+        "n|fk|public.imessage_binding.imessage_binding_memberId_fkey",
+        "e|fk|public.imessage_binding.imessage_binding_memberId_fkey",
+        "n|con|public.imessage_binding.imessage_binding_memberId_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.imessage_binding",
+        "n|sch|public",
+        "n|tbl|public.member",
+        "n|sch|public",
+        "n|col|public.imessage_binding.memberId",
+        "n|col|public.member.id",
+        "e|uniqueness|public.member.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "imessage_binding",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "memberId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "handle",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "threadId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "codeHash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "codeExpiresAt",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "boundAt",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "line",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_codeHash_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codeHash",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_handle_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "handle",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_memberId_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "memberId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "member",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_pkey",
+        "columns": [
+          "memberId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_code_check",
+        "value": "((\"codeHash\" IS NULL) = (\"codeExpiresAt\" IS NULL))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_linked_check",
+        "value": "((\"handle\" IS NULL) = (\"boundAt\" IS NULL)) AND ((\"handle\" IS NULL) = (\"threadId\" IS NULL)) AND ((\"handle\" IS NULL) = (\"line\" IS NULL))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imessage_binding",
+        "name": "imessage_binding_state_check",
+        "value": "((\"handle\" IS NOT NULL) OR (\"codeHash\" IS NOT NULL))",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -63,7 +63,7 @@ export async function reminderChannelError(input: {
 }): Promise<"channel_not_connected" | null> {
   if (input.chatId) {
     const chat = await db.query.chat.findFirst({ where: { id: input.chatId, organizationId: input.organizationId }, columns: { platform: true } }).then((row) => row ?? null);
-    return chat?.platform === "whatsapp" || chat?.platform === "telegram" || chat?.platform === "slack" || chat?.platform === "web"
+    return chat?.platform === "whatsapp" || chat?.platform === "telegram" || chat?.platform === "slack" || chat?.platform === "web" || chat?.platform === "imessage"
       ? null : "channel_not_connected";
   }
   const linked = input.creatorUserId

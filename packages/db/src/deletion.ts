@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 
 import { CHARGE_ROW_ID_PREFIX, UNATTRIBUTED_CHARGE_CHANNEL, webThreadId } from "./chat";
 import { poolSlots } from "./pool-slots";
+import { purgeImessageChatState } from "./imessage-binding";
 import { db as database, transaction, type Database } from "./client";
 import type { ObjectStore } from "./object-store";
 import * as tables from "./schema";
@@ -393,7 +394,7 @@ export async function cancelOrgReminders(orgId: string, db: Database = database)
     .where(and(eq(tables.reminder.organizationId, orgId), inArray(tables.reminder.status, ["active", "paused"])));
 }
 
-/** Remove non-FK Chat SDK state rows (`chat_state_*`) for the given web members and WhatsApp users. */
+/** Remove non-FK Chat SDK state rows (`chat_state_*`) for the given web members, their iMessage chats and WhatsApp users. */
 async function deleteChatStateForMembers(
   db: Database,
   input: { memberIds: readonly string[]; waUserIds: readonly string[] },
@@ -413,6 +414,7 @@ async function deleteChatStateForMembers(
     await db.execute(sql`DELETE FROM chat_state_queues WHERE key_prefix = 'web' AND thread_id = ${thread}`);
     await db.execute(sql`DELETE FROM chat_state_subscriptions WHERE key_prefix = 'web' AND thread_id = ${thread}`);
   }
+  await purgeImessageChatState(db, input.memberIds);
   for (const waUserId of input.waUserIds) {
     await db.execute(sql`
       DELETE FROM chat_state_cache
