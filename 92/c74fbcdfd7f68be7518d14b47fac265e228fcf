@@ -1,0 +1,137 @@
+packages/db/src/imessage.test.ts
+  s_69170cb331b06b::t_d52fa64ab6c8ff 12,60,62,64,66-68,70-77,80-87
+apps/web/lib/api/team-api.test.ts
+  s_69170cb331b06b::t_ecb2f5e4069bbf 275
+packages/db/src/schema.ts
+  s_69170cb331b06b::t_e867ba7f698a6c 629-632
+knowledge/manual/link-imessage.md
+  s_69170cb331b06b::t_c70a0740f0324a 16
+  s_69170cb331b06b::t_eaa511dc9998ff 22,27,29,41,56
+apps/web/agent/lib/imessage-intake.ts
+  s_69170cb331b06b::t_30b0423c64f4ea 106,178
+knowledge/locales/pt-BR/link-imessage.md
+  s_69170cb331b06b::t_fe120ab4630f3b 16,21,23,35,50
+  s_69170cb331b06b::t_9e6d00c3e06727 5,10
+apps/web/agent/channels/imessage.ts
+  s_69170cb331b06b::t_6451325d3e4668 2,14,29-30,34,38,40,74,108-109,114,117,119-120,142,167-174,211
+apps/web/agent/schedules/reminders.ts
+  s_69170cb331b06b::t_8a3a96f7231ff5 3,27
+apps/web/agent/lib/imessage-auth.ts
+  s_69170cb331b06b::t_a2bc842277e27c 5
+README.pt-BR.md
+  s_69170cb331b06b::t_d35938735d3eb9 59
+apps/web/agent/lib/channel-health.ts
+  s_69170cb331b06b::t_ae085b5dcf93af 1,7,135,137-138
+apps/web/agent/lib/chat-app-connect.test.ts
+  s_69170cb331b06b::t_9ef05fd91aee18 173
+knowledge/locales/pt-BR/who-can-use-waka.md
+  s_69170cb331b06b::t_123cdd6255382c 5,21
+scripts/e2e/specs/web-imessage.spec.mjs
+  s_69170cb331b06b::t_ddbf5c5851d4f5 15,36,251-404
+knowledge/locales/de/link-imessage.md
+  s_69170cb331b06b::t_027cefdc2c138a 5,10
+  s_69170cb331b06b::t_a4ba436d4e533d 16,21,23,35,50
+apps/web/agent/lib/imessage-linq.ts
+  s_69170cb331b06b::t_88bfe74806dc5b 1,5,7-8,10-47
+apps/web/agent/lib/identity.ts
+  s_69170cb331b06b::t_c91d04e75c1127 32
+knowledge/manual/who-can-use-waka.md
+  s_69170cb331b06b::t_ae105764013b3d 27
+README.zh-CN.md
+  s_69170cb331b06b::t_493710e50609e3 59
+apps/web/lib/locales/pt-BR.json
+  s_69170cb331b06b::t_7fef2feedeaf18 35
+apps/web/components/imessage-link-row.tsx
+  s_69170cb331b06b::t_d5d9c6b5f3b713 105,236-242
+apps/web/lib/locales/de.json
+  s_69170cb331b06b::t_6c52076b7d7ce4 35
+apps/web/agent/lib/imessage-photon.ts
+  s_69170cb331b06b::t_bf57bc4de7247d 1-9,45-70,72-79,81-82
+  s_69170cb331b06b::t_f467dc224f67d5 10-44,71,80
+docs/deploy/env.md
+  s_69170cb331b06b::t_b5b789fbfed65f 14,77-79,88-97
+docs/dependency-audit.json
+  s_69170cb331b06b::t_780a7e90ca0178 2-5
+scripts/e2e/stack.mjs
+  s_69170cb331b06b::t_4743ba750d61fc 26-28
+scripts/dependency-roles.json
+  s_69170cb331b06b::t_6a8660e5cfab0f 26,344,393,562-563,975-976,1068
+packages/db/src/index.ts
+  s_69170cb331b06b::t_6dc5b47edb96ca 204-205
+knowledge/locales/de/who-can-use-waka.md
+  s_69170cb331b06b::t_34fb9ec79f88b2 5,21
+knowledge/locales/zh/link-imessage.md
+  s_69170cb331b06b::t_3bd12dbea00bb0 16,21,23,35,50
+  s_69170cb331b06b::t_57502368f57b53 5,10
+README.md
+  s_69170cb331b06b::t_25e4fdc3a3888e 59
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_ee804853c0f3db 81-83,87,97-98,129,131-133,135,137
+  s_69170cb331b06b::t_3b037315127662 99-116,119-122,126,128
+scripts/e2e/specs/web-chat-apps.spec.mjs
+  s_69170cb331b06b::t_8a31f7e9421354 8,10-11
+docs/privacy.md
+  s_69170cb331b06b::t_44c6f4c2755d17 40
+pnpm-lock.yaml
+  s_69170cb331b06b::t_3f0472bcc27641 282-284,1952-1961,2523-2525,4218-4224,6327-6334,6775-6778,8128-8149,8706-8707,10149-10162,12903-12920,13471-13472
+docs/scheduled-tasks.md
+  s_69170cb331b06b::t_0cb5311fb74e6c 108
+docs/auth-and-teams.md
+  s_69170cb331b06b::t_e1f56b90a38f28 195,258
+apps/web/agent/lib/imessage-photon-channel.test.ts
+  s_69170cb331b06b::t_73912e829b8883 1-46,48-90,92-119,338-339,341-346,348-350,352-373,375-393,395-410,412-414,416,418-422,424,427-442,444-454,456,458
+  s_69170cb331b06b::t_e4e8ae3bc5a182 47,91,120-337,340,347,351,374,394,411,415,417,423,425-426,443,455,457
+docs/channels.md
+  s_69170cb331b06b::t_daad8e612f0472 8,25-26,31,163,165-167,314,319,322
+  s_69170cb331b06b::t_675d07830f7ed6 168-197,201,209,218-219,223,228,238,240,247,254-257
+.env.example
+  s_69170cb331b06b::t_274ca2e556a743 34-40
+docs/security.md
+  s_69170cb331b06b::t_8823d59d14a125 68,75
+knowledge/locales/zh/who-can-use-waka.md
+  s_69170cb331b06b::t_0fa4bdb461fcce 5,21
+apps/web/lib/api/imessage-binding.test.ts
+  s_69170cb331b06b::t_6ac96780e90da6 187-189
+apps/web/app/api/orgs/[orgId]/channels/imessage/route.ts
+  s_69170cb331b06b::t_fca0684849e7a9 18,31
+apps/web/lib/api/imessage-binding.ts
+  s_69170cb331b06b::t_17a9238d211925 23-26,31-33,51,56,64-65
+apps/web/lib/imessage-link-view.ts
+  s_69170cb331b06b::t_a2821e7eae29fc 20-21,57
+apps/web/agent/lib/imessage-provider.ts
+  s_69170cb331b06b::t_cdc15e96512f84 1-22,33-43
+  s_69170cb331b06b::t_797e6f32cd030d 23-32
+docs/architecture.md
+  s_69170cb331b06b::t_6396ec56de161c 27,29,78,100
+apps/web/package.json
+  s_69170cb331b06b::t_9fffca0eddbade 20,48
+packages/db/src/imessage.ts
+  s_69170cb331b06b::t_cdb56b935897be 4-6
+docs/testing.md
+  s_69170cb331b06b::t_cc51b1a958537b 299,310-312
+  s_69170cb331b06b::t_a253cb8023dc5a 306
+docs/observability.md
+  s_69170cb331b06b::t_dc914c5486e246 92,94,116-117
+apps/web/lib/i18n.tsx
+  s_69170cb331b06b::t_7b29f323231273 59,1172
+docs/dependencies.md
+  s_69170cb331b06b::t_727e8f54855771 6,16,18,80,654,743,1109-1110,1659-1660,1789
+packages/db/src/imessage-settings.ts
+  s_69170cb331b06b::t_3f8493a46b2229 3,5-6,9-10,12,16-23,26-36,38-39,41-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92c74fbcdfd7f68be7518d14b47fac265e228fcf",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
