@@ -1,0 +1,39 @@
+apps/web/agent/lib/imessage-photon-channel.test.ts
+  s_69170cb331b06b::t_e4e8ae3bc5a182 120-121,130-131,288,296-299,303-306,323-333
+apps/web/agent/lib/imessage-photon.ts
+  s_69170cb331b06b::t_f467dc224f67d5 10-13,26-27,30-31,34-40
+apps/web/agent/lib/imessage-provider.ts
+  s_69170cb331b06b::t_797e6f32cd030d 23-26,30-31
+docs/channels.md
+  s_69170cb331b06b::t_675d07830f7ed6 168,172,178,192,218-219,257
+docs/deploy/self-host-on-vercel.md
+  s_69170cb331b06b::t_3b037315127662 99,126,128
+docs/privacy.md
+  s_69170cb331b06b::t_44c6f4c2755d17 40
+docs/testing.md
+  s_69170cb331b06b::t_a253cb8023dc5a 306
+knowledge/locales/de/link-imessage.md
+  s_69170cb331b06b::t_027cefdc2c138a 5,10
+knowledge/locales/pt-BR/link-imessage.md
+  s_69170cb331b06b::t_9e6d00c3e06727 5,10
+knowledge/locales/zh/link-imessage.md
+  s_69170cb331b06b::t_57502368f57b53 5,10
+knowledge/manual/link-imessage.md
+  s_69170cb331b06b::t_c70a0740f0324a 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55a7c293e44eeed8349a69821b0bf5661e07db4e",
+  "prompts": {},
+  "sessions": {
+    "s_69170cb331b06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644a396b-4d4f-4715-9bad-fb46e4485037",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "opencolin <2701548+opencolin@users.noreply.github.com>"
+    }
+  }
+}
