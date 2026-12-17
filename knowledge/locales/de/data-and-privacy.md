@@ -47,7 +47,7 @@ Der gehostete Dienst auf openwaka.com unterliegt seiner Datenschutzerklärung, d
 - Nach Entfernung, Austritt oder Kontolöschung behalten Teams Ihre E-Mail-Adresse in Kleinbuchstaben, um den automatischen Slack-Beitritt zu blockieren, bis Sie wieder aufgenommen werden oder das Team gelöscht wird.
 - Hat Ihr Konto ein Start-Guthaben erhalten, behält Waka nach der Kontolöschung kryptografische Digests mit Schlüssel (aus Ihrer bestätigten E-Mail-Adresse oder Ihrer OAuth-Anmeldung), um wiederholte Ansprüche zu erkennen. Klartext-E-Mail-Adressen oder Anbieter-IDs werden nicht gespeichert.
 - Team-Admins verwalten das Team, nicht Ihren privaten Bereich. Sie können Ihre privaten Dateien, Konten, Ihr persönliches Gedächtnis und Ihre Unterhaltungen nicht öffnen.
-- Alle im Slack-Kanal sehen Ihre Beiträge dort. Waka kann frühere Nachrichten und Threads desselben Kanals als Kontext lesen. Der Verlauf gilt nie als Genehmigung. Nutzen Sie für private Anfragen eine Direktnachricht.
+- Alle im Slack-Kanal sehen Ihre Beiträge dort. Waka kann frühere Nachrichten und Threads desselben Kanals als Kontext lesen. Der Verlauf gilt nie als Freigabe. Nutzen Sie für private Anfragen eine Direktnachricht.
 - Slack-Kanäle nutzen nie das persönliche Gedächtnis. Aktivierte [Slack-Connect-Kanäle](channel-slack.md) können Team-Ressourcen nutzen, auch zum Lesen und Aktualisieren des Team-Gedächtnisses.
 - Geplante Team-Aufgaben laufen als das Team und greifen nie auf persönliche Dateien oder Konten zu.
 - Das Team-Gedächtnis ist in jedem internen Team-Chat lesbar. Halten Sie private Angaben daher daraus fern.

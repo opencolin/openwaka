@@ -24,7 +24,7 @@ E-Mails an die Admins des Teams:
 
 - Wenn jemand dem Team über den Einladungslink beitritt.
 - Wenn ein verbundenes Teamkonto abläuft.
-- Abrechnung: Zahlung erhalten (Tarif-Guthaben oder eine Aufladung), eine fehlgeschlagene Verlängerung, eine Erinnerung etwa einen Tag bevor die Kulanzfrist einer unbezahlten Verlängerung endet, ein beendetes Abonnement, Aufladerechnungen und -erinnerungen, Budget- und Verbrauchswarnungen sowie Anfragen von Mitgliedern nach mehr Guthaben.
+- Abrechnung: Zahlung erhalten (Tarif-Guthaben oder aufgeladenes Guthaben), eine fehlgeschlagene Verlängerung, eine Erinnerung etwa einen Tag bevor die Kulanzfrist einer unbezahlten Verlängerung endet, ein beendetes Abonnement, Rechnungen und Erinnerungen zum Aufladen, Budget- und Verbrauchswarnungen sowie Anfragen von Mitgliedern nach mehr Guthaben.
 
 ## Verfügbarkeit und Voraussetzungen
 

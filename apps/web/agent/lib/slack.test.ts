@@ -28,6 +28,7 @@ import { createSlackMemberResolver, createSlackSenderResolver } from "./slack-me
 import { followsSlackThread, SLACK_FOLLOW_MS, SLACK_GREETING, SLACK_REFUSAL } from "./slack-follow";
 import { isSlackRefusal, SLACK_EXTERNAL_NOTICE } from "./slack-refusal";
 import { claimPublicSlackRefusal, hydrateSlackThreadCache, readWakaSlackPost, recordSlackInboundEvent, recordSlackOutboundMessage, recordWakaSlackEcho, recordWakaSlackPost } from "./slack-thread-cache";
+import { slackWorkspace } from "./slack-room-fixture";
 import { type MemberAuth } from "./tool-support";
 import { fetchSlack, slackWebhookContext, verifySlackWebhook } from "./slack-webhook";
 
@@ -884,7 +885,7 @@ test("Slack agent session lifecycle transitions processing -> suspended -> proce
   assert.equal(warnings.length, 4);
 });
 
-test("Slack budget clicks preserve direct, channel and ephemeral thread routes for native settlement", () => {
+test("Slack budget clicks preserve direct and routed action IDs for native settlement", () => {
   for (const prefix of ["", "route:DLOCAL:1700.1:", "route:CLOCAL:1700.2:", "code:CLOCAL:"]) {
     const actionId = "eve_input:" + prefix + "tool-approval:lookup:button:0";
     const action = { action_id: "waka_budget:2000000:" + actionId, value: "approve" };
@@ -893,6 +894,49 @@ test("Slack budget clicks preserve direct, channel and ephemeral thread routes f
     });
     assert.equal(slackBudgetSelection({ ...action, value: "deny" }), null);
     assert.equal(slackBudgetSelection({ ...action, action_id: actionId }), null);
+  }
+});
+
+test("signed Slack DM approvals, denials, budgets and batch selections answer the member's original channel thread", async t => {
+  const { orgId, memberId, userId, room, makeContext } = await slackWorkspace(t);
+  room.external = true;
+  const { teamId } = makeContext("CEXT").channel.metadata;
+  process.env.WAKA_FLAG_SLACK_EXTERNAL_PERMISSIONS = orgId;
+  const thread = "CEXT:1700.000100";
+  const pending: Promise<unknown>[] = [];
+  const deliveries: unknown[] = [];
+  const routes = {
+    from: (address: string) => ({
+      respond: async (answers: unknown, { auth }: { auth: NonNullable<MemberAuth["current"]> }) => {
+        deliveries.push({ address, answers, attributes: auth.attributes });
+        return { result: async () => ({ outcome: "completed" }) };
+      },
+      send: never, cancel: never,
+    }),
+    resolveSession: never, waitUntil: (promise: Promise<unknown>) => pending.push(promise),
+  } as unknown as RouteHandlerArgs<SlackChannelState>;
+  for (const [id, value, extra] of [
+    ["single", "approve", {}], ["single", "deny", {}],
+    ["budget", "approve", { budgetInteraction: "budget", budgetMicros: "2000000" }],
+    ["batch", "approve", { batchInteraction: "batch", batchSelection: "2" }],
+  ] as const) {
+    const prefix = id === "budget" ? "waka_budget:2000000:" : "";
+    const actionId = `${prefix}eve_input:route:${thread}:tool-approval:${id}:button:${value === "deny" ? 1 : 0}`;
+    const group = "waka_batch:batch:0";
+    const body = new URLSearchParams({ payload: JSON.stringify({
+      type: "block_actions", api_app_id: "AAPP", team: { id: teamId }, user: { id: "USENDER" }, channel: { id: "DDM" },
+      container: { type: "message", channel_id: "DDM", message_ts: "1800.1" },
+      message: { ts: "1800.1", blocks: id === "batch" ? [{ type: "container", child_blocks: [{ block_id: group }] }] : [] },
+      state: { values: { [group]: { waka_batch_pick: { selected_options: [{ value: "2" }] } } } },
+      actions: [{ type: "button", action_id: actionId, value, action_ts: "1800.2" }],
+    }) }).toString();
+    const request = slackRequest(body, { signedWith: secret, contentType: "application/x-www-form-urlencoded" });
+    assert.equal((await slackPostRoute.handler(request, routes)).status, 200);
+    await Promise.all(pending.splice(0));
+    assert.deepEqual(deliveries.splice(0), [{
+      address: JSON.stringify([thread, memberId]), answers: [{ interactionId: id, optionId: value }],
+      attributes: { orgId, userId, memberId, slackTeamId: teamId, slackUserId: "USENDER", slackThreadId: thread, ...extra },
+    }]);
   }
 });
 

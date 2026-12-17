@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Building2, CalendarDays, FileText, GraduationCap, MessageCircle, Plug, Smartphone, User, Users, Wallet } from "lucide-react";
+import { WakaDocLineIcon } from "@/components/waka-doc-icon";
+import { ArrowLeft, Building2, CalendarDays, GraduationCap, MessageCircle, Plug, Smartphone, User, Users, Wallet } from "lucide-react";
 import { OrgSwitcher } from "@/components/org-switcher";
 import { SkillsSidebarContent } from "@/components/skills-sidebar";
 import { SkillsWorkspaceProvider, useSkillsWorkspace } from "@/components/skills-workspace";
@@ -94,7 +95,7 @@ const NAV_CONFIG: NavItemConfig[] = [
     icon: Plug,
   },
   {
-    key: "docs", titleKey: "navDocs", href: "/pages", match: (pathname: string) => pathname === "/pages" || pathname.startsWith("/p/"), icon: FileText,
+    key: "docs", titleKey: "navDocs", href: "/pages", match: (pathname: string) => pathname === "/pages" || pathname.startsWith("/p/"), icon: WakaDocLineIcon,
   },
   {
     key: "skills",

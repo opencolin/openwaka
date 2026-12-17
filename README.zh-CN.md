@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 
 <a href="https://discord.gg/2gqB7tdAzh"><img src="docs/media/join-discord-zh.svg" width="200" height="44" alt="加入 Discord"></a>&nbsp;&nbsp;<a href="https://openwaka.com/deploy?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=launch&amp;utm_content=zh-CN"><img src="docs/media/deploy-vercel-zh.svg" width="200" height="44" alt="部署到 Vercel"></a>
 
-[体验 OpenWaka](https://openwaka.com/login) · [快速开始](#如何雇用一名-ai-员工) · [用 Docker 运行](#用-docker-compose-运行) · [文档](#文档导航) · [应用集成](#1700-个应用集成) · [English](README.md) · [Português (Brasil)](README.pt-BR.md)
+[体验 OpenWaka](https://openwaka.com/login) · [快速开始](#如何雇用一名-ai-员工) · [用 Docker 运行](#用-docker-compose-运行) · [文档](#文档导航) · [应用集成](#1700-个应用集成) · [English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md)
 
 [![License](https://img.shields.io/badge/license-OpenWaka_License-blue)](#许可证)
 [![Release](https://img.shields.io/github/v/release/openwaka/openwaka?sort=date&display_name=tag&label=release)](https://github.com/openwaka/openwaka/releases)
@@ -118,7 +118,7 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 - **[模型](docs/deploy/env.md)** — Vercel AI Gateway 上的任意模型，用 `WAKA_MODEL` 设置，默认 Claude Sonnet 5.5。
 - **[团队](docs/auth-and-teams.md)** — 管理员可以邀请成员、分配角色，并通过[自定义 MCP 服务](docs/integrations.md#custom-mcp-servers)接入内部工具。部署时可配置[登录方式](docs/auth-and-teams.md#sign-in-methods)。
 - **[额度](docs/billing.md)** — 启用计费后，成员可以在账单页查看团队共享的预付余额和用量。配置 Stripe 后，管理员可以为团队充值。
-- **[多语言控制台](knowledge/locales/zh/console-overview.md)** — 在个人资料中选择英文、简体中文或巴西葡萄牙语。Waka 会按你最近一条消息的语言回复。
+- **[多语言控制台](knowledge/locales/zh/console-overview.md)** — 在个人资料中选择英文、简体中文、巴西葡萄牙语或德语。Waka 会按你最近一条消息的语言回复。
 
 <details>
 <summary><strong>查看网页聊天、定时任务和审批截图</strong></summary>

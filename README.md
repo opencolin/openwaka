@@ -11,7 +11,7 @@ If you find me useful, please [**give me a star ⭐**](https://github.com/openwa
 
 <a href="https://discord.gg/2gqB7tdAzh"><img src="docs/media/join-discord.svg" width="228" height="44" alt="Join Discord"></a>&nbsp;&nbsp;<a href="https://openwaka.com/deploy?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=launch"><img src="docs/media/deploy-vercel.svg" width="228" height="44" alt="Deploy on Vercel"></a>
 
-[Try OpenWaka](https://openwaka.com/login) · [Get started](#how-to-hire-an-ai-employee) · [Run with Docker](#run-with-docker-compose) · [Documentation](#documentation) · [Integrations](#1700-app-integrations) · [简体中文](README.zh-CN.md) · [Português (Brasil)](README.pt-BR.md)
+[Try OpenWaka](https://openwaka.com/login) · [Get started](#how-to-hire-an-ai-employee) · [Run with Docker](#run-with-docker-compose) · [Documentation](#documentation) · [Integrations](#1700-app-integrations) · [简体中文](README.zh-CN.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md)
 
 [![License](https://img.shields.io/badge/license-OpenWaka_License-blue)](#license)
 [![Release](https://img.shields.io/github/v/release/openwaka/openwaka?sort=date&display_name=tag&label=release)](https://github.com/openwaka/openwaka/releases)

@@ -11,7 +11,7 @@ Se eu te ajudei, [**me dê uma estrela ⭐**](https://github.com/openwaka/openwa
 
 <a href="https://discord.gg/2gqB7tdAzh"><img src="docs/media/join-discord-pt-BR.svg" width="246" height="44" alt="Entrar no Discord"></a>&nbsp;&nbsp;<a href="https://openwaka.com/deploy?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=launch&amp;utm_content=pt-BR"><img src="docs/media/deploy-vercel-pt-BR.svg" width="246" height="44" alt="Implantar na Vercel"></a>
 
-[Experimente](https://openwaka.com/login) · [Primeiros passos](#como-contratar-uma-funcionária-de-ia) · [Rode com Docker](#como-rodar-com-docker-compose) · [Documentação](#documentação) · [Integrações](#mais-de-1700-integrações-com-apps) · [English](README.md) · [简体中文](README.zh-CN.md)
+[Experimente](https://openwaka.com/login) · [Primeiros passos](#como-contratar-uma-funcionária-de-ia) · [Rode com Docker](#como-rodar-com-docker-compose) · [Documentação](#documentação) · [Integrações](#mais-de-1700-integrações-com-apps) · [English](README.md) · [简体中文](README.zh-CN.md) · [Deutsch](README.de.md)
 
 [![License](https://img.shields.io/badge/license-OpenWaka_License-blue)](#licença)
 [![Release](https://img.shields.io/github/v/release/openwaka/openwaka?sort=date&display_name=tag&label=release)](https://github.com/openwaka/openwaka/releases)
@@ -118,7 +118,7 @@ Quem administra a equipe pode [criar habilidades pelo chat](docs/skills.md#creat
 - **[Modelos](docs/deploy/env.md)** — Qualquer modelo do Vercel AI Gateway, definido em `WAKA_MODEL`. O padrão é o Claude Sonnet 5.5.
 - **[Equipe](docs/auth-and-teams.md)** — Administradores podem convidar pessoas, atribuir funções e conectar ferramentas internas por meio de [servidores MCP personalizados](docs/integrations.md#custom-mcp-servers). Escolha os [métodos de login](docs/auth-and-teams.md#sign-in-methods) ao configurar a instalação.
 - **[Créditos](docs/billing.md)** — Se a cobrança estiver ativa, consulte o saldo pré-pago da equipe e o consumo em **Cobrança**. Com a Stripe configurada, administradores também podem gerenciar as recargas.
-- **[Idioma do console](knowledge/locales/pt-BR/console-overview.md)** — Em **Perfil**, escolha português do Brasil, inglês ou chinês simplificado. A Waka responde no idioma da sua última mensagem.
+- **[Idioma do console](knowledge/locales/pt-BR/console-overview.md)** — Em **Perfil**, escolha português do Brasil, inglês, chinês simplificado ou alemão. A Waka responde no idioma da sua última mensagem.
 
 <details>
 <summary><strong>Veja o chat na web, as tarefas agendadas e uma aprovação</strong></summary>

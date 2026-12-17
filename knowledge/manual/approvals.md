@@ -36,9 +36,9 @@ Approvals work in every chat app. Only the person who made the request can appro
 
 - Web chat: the request appears at the end of Waka's reply with localized buttons, such as Approve and Deny. You can also type the option's number, label, or a short confirmation or cancellation word. The buttons lock once you choose or the conversation moves on. If you lose the connection, the buttons come back the next time the chat checks for the pending request.
 - WhatsApp: the request arrives with localized reply buttons or a numbered list; tap a button, reply with the number, or reply with a short confirmation or cancellation word.
-- iMessage: as on WhatsApp, but always a numbered list, with no buttons.
+- iMessage: like WhatsApp, always a numbered list, no buttons.
 - Telegram: the request has localized buttons under the message. Only your linked account in your private chat with Waka can press them or reply with a short confirmation or cancellation word, and a button on an old request cannot answer a new one.
-- In Slack, only the requester can approve their actions, including external participants where enabled. Only the workspace member who receives a DM preview can post or reject it. In [Slack Connect](channel-slack.md), replies and scheduled posts default to DM review unless set to automatic. Approving a preview sends the draft and files to the original thread and makes new Docs public to anyone with the link. **Reject** discards the draft and new Docs. Buttons expire after 24 hours.
+- Slack: only the requester can approve their actions (including external participants where enabled). When replies need review, use the DM buttons to resume the thread; only the member who gets the preview can post or reject it. In [Slack Connect](channel-slack.md), replies and scheduled posts default to DM review unless set to automatic. Approving sends the draft and files to the thread and makes new Docs public to anyone with the link; **Reject** discards both. Buttons expire after 24 hours.
 
 ## How to use it
 

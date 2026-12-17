@@ -2,12 +2,12 @@
 id: channel-slack
 title: Waka in Slack
 summary: Slack verbinden (Team-Admins, Zu Slack hinzufügen) und Waka dort nutzen: Direktnachrichten und @-Erwähnungen, Threads, denen er 7 Tage folgt, seine Vorstellung in Kanälen und wer ihn nutzen kann.
-source: 6f7fe0bf1897
+source: abb171d80877
 ---
 
 ## Überblick
 
-Ein Admin verbindet den Workspace mit Zu Slack hinzufügen. Vollwertige Mitglieder können Waka eine Direktnachricht senden, ihn in Kanälen, denen er beigetreten ist, mit @ erwähnen oder in Threads antworten, denen er folgt. Waka liest den Thread als Kontext und führt für jede Person eine eigene Sitzung.
+Vollwertige Mitglieder können Waka eine Direktnachricht senden, ihn in Kanälen, denen er beigetreten ist, mit @ erwähnen oder in Threads antworten, denen er folgt. Waka liest den Thread als Kontext und führt für jede Person eine eigene Sitzung.
 
 Wenn Sie Waka außerhalb eines Threads mit @ erwähnen, kann Waka bis zu 20 Nachrichten aus den letzten 24 Stunden berücksichtigen. Auch in einem Thread können Sie Waka bitten, frühere Nachrichten oder andere Threads im selben Kanal zu lesen, sofern Slack dies zulässt.
 
@@ -28,7 +28,7 @@ In einem neuen Kanal stellt sich Waka in der Teamsprache vor (standardmäßig En
 2. Laden Sie Waka in jeden Kanal ein, in dem Personen ihn mit @ erwähnen sollen, zum Beispiel mit /invite @Waka. Direktnachrichten funktionieren auch ohne das.
 3. Senden Sie Waka eine Direktnachricht oder erwähnen Sie ihn mit @ in einem Kanal oder Thread. Chat öffnen auf der Slack-Karte springt zu Waka im Workspace. Ist in der Slack-App der Agent-Modus aktiviert, können Sie auch bei den Startvorschlägen in Direktnachrichten beginnen und mit der Stopp-Schaltfläche von Slack Ihre aktive Antwort in einem Thread abbrechen.
 4. Waka folgt einem Thread 7 Tage nach seiner letzten Antwort, Datei, Begrüßung oder seinem letzten geplanten Ergebnis. Sie können dort ohne @-Erwähnung antworten. Waka antwortet auf Nachrichten, die für ihn gedacht sind, und bleibt still, wenn Personen miteinander sprechen.
-5. Freigaben erscheinen als Slack-Schaltflächen. Geplante Aufgaben, die Sie in Slack erstellen, werden im selben Thread oder in derselben Direktnachricht zugestellt.
+5. In Kanälen mit Antwortprüfung finden Sie die Schaltflächen für Freigabe und Anmeldung in Ihren Direktnachrichten. Geplante Aufgaben, die Sie in Slack erstellen, werden im selben Thread oder in derselben Direktnachricht zugestellt.
 
 Zum Trennen wählt ein Admin auf der Slack-Karte Trennen. Waka verlässt den Workspace und antwortet nicht mehr. Dasselbe passiert, wenn die App innerhalb von Slack entfernt wird. Fügen Sie sie demselben Workspace erneut hinzu, wird die Verbindung aktualisiert.
 

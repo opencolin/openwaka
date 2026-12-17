@@ -27,7 +27,12 @@ The Chat page of the Waka web console is a private one-to-one conversation betwe
 - To send Waka images or files, click the paperclip button, drag them onto the message box, or paste a screenshot. Each file uploads right away; send once they are ready, with or without text. Your images and videos show in your message, and other files appear as links only you can open.
 - Stop a reply with Stop while it is running.
 - If the reply is interrupted, for example by a lost connection, the page shows "Still working…" and keeps checking for the answer for up to 30 minutes. You can send another message meanwhile.
-- Files Waka sends arrive as a download link that only you can open. Images (PNG, JPEG, GIF, WebP) and videos (MP4, WebM, MOV) also show in the reply: click an image, or the expand button on a video, to view it larger. Other files, including SVG, stay links only.
+- Files Waka sends arrive as a download link that only you can open. Images (PNG, JPEG, GIF, WebP) and videos (MP4, WebM, MOV) also show in the reply: click an image, or the expand button on a video, to view it larger. Other files, including SVG, show an icon for their type in front of the link, and get a card with the file name and type at the end of the reply; click either to download.
+- A [Doc](online-docs.md) Waka links shows the Doc icon in front of the link and gets a card at the end of the reply; click either to open the Doc in a new tab.
+- Each file or Doc gets one card, in the order the reply first mentions them, however often it is linked. Cards appear once the reply has finished.
+- Above the message box, a "files" button counts every file and Doc Waka has linked in the conversation, newest first. Click it to open the list, then click one to open or download it. The button only shows once there is at least one.
+- Email addresses in a reply are copied when you click them, with a short "Copied" note. They do not open your mail app.
+- Below each finished reply, Copy copies the whole reply as Markdown. Replies that ask for an approval or a sign-in have no Copy button.
 - Above the message box, a note can point to chat apps your team offers that you have not linked yet. You can dismiss it.
 
 ## Limits and boundaries

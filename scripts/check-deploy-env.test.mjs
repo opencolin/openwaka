@@ -60,7 +60,7 @@ test("the Stripe env example documents the billing opt-in and leaves it disabled
 });
 
 test("both Deploy Buttons go through /deploy, whose clone URL provisions Neon and S3 without requesting environment variables", () => {
-  for (const file of ["README.md", "README.zh-CN.md", "README.pt-BR.md"]) {
+  for (const file of ["README.md", "README.zh-CN.md", "README.pt-BR.md", "README.de.md"]) {
     const readme = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     assert.match(readme, /\]\(https:\/\/openwaka\.com\/deploy\?utm_source=github[^)]*\)/, `missing Deploy Button in ${file}`);
   }

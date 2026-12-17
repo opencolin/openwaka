@@ -34,7 +34,7 @@ Waka greets new channels in the team language (English by default) for free and 
 2. Invite Waka into each channel where people should @mention it, for example with /invite @Waka. DMs work without this.
 3. DM Waka, or @mention it in a channel or thread. Open chat on the Slack card jumps to Waka in the workspace. When the Slack app has Agent mode enabled, you can also start from the starter prompts in DMs and use Slack's Stop button to cancel your active reply in a thread.
 4. Waka follows a thread for 7 days after its latest reply, file, greeting or scheduled result. You can reply there without an @mention. Waka answers messages meant for it and stays silent when people talk to each other.
-5. Approvals appear as Slack buttons. Scheduled tasks you create in Slack deliver to the same thread or DM.
+5. In rooms with reply review, check your DMs for approval and sign-in buttons. Scheduled tasks deliver to the original thread or DM.
 
 To disconnect, an admin chooses Disconnect on the Slack card. Waka leaves the workspace and stops replying; removing the app from inside Slack does the same. Adding it again to the same workspace refreshes the connection.
 

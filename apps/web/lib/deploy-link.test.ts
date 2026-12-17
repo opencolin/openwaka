@@ -38,7 +38,7 @@ test("redirects to the Vercel clone URL without caching", () => {
 });
 
 test("the READMEs' Deploy buttons go through /deploy", () => {
-  for (const file of ["README.md", "README.zh-CN.md", "README.pt-BR.md"]) {
+  for (const file of ["README.md", "README.zh-CN.md", "README.pt-BR.md", "README.de.md"]) {
     const readme = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
     assert.match(readme, /\(https:\/\/openwaka\.com\/deploy\?utm_source=github&utm_medium=readme&utm_campaign=launch[^)]*\)/, file);
     assert.ok(!readme.includes("vercel.com/new/clone"), `${file} links to Vercel directly`);

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { ArrowDownWideNarrow, ChevronLeft, ChevronRight, Download, FileDown, FileText, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { WakaDocLineIcon } from "@/components/waka-doc-icon";
+import { ArrowDownWideNarrow, ChevronLeft, ChevronRight, Download, FileDown, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DocManageDialog } from "@/components/doc-actions";
@@ -221,7 +222,7 @@ function DocsDirectory({ orgId, publicOrigin }: { orgId: string; publicOrigin: s
         ) : (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card px-6 py-14 text-center">
             <span aria-hidden className="mb-1 flex size-10 items-center justify-center bg-muted text-muted-foreground">
-              <FileText className="size-5" />
+              <WakaDocLineIcon className="size-5" />
             </span>
             <p className="text-sm font-medium text-foreground">{tr("No docs yet", "还没有文档", "Nenhum documento ainda", "Noch keine Dokumente")}</p>
             <p className="max-w-sm text-[13px] text-muted-foreground">
@@ -344,7 +345,7 @@ function DocListRow({
         className="group col-start-1 row-start-1 flex min-w-0 items-center gap-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span aria-hidden className="flex size-[34px] shrink-0 items-center justify-center bg-muted text-muted-foreground">
-          <FileText className="size-4" />
+          <WakaDocLineIcon className="size-4" />
         </span>
         <div className="min-w-0">
           <h2 className="truncate text-sm font-medium text-foreground group-hover:underline group-hover:underline-offset-2">{doc.title}</h2>

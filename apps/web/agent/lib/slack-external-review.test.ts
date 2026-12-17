@@ -82,7 +82,8 @@ async function fixture(t: TestContext, locale = "en", external = true, channel =
   t.mock.method(globalThis, "fetch", async (input: Request | URL | string, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
     const operation = url.pathname.split("/").at(-1)!;
-    const fields = Object.fromEntries(new URLSearchParams(String(init?.body)));
+    const fields: Record<string, string> = new Headers(init?.headers).get("content-type")?.includes("application/json")
+      ? JSON.parse(String(init?.body)) : Object.fromEntries(new URLSearchParams(String(init?.body)));
     calls.push({ operation, fields });
     if (operation === "users.info") await verification;
     if (operation === "users.info" && fields.user === "UPARTNER") {
@@ -133,7 +134,9 @@ async function fixture(t: TestContext, locale = "en", external = true, channel =
   async function emit(type: string, data: object = {}) {
     const baseData = type === "turn.started" ? { turnId, cause: { deliveryId: "d1" }, ...data } : { turnId, ...data };
     const event = { type, data: baseData, scope: { turnId } };
-    if (type === "interaction.opened") foldLine(view, { facts: [event] }, view.position, { retention: "operational" });
+    if (type === "interaction.opened" || type === "interaction.settled") {
+      foldLine(view, { facts: [event] }, view.position, { retention: "operational" });
+    }
     await contextStorage.run(context, () => adapter[type](event, ctx));
   }
   if (!deferStart) await emit("turn.started");
@@ -428,14 +431,108 @@ test("verified internal Slack replies still use Eve's thread renderer", async t 
   assert.equal(f.all("chat.postMessage").length, 0);
 });
 
-test("an external tool prompt is ephemeral and has no public waiting announcement", async t => {
-  const f = await fixture(t);
-  await f.emit("interaction.opened", {
-    interactionId: "confirmation", subject: { turnId: "turn" }, request: { kind: "approval", prompt: "Approve this lookup?" },
+const approval = {
+  interactionId: "confirmation", subject: { turnId: "turn" }, request: {
+    kind: "approval", prompt: "Approve this lookup?", options: [{ id: "approve", label: "Approve" }, { id: "deny", label: "Deny" }],
+  },
+};
+
+test("an internal approval stays in the thread", async t => {
+  const f = await fixture(t, "en", false);
+  await f.emit("interaction.opened", approval);
+  assert.equal(f.posts.length, 1);
+  assert.equal(f.ctx.state.interactionCards[0].destination, "thread");
+  assert.equal(f.notices.length, 0);
+});
+
+for (const native of [false, true]) {
+  test(`external approvals open and settle only in the DM ${native ? "with" : "without"} im:write`, async t => {
+    const f = await fixture(t);
+    const calls: [string, Record<string, unknown>][] = [];
+    t.mock.method(f.ctx.slack, "request", async (op: string, body: Record<string, unknown>) => {
+      calls.push([op, body]);
+      if (op === "conversations.open") return native ? { ok: true, channel: { id: "DDM" } } : { ok: false, error: "missing_scope" };
+      if (op === "chat.getPermalink") return { ok: true, permalink };
+      return { ok: true, channel: "DDM", ts: body.blocks ? "2.0" : "1.0" };
+    });
+    await f.emit("interaction.opened", approval);
+    assert.deepEqual(calls.map(([op, body]) => [op, body.channel ?? body.users]), [
+      ["conversations.open", "USENDER"], ["chat.getPermalink", "CROOM"],
+      ["chat.postMessage", native ? "DDM" : "USENDER"], ["chat.postMessage", "DDM"],
+    ]);
+    const [card] = f.ctx.state.interactionCards;
+    assert.equal(card.destination, "direct-message");
+    assert.equal(card.channelId, "DDM");
+    assert.equal(card.ts, "2.0");
+    assert.ok(JSON.stringify(calls.at(-1)).includes("eve_input:route:CROOM:123.456:tool-approval:confirmation:button:0"));
+    await f.emit("interaction.settled", { interactionId: approval.interactionId, outcome: "accepted" });
+    assert.deepEqual(calls.slice(4).map(([op, body]) => [op, body.channel, body.ts]), [["chat.update", "DDM", "2.0"]]);
+    assert.deepEqual(f.ctx.state.interactionCards, []);
+    assert.deepEqual(f.notices, []);
+    f.privateOnly();
   });
-  assert.equal(f.notices.length, 1);
+}
+
+for (const [reviewer, error] of [["USENDER,UOTHER", "missing_scope"], ["USENDER", "invalid_auth"]] as const) {
+  test(`the DM fallback rejects ${error} for ${reviewer}`, async t => {
+    const f = await fixture(t);
+    f.ctx.state.triggeringUserId = reviewer;
+    const operations: string[] = [];
+    t.mock.method(f.ctx.slack, "request", async (op: string) => {
+      operations.push(op);
+      return { ok: false, error };
+    });
+    await assert.rejects(f.emit("interaction.opened", approval), new RegExp(error));
+    assert.deepEqual(operations, ["conversations.open"]);
+    f.privateOnly();
+  });
+}
+
+test("a partial external approval delivery rolls back the permalink using Slack's resolved DM ID", async t => {
+  const f = await fixture(t);
+  const deletes: unknown[] = [];
+  t.mock.method(f.ctx.slack, "request", async (op: string, body: Record<string, unknown>) => {
+    if (op === "conversations.open") return { ok: false, error: "missing_scope" };
+    if (op === "chat.getPermalink") return { ok: true, permalink };
+    if (op === "chat.postMessage") return body.blocks ? { ok: false, error: "channel_not_found" } : { ok: true, channel: "DDM", ts: "1.0" };
+    if (op === "chat.delete") deletes.push(body);
+    return { ok: true };
+  });
+  await assert.rejects(f.emit("interaction.opened", approval), /channel_not_found/);
+  assert.deepEqual(deletes, [{ channel: "DDM", ts: "1.0" }]);
+  assert.deepEqual(f.ctx.state.interactionCards ?? [], []);
   f.privateOnly();
 });
+
+for (const external of [true, false]) {
+  test(`Slack sign-in in a channel ${external ? "opens and settles in a DM" : "stays ephemeral internally"}`, async t => {
+    const f = await fixture(t, "en", external);
+    const signIn = { name: "connector:github:team:new:0123456789abcdef", displayName: "GitHub", url: "https://example.test/connect" };
+    await f.emit("interaction.opened", { interactionId: "signin", subject: { turnId: "turn" }, request: { kind: "sign-in", prompt: "", signIn } });
+    const card = f.ctx.state.wakaSignIns.signin;
+    assert.equal(card.mode, external ? "dm" : "ephemeral");
+    f.privateOnly();
+    if (!external) {
+      assert.equal(f.notices.length, 1);
+      assert.deepEqual(f.all("chat.postMessage"), []);
+      return;
+    }
+    assert.deepEqual(f.notices, []);
+    const [message] = f.all("chat.postMessage");
+    assert.equal(message.channel, "USENDER");
+    assert.ok(!("thread_ts" in message));
+    assert.equal(card.channelId, "DPREVIEW");
+    assert.ok(card.ts);
+    const updates: [string, unknown, unknown][] = [];
+    t.mock.method(f.ctx.slack, "request", async (op: string, body: Record<string, unknown>) => {
+      updates.push([op, body.channel, body.ts]);
+      return { ok: true };
+    });
+    await f.emit("interaction.settled", { interactionId: "signin", outcome: "declined" });
+    assert.deepEqual(updates, [["chat.update", "DPREVIEW", card.ts]]);
+    assert.equal(f.ctx.state.wakaSignIns, undefined);
+  });
+}
 
 test("a cancelled turn withdraws its draft and invalidates an already displayed button", async t => {
   const f = await fixture(t);

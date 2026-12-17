@@ -191,7 +191,7 @@ The route reads no cookies, IP address or user agent, and GeoIP is disabled. Lin
 
 | `utm_source` | Where the link is posted |
 | --- | --- |
-| `github` | The repository README (`utm_medium=readme`; the Simplified Chinese and Brazilian Portuguese READMEs add `utm_content=zh-CN` and `utm_content=pt-BR`) |
+| `github` | The repository README (`utm_medium=readme`; the Simplified Chinese, Brazilian Portuguese and German READMEs add `utm_content=zh-CN`, `utm_content=pt-BR` and `utm_content=de`) |
 | `hn` | Hacker News |
 | `x` | X |
 | `reddit` | Reddit |

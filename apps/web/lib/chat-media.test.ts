@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { byteRange } from "./api/chat-file";
-import { chatMediaLink, chatMediaType } from "./chat-media";
+import { chatFileLink, chatMediaLink, chatMediaType, isChatDocLink } from "./chat-media";
 
 const ORIGIN = "https://waka.example";
 const HASH = "a".repeat(64);
@@ -39,6 +39,36 @@ describe("chatMediaLink", () => {
       `${ORIGIN}/api/orgs/org-1/files/${HASH}/%E0%A4%A.png`,
       "streamdown:incomplete-link",
     ]) assert.equal(chatMediaLink(href, ORIGIN), null, href);
+  });
+});
+
+describe("chatFileLink", () => {
+  it("names any file Waka sent, with its lower-case extension", () => {
+    assert.deepEqual(chatFileLink(`${ORIGIN}/api/orgs/org-1/files/${HASH}/b2b-leads.CSV`, ORIGIN), { filename: "b2b-leads.CSV", ext: "csv" });
+    assert.deepEqual(chatFileLink(`/api/orgs/org-1/files/${HASH}/README`, ORIGIN), { filename: "README", ext: "" });
+    assert.equal(chatFileLink(`https://evil.example/api/orgs/org-1/files/${HASH}/a.csv`, ORIGIN), null);
+    assert.equal(chatFileLink(`${ORIGIN}/billing`, ORIGIN), null);
+  });
+});
+
+describe("isChatDocLink", () => {
+  const PUBLIC = "https://docs.waka.example";
+  it("accepts the Doc reader on this origin or on the public Docs origin, optionally pinned to a version", () => {
+    assert.equal(isChatDocLink(`${ORIGIN}/p/doc_123`, ORIGIN), true);
+    assert.equal(isChatDocLink("/p/doc_123?version=3", ORIGIN), true);
+    assert.equal(isChatDocLink(`${PUBLIC}/p/doc_123`, ORIGIN, PUBLIC), true);
+  });
+
+  it("rejects other hosts, other paths and extra parameters", () => {
+    for (const href of [
+      `${PUBLIC}/p/doc_123`,
+      `https://evil.example/p/doc_123`,
+      `${ORIGIN}/p/doc_123/edit`,
+      `${ORIGIN}/docs`,
+      `${ORIGIN}/p/doc_123?next=/billing`,
+      `${ORIGIN}/p/doc_123#top`,
+      "streamdown:incomplete-link",
+    ]) assert.equal(isChatDocLink(href, ORIGIN), false, href);
   });
 });
 

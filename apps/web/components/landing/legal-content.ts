@@ -47,7 +47,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
     title: "Privacy Policy",
     subtitle:
       "How AIPAY INC. (dba AIsa) collects, uses, stores, and deletes information when your team uses the hosted Waka service at openwaka.com and the Waka Slack App.",
-    updated: "Last updated: December 14, 2026",
+    updated: "Last updated: December 17, 2026",
     tocTitle: "On this page",
     sections: [
       {
@@ -80,7 +80,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
           headers: ["Slack bot scope", "Why Waka uses it"],
           rows: [
             ["app_mentions:read, chat:write, assistant:write", "Receive @Waka mentions in channels, show turn status, and post replies or approval buttons back to the thread or DM."],
-            ["channels:history, groups:history, im:history, mpim:history", "Read context in the specific thread or DM where a team member messages or @mentions Waka so replies stay accurate across the conversation."],
+            ["channels:history, groups:history, im:history, mpim:history", "Read the thread or DM where a team member messages or @mentions Waka. In channels, Waka can also read recent messages and earlier threads from that same channel: when a member mentions it in a new message, or when a request needs earlier discussion."],
             ["channels:read, groups:read, im:read, mpim:read", "Read conversation details to determine who can see a reply and which memories Waka may use there."],
             ["files:read, files:write", "Read files a member shares with Waka in a prompt and upload requested deliverables (spreadsheets, PDFs, documents) back to the thread."],
             ["users:read, users:read.email", "Identify the Slack sender, block bot/external/deleted accounts, and match verified emails to your OpenWaka team membership."],
@@ -204,7 +204,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
     title: "隐私政策",
     subtitle:
       "说明 AIPAY INC.（以 AIsa 名义运营）在你和团队使用 openwaka.com 托管版 Waka 及 Waka Slack 应用时，如何收集、使用、存储与删除数据。",
-    updated: "最后更新：2026 年 12 月 14 日",
+    updated: "最后更新：2026 年 12 月 17 日",
     tocTitle: "本页目录",
     sections: [
       {
@@ -237,7 +237,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
           headers: ["Slack 权限范围", "具体用途"],
           rows: [
             ["app_mentions:read, chat:write, assistant:write", "接收频道里的 @Waka 提及、展示执行进度，并把回复或确认按钮发回原话题或私聊。"],
-            ["channels:history, groups:history, im:history, mpim:history", "仅在成员私聊或 @Waka 时读取当前话题/私聊上下文，确保回复准确衔接讨论。"],
+            ["channels:history, groups:history, im:history, mpim:history", "读取成员私聊或 @Waka 的当前话题/私聊上下文。在频道中，Waka 还可以读取同一频道的近期消息和更早的话题：当成员在新消息中 @Waka 时，或当请求需要参考更早的讨论时。"],
             ["channels:read, groups:read, im:read, mpim:read", "读取会话信息，判断谁可以看到回复，以及 Waka 可以在该会话中使用哪些记忆。"],
             ["files:read, files:write", "读取你在提问中附带的文件，并将你要求生成的表格、PDF 或文档上传回该话题。"],
             ["users:read, users:read.email", "识别发送者身份、拦截机器人或已删账号，并通过已验证邮箱匹配 OpenWaka 团队成员。"],
@@ -355,7 +355,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
     title: "Política de Privacidade",
     subtitle:
       "Como a AIPAY INC. (operando como AIsa) coleta, usa, armazena e exclui dados quando sua equipe usa o serviço hospedado da Waka em openwaka.com e o app Waka para Slack.",
-    updated: "Última atualização: 14 de dezembro de 2026",
+    updated: "Última atualização: 17 de dezembro de 2026",
     tocTitle: "Nesta página",
     sections: [
       {
@@ -388,7 +388,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
           headers: ["Escopo de bot do Slack", "Finalidade"],
           rows: [
             ["app_mentions:read, chat:write, assistant:write", "Receber menções @Waka, mostrar andamento e enviar respostas ou botões de confirmação no tópico ou DM."],
-            ["channels:history, groups:history, im:history, mpim:history", "Ler o contexto do tópico ou DM específico em que o membro conversa com a Waka para manter respostas precisas."],
+            ["channels:history, groups:history, im:history, mpim:history", "Ler o tópico ou a DM em que o membro conversa ou menciona a Waka. Nos canais, a Waka também pode ler mensagens recentes e tópicos anteriores desse mesmo canal: quando um membro a menciona em uma nova mensagem ou quando um pedido precisa de uma discussão anterior."],
             ["channels:read, groups:read, im:read, mpim:read", "Consultar os dados da conversa para identificar quem pode ver a resposta e quais memórias a Waka pode usar ali."],
             ["files:read, files:write", "Ler arquivos enviados ao pedir ajuda à Waka e anexar entregas solicitadas (planilhas, PDFs, documentos) de volta ao tópico."],
             ["users:read, users:read.email", "Identificar o remetente, bloquear bots/contas externas ou excluídas e associar e-mails verificados à equipe na OpenWaka."],

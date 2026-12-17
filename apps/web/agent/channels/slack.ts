@@ -2,7 +2,7 @@ import { chatAudience, requireScheduledSlackAudience, slackNeedsReview } from ".
 import { db, teamDocReader } from "@waka/db";
 import {
   postCompletedSlackReply, slackChannel, slackContinuationToken,
-  type SlackChannelState, type SlackEventContext, type SlackThread, type SlackInboundMessageContext, type SlackMentionResult, type SlackMessage, type SlackRenderHandler,
+  type SlackChannelState, type SlackEventContext, type SlackHandle, type SlackThread, type SlackInboundMessageContext, type SlackMentionResult, type SlackMessage, type SlackRenderHandler,
 } from "eve/channels/slack";
 import type { ChannelEventContext, RouteHandlerArgs } from "eve/channels";
 import { call } from "eve/events";
@@ -75,7 +75,7 @@ import { resolveSlackMember, resolveSlackSender } from "../lib/slack-member";
 import { claimPublicSlackRefusal, recordSlackInboundEvent, recordWakaSlackEcho } from "../lib/slack-thread-cache";
 import { fetchSlack, slackWebhookContext, slackWebhookPayload, verifySlackWebhook } from "../lib/slack-webhook";
 import { applySkillCommand, availableSkillNames } from "../lib/skill-command";
-import { isExternalSlackSender, memberScope, requireMember } from "../lib/tool-support";
+import { isExternalSlackSender, memberScope, record, requireMember } from "../lib/tool-support";
 import { turnFailureNotice } from "../lib/turn-failure";
 import { memberAuth } from "../lib/whatsapp-auth";
 
@@ -231,8 +231,8 @@ export const uploadDocPdf: SlackRenderHandler<"call.settled"> = async (event, ct
 
 type ReviewState = SlackChannelState & { wakaExternal?: boolean; wakaReviewId?: string };
 
-function externalTurn(ctx: ChannelEventContext<SlackEventContext>) {
-  return (ctx.channel.state as ReviewState).wakaExternal;
+function externalTurn(ctx: { channel: { state: ReviewState } }) {
+  return ctx.channel.state.wakaExternal;
 }
 
 // Once a turn requires review, a subsequent directory lookup cannot make its output public.
@@ -280,7 +280,7 @@ const slack = slackChannel({
   onAppMention: authenticate,
   onDirectMessage: authenticate,
   onMessage: followThread,
-  approvalChannel: (_request, ctx) => externalTurn(ctx as ChannelEventContext<SlackEventContext>) ? "ephemeral" : "thread",
+  approvalChannel: (_request, ctx) => externalTurn(ctx as ChannelEventContext<SlackEventContext>) ? "direct-message" : "thread",
   async onAnswers(ctx, submission) {
     const { channelId, threadTs, teamId } = ctx.slack;
     const connection = slackWebhookContext.getStore()?.connection;
@@ -374,7 +374,7 @@ const slack = slackChannel({
             });
             const openedAt = new Date().toISOString();
             const member = signInMember(attrs);
-            if (isDm) {
+            if (isDm || externalTurn(ctx)) {
               const teamId = typeof attrs?.slackTeamId === "string" ? attrs.slackTeamId : state.installationTeamId;
               const verified = slackWebhookContext.getStore()?.connection;
               const botToken = verified && (!teamId || verified.slackTeamId === teamId)
@@ -385,8 +385,8 @@ const slack = slackChannel({
               const posted = botToken
                 ? await postSlackDmSignInCard({
                   botToken,
-                  channelId,
-                  threadTs: threadTs || undefined,
+                  channelId: isDm ? channelId : slackUserId,
+                  threadTs: isDm ? threadTs || undefined : undefined,
                   card,
                   fetchFn: fetchSlack,
                   env: process.env,
@@ -697,7 +697,11 @@ type SlackApprovalState = SlackChannelState & ApprovalUxState & {
 };
 type SlackAdapter = {
   committed(line: unknown, ctx: { state: ReviewState }): unknown;
-  "interaction.opened"(event: unknown, ctx: { state: ReviewState; thread: SlackThread }): unknown;
+  "interaction.opened"(event: unknown, ctx: {
+    state: ReviewState & { interactionCards?: { channelId: string }[] };
+    thread: SlackThread;
+    slack: SlackHandle;
+  }): unknown;
   deliver(
     payload: {
       answers?: readonly { interactionId: string }[];
@@ -716,17 +720,49 @@ type SlackAdapter = {
   ): unknown;
 };
 const slackAdapter = (slack as typeof slack & { adapter: SlackAdapter }).adapter;
-// Eve writes task cards after the event renderers and announces even ephemeral requests publicly.
+// Eve writes task cards after the event renderers and announces even private requests publicly.
 // Keep the native status and private controls, without either thread message.
 const renderTaskCards = slackAdapter.committed;
 slackAdapter.committed = (line, ctx) => {
   if (!ctx.state.wakaExternal) return renderTaskCards(line, ctx);
 };
 const openInteraction = slackAdapter["interaction.opened"];
-slackAdapter["interaction.opened"] = (event, ctx) => {
+slackAdapter["interaction.opened"] = async (event, ctx) => {
   if (!ctx.state.wakaExternal) return openInteraction(event, ctx);
   const thread = { ...ctx.thread, post: async () => ({ id: "", raw: { ok: true } }) };
-  return openInteraction(event, { ...ctx, thread });
+  // Eve opens the DM with im:write. With chat:write alone Slack resolves the user on the first post.
+  let fallbackUserId: string | undefined;
+  let resolvedDmChannelId: string | undefined;
+  const request: SlackHandle["request"] = async (operation, body) => {
+    const fields = record(body);
+    const toReviewer = fallbackUserId && fields?.channel === fallbackUserId;
+    if (toReviewer && resolvedDmChannelId && (operation === "chat.postMessage" || operation === "chat.delete" || operation === "chat.update")) {
+      return ctx.slack.request(operation, { ...fields, channel: resolvedDmChannelId });
+    }
+    const response = await ctx.slack.request(operation, body);
+    if (operation === "conversations.open" && response.ok === false && response.error === "missing_scope") {
+      const users = fields?.users;
+      if (typeof users === "string" && /^[UW][A-Z0-9]+$/.test(users)) {
+        fallbackUserId = users;
+        return { ok: true, channel: { id: users } };
+      }
+    }
+    if (toReviewer && operation === "chat.postMessage" && response.ok === true &&
+        typeof response.channel === "string" && response.channel.startsWith("D")) {
+      resolvedDmChannelId = response.channel;
+    }
+    return response;
+  };
+  try {
+    return await openInteraction(event, { ...ctx, thread, slack: { ...ctx.slack, request } });
+  } finally {
+    // Eve saves the conversations.open ID for later edits and deletes. Keep each card's original button route.
+    if (fallbackUserId && resolvedDmChannelId) {
+      for (const card of ctx.state.interactionCards ?? []) {
+        if (card.channelId === fallbackUserId) card.channelId = resolvedDmChannelId;
+      }
+    }
+  }
 };
 const originalSlackDeliver = slackAdapter.deliver;
 slackAdapter.deliver = async (payload, ctx) => {

@@ -216,6 +216,14 @@ describe("legal and support pages", () => {
         .sort();
       assert.deepEqual(listedScopes, expectedScopes, `${locale} privacy policy Slack scopes match SLACK_BOT_SCOPES exactly`);
 
+      const historyRow = slackSection.table.rows.find(([cell]) => cell.includes("channels:history"));
+      assert.ok(historyRow, `${locale} privacy policy has a Slack history scope row`);
+      assert.match(
+        historyRow[1],
+        /recent messages and earlier threads|近期消息和更早的话题|mensagens recentes e tópicos anteriores/,
+        `${locale} privacy policy says Waka can read recent channel messages and earlier threads`,
+      );
+
       const privacy = JSON.stringify(privacyDoc);
       const terms = JSON.stringify(getInfoDocument("terms", locale));
       const support = JSON.stringify(getInfoDocument("support", locale));

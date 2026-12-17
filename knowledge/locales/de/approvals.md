@@ -2,7 +2,7 @@
 id: approvals
 title: Freigaben
 summary: Einige Aktionen warten auf Ihre Freigabe, bevor Waka sie ausführt. Sie geben im Chat frei oder lehnen ab, und geplante Läufe geben nie von selbst frei.
-source: 754eccfa0c90
+source: 298d31fe02f0
 ---
 
 ## Überblick
@@ -18,7 +18,7 @@ Diese Aktionen warten auf Freigabe:
 - Das Ändern einer geplanten Aufgabe im Chat, um ihre Anweisung, ihren Zeitplan oder ihre Sichtbarkeit zu ändern, sie fortzusetzen oder ihr AIsa-Budget zu erhöhen oder zu aktivieren (Pausieren, Umbenennen oder Senken des Budgets braucht keine Freigabe).
 - Das endgültige Abbrechen einer geplanten Aufgabe. Die Freigabe nennt die Aufgabe und ihren nächsten Lauf.
 - Das Ändern eines öffentlich geteilten Online-Docs (zeigt das Doc und die Version; der öffentliche Link wird sofort aktualisiert).
-- Kostenpflichtige Daten über standardmäßig 0,30 US-Dollar pro Anfrage oder über einem freigegebenen Chat- oder Aufgabenbudget. Geben Sie einen Stapel frei, legen Sie ein Unterhaltungsbudget für sieben Tage fest oder lehnen Sie ab. Budgetänderungen im Chat erfordern immer eine Freigabe.
+- Kostenpflichtige Daten über 0,30 US-Dollar pro Anfrage (Standard) oder über einem freigegebenen Chat- oder Aufgabenbudget. Geben Sie einen Stapel frei, legen Sie ein Unterhaltungsbudget für sieben Tage fest oder lehnen Sie ab. Budgetänderungen im Chat erfordern immer eine Freigabe.
 
 Eine lange Unterhaltung kann auch anhalten und fragen, ob sie fortfahren soll, sobald ihre Nutzung eine Grenze erreicht, die Ihre Installation festlegt (5 US-Dollar, sofern nicht geändert). Jedes Mal, wenn Sie fortfahren, kommt die nächste Pause beim doppelten Betrag.
 
@@ -32,7 +32,7 @@ Freigaben funktionieren in jeder Chat-App. Nur die Person, die die Anfrage geste
 - WhatsApp: Die Anfrage kommt mit lokalisierten Antwortschaltflächen oder einer nummerierten Liste an. Tippen Sie auf eine Schaltfläche, antworten Sie mit der Nummer oder mit einem kurzen Bestätigungs- oder Abbruchwort.
 - iMessage: wie bei WhatsApp, aber immer als nummerierte Liste, ohne Schaltflächen.
 - Telegram: Die Anfrage hat lokalisierte Schaltflächen unter der Nachricht. Nur Ihr verknüpftes Konto in Ihrem privaten Chat mit Waka kann sie drücken oder mit einem kurzen Bestätigungs- oder Abbruchwort antworten, und eine Schaltfläche an einer alten Anfrage kann keine neue beantworten.
-- In Slack kann nur die anfragende Person ihre Aktionen freigeben, bei aktivierter Funktion auch externe Teilnehmer. Nur das Workspace-Mitglied, das eine Vorschau per Direktnachricht erhält, kann sie veröffentlichen oder ablehnen. In [Slack Connect](channel-slack.md) gehen Antworten und geplante Beiträge standardmäßig zur Prüfung in die Direktnachricht, sofern sie nicht auf automatisch gestellt sind. Wird eine Vorschau freigegeben, gehen Entwurf und Dateien an den ursprünglichen Thread, und neue Docs werden für alle mit dem Link öffentlich. **Ablehnen** verwirft den Entwurf und die neuen Docs. Die Schaltflächen laufen nach 24 Stunden ab.
+- In Slack kann nur die anfragende Person ihre Aktionen freigeben, bei aktivierter Funktion auch externe Teilnehmer. Wenn Antworten geprüft werden müssen, setzen Sie den ursprünglichen Thread über die Schaltflächen in der Direktnachricht fort. Nur das Mitglied, das die Vorschau erhält, kann sie veröffentlichen oder ablehnen. In [Slack Connect](channel-slack.md) gehen Antworten und geplante Beiträge standardmäßig zur Prüfung in die Direktnachricht, sofern sie nicht auf automatisch gestellt sind. Wird eine Vorschau freigegeben, gehen Entwurf und Dateien an den ursprünglichen Thread, und neue Docs werden für alle mit dem Link öffentlich. **Ablehnen** verwirft den Entwurf und die neuen Docs. Die Schaltflächen laufen nach 24 Stunden ab.
 
 ## Verwendung
 

@@ -305,3 +305,242 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .auth-mode-in { animation: auth-mode-in 180ms ease; }
 }
+
+/* Markdown tables in chat. Streamdown nests two bordered boxes; keep one panel and let the actions sit above it. */
+[data-streamdown="table-wrapper"]:not([data-streamdown="table-fullscreen"] *) {
+  gap: 2px;
+  margin-block: -4px 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+
+  /* Streamdown wraps two of the three actions, which leaves their icons on different lines and sizes. */
+  > :first-child:not(:last-child) {
+    align-items: center;
+
+    > button,
+    > div > button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+
+      svg {
+        width: 15px;
+        height: 15px;
+      }
+    }
+  }
+
+  > :last-child {
+    overflow: auto hidden;
+    border-radius: var(--r-xl);
+    background: var(--card);
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+}
+
+[data-streamdown="table"] {
+  --table-cell-x: 16px;
+  font-variant-numeric: tabular-nums;
+
+  [data-streamdown="table-header"] {
+    background: var(--sidebar);
+  }
+
+  [data-streamdown="table-header-cell"] {
+    padding: 10px var(--table-cell-x);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  [data-streamdown="table-body"] > * {
+    border-color: var(--divider-subtle);
+  }
+
+  [data-streamdown="table-row"]:hover > [data-streamdown="table-cell"] {
+    background: var(--row-hover);
+  }
+
+  [data-streamdown="table-cell"] {
+    padding: 12px var(--table-cell-x);
+    font-size: 14px;
+    line-height: 22px;
+    vertical-align: top;
+  }
+
+  [data-streamdown="link"] {
+    overflow-wrap: break-word;
+    text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+    text-underline-offset: 3px;
+  }
+}
+
+@media (width < 40rem) {
+  [data-streamdown="table"] {
+    --table-cell-x: 12px;
+  }
+}
+
+/* Fade the edge that hides more columns. Without overflow the scroll timeline is inactive and nothing fades. */
+@property --table-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --table-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-fade {
+  0% { --table-fade-start: 0px; --table-fade-end: 40px; }
+  10%, 90% { --table-fade-start: 40px; --table-fade-end: 40px; }
+  100% { --table-fade-start: 40px; --table-fade-end: 0px; }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  [data-streamdown="table-wrapper"]:not([data-streamdown="table-fullscreen"] *) > :last-child {
+    mask-image: linear-gradient(to right, transparent, #000 var(--table-fade-start), #000 calc(100% - var(--table-fade-end)), transparent);
+    animation: table-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/*
+ * Reply text in chat. Streamdown's defaults set headings far larger than the 15px body with little room above,
+ * hang list numbers inside the text, and slant quotes (Chinese has no italic face, so browsers skew it).
+ */
+.chat-reply {
+  p {
+    margin-block: 0 12px;
+  }
+
+  [data-streamdown="heading-1"],
+  [data-streamdown="heading-2"] {
+    margin: 24px 0 8px;
+    font-size: 17px;
+    line-height: 26px;
+    font-weight: 600;
+  }
+
+  [data-streamdown="heading-3"],
+  [data-streamdown="heading-4"],
+  [data-streamdown="heading-5"],
+  [data-streamdown="heading-6"] {
+    margin: 20px 0 6px;
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  [data-streamdown="ordered-list"],
+  [data-streamdown="unordered-list"] {
+    margin-block: 4px 12px;
+    padding-inline-start: 22px;
+    list-style-position: outside;
+  }
+
+  [data-streamdown="list-item"] {
+    padding-block: 2px;
+    padding-inline-start: 2px;
+
+    &::marker {
+      color: var(--muted-foreground);
+    }
+  }
+
+  [data-streamdown="blockquote"] {
+    margin-block: 4px 12px;
+    padding: 0 0 0 14px;
+    border-left: 2px solid var(--border);
+    color: var(--muted-foreground);
+    font-style: normal;
+  }
+
+  [data-streamdown="link"] {
+    font-weight: inherit;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* A Doc or file inside a sentence carries its card's icon. */
+  .chat-file-link-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.2em;
+    vertical-align: -0.14em;
+  }
+
+  [data-streamdown="inline-code"] {
+    border-radius: var(--r-xs);
+    padding: 1px 5px;
+    font-size: 0.86em;
+  }
+
+  /* Email addresses read as text; a dotted underline hints that a click copies them. */
+  .chat-email {
+    display: inline;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    text-decoration: underline dotted var(--subtle-foreground);
+    text-underline-offset: 3px;
+    cursor: copy;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+
+    &:focus-visible {
+      border-radius: var(--r-xs);
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Code blocks: one panel with a quiet header, like tables. */
+  [data-streamdown="code-block"] {
+    gap: 0;
+    margin-block: 4px 16px;
+    padding: 0;
+    border-radius: var(--r-xl);
+    background: var(--card);
+  }
+
+  [data-streamdown="code-block-header"] {
+    height: 40px;
+    padding-inline: 14px;
+    border-bottom: 1px solid var(--divider-subtle);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    background: var(--sidebar);
+  }
+
+  [data-streamdown="code-block-actions"] {
+    margin: -4px -2px 0 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  [data-streamdown="code-block-body"] {
+    margin: 0;
+    border: 0;
+    border-radius: 0 0 var(--r-xl) var(--r-xl);
+  }
+}

@@ -13,7 +13,8 @@ import { parseConnectorSignIn, signInEnding, type SignInMember } from "./telegra
  * - In Slack DMs (`D...`), Waka posts one normal Block Kit card into the DM (preserving `thread_ts` when in a thread)
  *   via `chat.postMessage` (requires only `chat:write`, not `im:write`), and updates it in place via `chat.update`
  *   when the sign-in finishes, cancels, expires, or fails.
- * - In shared channels/groups, the private link stays in a requester-only ephemeral card (`postEphemeral`). Clicking
+ * - Rooms requiring reply review send that card to the requester's DM by user ID, without the room's thread_ts.
+ * - Other rooms and failed DM sends use a requester-only ephemeral card (`postEphemeral`). Clicking
  *   Connect or Cancel records Slack's `response_url` so the ephemeral card is replaced in place (`replace_original: true`)
  *   when settled, and a late click after settlement still replaces it immediately.
  */

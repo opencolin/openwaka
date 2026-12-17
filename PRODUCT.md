@@ -43,7 +43,7 @@ Standalone pages (no sidebar): sign-in, create team, pick team, accept invitatio
 
 ## Localization
 
-- **Locales**: English (`en`), Simplified Chinese (`zh`) and Brazilian Portuguese (`pt-BR`).
+- **Locales**: English (`en`), Simplified Chinese (`zh`), Brazilian Portuguese (`pt-BR`) and German (`de`).
 - **Console and Docs reader**: the first paint is rendered in the right language on the server: cookie `waka_locale`, then the browser's `Accept-Language`, then English. A signed-in account's saved language is adopted once the session loads.
 - **Switching**: the account menu, the Profile page and the sign-in pages switch without a reload. The choice is stored in the `waka_locale` cookie and in `localStorage` (`waka_locale_preference`), and, when signed in, on the account, which also picks the language of emails. `<html lang>` and the page title follow.
 - **Public pages** (`/`, `/product…`, `/solutions…`, `/playbooks`; the old `/integrations/<channel>` pages redirect to the homepage): the address picks the language (English unprefixed, `/zh`, `/pt-br`). There is no redirect by cookie or browser language; a suggestion bar offers the browser's language instead. Visiting a page does not change the stored preference.

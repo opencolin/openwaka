@@ -2,7 +2,7 @@
 id: approvals
 title: Aprovações
 summary: Algumas ações esperam sua aprovação antes de a Waka rodá-las; você aprova ou recusa no chat, e execuções agendadas nunca aprovam sozinhas.
-source: 754eccfa0c90
+source: 298d31fe02f0
 ---
 
 ## O que faz
@@ -32,7 +32,7 @@ As aprovações funcionam em todos os apps de mensagem. Só quem fez o pedido po
 - WhatsApp: o pedido chega com botões de resposta no idioma da conversa ou uma lista numerada; toque num botão, responda com o número ou com uma palavra curta de confirmação ou cancelamento.
 - iMessage: como no WhatsApp, mas sempre como lista numerada, sem botões.
 - Telegram: o pedido tem botões no idioma da conversa abaixo da mensagem. Só a sua conta vinculada, no seu chat privado com a Waka, pode tocar neles ou responder com uma palavra curta de confirmação ou cancelamento, e um botão de um pedido antigo não responde a um novo.
-- No Slack, só quem pediu a ação pode aprová-la, inclusive participantes externos autorizados. Apenas o membro que recebe a prévia por DM pode publicar ou rejeitar o conteúdo. No [Slack Connect](channel-slack.md), respostas e publicações agendadas passam pela DM por padrão, salvo no modo automático. Aprovar envia o rascunho e os arquivos à thread original e libera os novos Docs para qualquer pessoa com o link. **Rejeitar** exclui o rascunho e os novos Docs. Os botões expiram em 24 horas.
+- No Slack, só quem pediu a ação pode aprová-la, inclusive participantes externos autorizados. Quando as respostas passam por revisão, use os botões na DM para continuar na thread original. Só o membro que recebe a prévia pode publicar ou rejeitar o conteúdo. No [Slack Connect](channel-slack.md), respostas e publicações agendadas passam pela DM por padrão, salvo no modo automático. Aprovar envia o rascunho e os arquivos à thread original e libera os novos Docs para qualquer pessoa com o link. **Rejeitar** exclui o rascunho e os novos Docs. Os botões expiram em 24 horas.
 
 ## Como usar
 

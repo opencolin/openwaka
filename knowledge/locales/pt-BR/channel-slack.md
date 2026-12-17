@@ -2,7 +2,7 @@
 id: channel-slack
 title: A Waka no Slack
 summary: Como conectar o Slack (admins da equipe, "Adicionar ao Slack") e usar a Waka lá: DMs e @menções, threads que ela acompanha por 7 dias, mensagem de apresentação nos canais e quem pode usar.
-source: 6f7fe0bf1897
+source: abb171d80877
 ---
 
 ## O que faz
@@ -28,7 +28,7 @@ Ao entrar em um canal público ou privado, a Waka se apresenta e acompanha a thr
 2. Convide a Waka para cada canal em que as pessoas devem mencioná-la, por exemplo com /invite @Waka. DMs funcionam sem isso.
 3. Mande DM para a Waka ou mencione-a com @ num canal ou thread. O botão "Abrir conversa" no card do Slack leva até a Waka no workspace. Quando o app do Slack estiver com o modo Agent ativado, você também pode começar pelos prompts iniciais nas DMs e usar o botão Parar do Slack para cancelar a sua resposta ativa na thread.
 4. Acompanhamento de threads: a Waka acompanha uma thread enquanto tiver postado nela nos últimos 7 dias (uma resposta, um arquivo ou um resultado agendado). Cada nova postagem da Waka reinicia os 7 dias; mensagens de outras pessoas não. Numa thread acompanhada, você pode responder sem @menção. A Waka responde quando a mensagem é para ela e fica em silêncio quando as pessoas estão conversando entre si.
-5. As aprovações aparecem como botões do Slack. Tarefas agendadas que você cria no Slack entregam o resultado na mesma thread ou DM.
+5. Em canais com revisão de respostas, procure os botões de aprovação e login nas suas DMs. Tarefas agendadas que você cria no Slack entregam o resultado na mesma thread ou DM.
 
 Para desconectar, um admin escolhe "Desconectar" no card do Slack. A Waka sai do workspace e para de responder; remover o app de dentro do Slack tem o mesmo efeito. Adicionar de novo ao mesmo workspace renova a conexão.
 

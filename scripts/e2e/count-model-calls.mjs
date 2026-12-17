@@ -77,7 +77,8 @@ function fakeModelResponse({ prompt }) {
     chunks = [step("tool-call", { toolCallId: "call-" + name, toolName: name, input: JSON.stringify(input) })];
     reason = "tool-calls";
   } else {
-    let reply = text.match(/PONG-[A-Z]+/)?.[0] ?? "File sent.";
+    // Eve can fold messages that arrive together into one turn: answer every marker.
+    let reply = text.match(/PONG-[A-Z]+/g)?.join("\n") ?? "File sent.";
     if (text.includes("The test email is ")) reply = "Got it.";
     if (text.includes("what was that email just now?")) {
       const earlierUserText = prompt.slice(0, userIndex).filter(message => message.role === "user")
