@@ -178,7 +178,7 @@ https://github.com/user-attachments/assets/55673b83-56bd-462c-9376-cb94fe657dba
 4. **启用 AI 回复。** 确保 Vercel 团队有足够的 AI Gateway 额度。新账号需要先在 **AI Gateway** 添加付款卡。项目通过 OIDC 认证，无需填写 `AI_GATEWAY_API_KEY`。
 5. **发送第一条消息。** 打开 `/chat` 即可对话。也可以接入 Slack、Telegram、iMessage 或 [WhatsApp](#whatsapp-ai-政策)，并[配置邮件服务](docs/deploy/self-host-on-vercel.md#set-up-email)来发送登录验证码和团队邀请。
 
-[完整部署指南](docs/deploy/self-host-on-vercel.md) · [环境变量](docs/deploy/env.md)
+[完整部署指南](docs/deploy/self-host-on-vercel.md) · [在 Wasmer 上部署](https://openwaka.com/deploy/wasmer?utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=zh-CN) · [环境变量](docs/deploy/env.md)
 
 ### 用 Docker Compose 运行
 

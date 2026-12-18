@@ -178,7 +178,7 @@ Vercel is the only supported production host for the open source version. You ca
 4. **Enable AI replies.** Make sure your Vercel team has AI Gateway credits. On a new account, add a payment card in **AI Gateway**. The project authenticates via OIDC, so you can leave `AI_GATEWAY_API_KEY` unset.
 5. **Send your first message** at `/chat`. You can also connect Slack, Telegram, iMessage or [WhatsApp](#whatsapp-ai-policy) and [set up email](docs/deploy/self-host-on-vercel.md#set-up-email) for sign-in codes and invitations.
 
-[Full deployment guide](docs/deploy/self-host-on-vercel.md) · [Environment variables](docs/deploy/env.md)
+[Full deployment guide](docs/deploy/self-host-on-vercel.md) · [Deploy on Wasmer](https://openwaka.com/deploy/wasmer?utm_source=github&utm_medium=readme&utm_campaign=launch) · [Environment variables](docs/deploy/env.md)
 
 ### Run with Docker Compose
 

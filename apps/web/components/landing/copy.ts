@@ -43,7 +43,7 @@ export type LandingCopy = {
   openConsole: string;
   start: string;
   seeMore: string;
-  source: { title: string; body: string; deploy: string; releases: string };
+  source: { title: string; body: string; deploy: string; deployWasmer: string; releases: string };
   help: { search: string; empty: string };
   tagline: string;
   byAisa: string;

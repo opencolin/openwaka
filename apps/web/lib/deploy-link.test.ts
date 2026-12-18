@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { captureDeployClick, DEPLOY_CLICK_EVENT, deployClickProperties, deployRedirect, VERCEL_DEPLOY_URL, type DeployClickProperties } from "./deploy-link";
+import { captureDeployClick, DEPLOY_CLICK_EVENT, deployClickProperties, deployRedirect, VERCEL_DEPLOY_URL, WASMER_DEPLOY_URL, type DeployClickProperties } from "./deploy-link";
 
 const env = { POSTHOG_KEY: "phc_test", POSTHOG_HOST: "https://us.i.posthog.com" };
 
@@ -37,11 +37,30 @@ test("redirects to the Vercel clone URL without caching", () => {
   assert.equal(target.searchParams.get("root-directory"), "apps/web");
 });
 
-test("the READMEs' Deploy buttons go through /deploy", () => {
+test("redirects to the Wasmer create-app URL without caching and records the provider", async () => {
+  const later = deferred();
+  const captured: DeployClickProperties[] = [];
+  const req = new Request("https://openwaka.com/deploy/wasmer?utm_source=github&utm_medium=readme", {
+    headers: { referer: "https://github.com/openwaka/openwaka" },
+  });
+  const response = deployRedirect(req, later.schedule, async (properties) => { captured.push(properties); }, "wasmer");
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("location"), WASMER_DEPLOY_URL);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const target = new URL(WASMER_DEPLOY_URL);
+  assert.equal(target.origin + target.pathname, "https://wasmer.io/apps/create");
+  assert.equal(target.searchParams.get("github"), "openwaka/openwaka");
+  await later.run();
+  assert.deepEqual(captured, [{ utm_source: "github", utm_medium: "readme", referrer_host: "github.com", provider: "wasmer" }]);
+});
+
+test("the READMEs' Deploy buttons go through /deploy and /deploy/wasmer", () => {
   for (const file of ["README.md", "README.zh-CN.md", "README.pt-BR.md", "README.de.md"]) {
     const readme = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
     assert.match(readme, /\(https:\/\/openwaka\.com\/deploy\?utm_source=github&utm_medium=readme&utm_campaign=launch[^)]*\)/, file);
+    assert.match(readme, /\(https:\/\/openwaka\.com\/deploy\/wasmer\?utm_source=github&utm_medium=readme&utm_campaign=launch[^)]*\)/, file);
     assert.ok(!readme.includes("vercel.com/new/clone"), `${file} links to Vercel directly`);
+    assert.ok(!readme.includes("wasmer.io/apps/create"), `${file} links to Wasmer directly`);
   }
 });
 

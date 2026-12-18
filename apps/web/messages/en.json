@@ -9,8 +9,9 @@
     "start": "Start free",
     "source": {
       "title": "Host Waka yourself",
-      "body": "Explore the source code, customize a skill or deploy Waka to your own Vercel account. You choose the model, database and file storage.",
+      "body": "Explore the source code, customize a skill or deploy Waka to your own Vercel or Wasmer account. You choose the model, database and file storage.",
       "deploy": "Deploy on Vercel",
+      "deployWasmer": "Deploy on Wasmer",
       "releases": "Release notes"
     },
     "help": {

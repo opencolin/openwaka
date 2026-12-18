@@ -178,7 +178,7 @@ A Vercel é a única plataforma com suporte para produção. Você pode publicar
 4. **Ative as respostas da IA.** Confira se a equipe na Vercel tem créditos no AI Gateway. Se a conta for nova, cadastre um cartão em **AI Gateway**. O projeto usa OIDC para se autenticar, então você pode deixar `AI_GATEWAY_API_KEY` em branco.
 5. **Mande a primeira mensagem** em `/chat`. Se quiser, conecte o Slack, o Telegram, o iMessage ou o [WhatsApp](#política-do-whatsapp-para-ia) e [configure o envio de e-mails](docs/deploy/self-host-on-vercel.md#set-up-email) para os códigos de acesso e os convites.
 
-[Guia completo de instalação](docs/deploy/self-host-on-vercel.md) · [Variáveis de ambiente](docs/deploy/env.md)
+[Guia completo de instalação](docs/deploy/self-host-on-vercel.md) · [Fazer deploy na Wasmer](https://openwaka.com/deploy/wasmer?utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=pt-BR) · [Variáveis de ambiente](docs/deploy/env.md)
 
 ### Como rodar com Docker Compose
 

@@ -178,7 +178,7 @@ Vercel ist der einzige unterstützte Produktions-Host für die Open-Source-Versi
 4. **KI-Antworten aktivieren.** Ihr Vercel-Team muss über AI-Gateway-Guthaben verfügen. Bei einem neuen Konto hinterlegen Sie unter **AI Gateway** eine Zahlungskarte. Das Projekt authentifiziert sich über OIDC, deshalb können Sie `AI_GATEWAY_API_KEY` leer lassen.
 5. **Schicken Sie Ihre erste Nachricht** unter `/chat`. Außerdem können Sie Slack, Telegram oder [WhatsApp](#whatsapp-richtlinie-für-ki) verbinden und [E-Mail einrichten](docs/deploy/self-host-on-vercel.md#set-up-email), für Anmeldecodes und Einladungen.
 
-[Vollständige Anleitung zur Bereitstellung](docs/deploy/self-host-on-vercel.md) · [Umgebungsvariablen](docs/deploy/env.md)
+[Vollständige Anleitung zur Bereitstellung](docs/deploy/self-host-on-vercel.md) · [Auf Wasmer bereitstellen](https://openwaka.com/deploy/wasmer?utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=de) · [Umgebungsvariablen](docs/deploy/env.md)
 
 ### Mit Docker Compose starten
 

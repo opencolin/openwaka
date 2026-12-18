@@ -9,8 +9,9 @@
     "start": "Kostenlos starten",
     "source": {
       "title": "Waka selbst hosten",
-      "body": "Sehen Sie sich den Quellcode an, passen Sie einen Skill an oder stellen Sie Waka in Ihrem eigenen Vercel-Konto bereit. Modell, Datenbank und Dateispeicher wählen Sie selbst.",
+      "body": "Sehen Sie sich den Quellcode an, passen Sie einen Skill an oder stellen Sie Waka in Ihrem eigenen Vercel- oder Wasmer-Konto bereit. Modell, Datenbank und Dateispeicher wählen Sie selbst.",
       "deploy": "Auf Vercel bereitstellen",
+      "deployWasmer": "Auf Wasmer bereitstellen",
       "releases": "Versionshinweise"
     },
     "help": {

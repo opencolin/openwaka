@@ -9,8 +9,9 @@
     "start": "免费使用",
     "source": {
       "title": "自行部署 Waka",
-      "body": "Waka 的代码全部开源。你可以按需修改技能，用自己的 Vercel 账号部署，自选模型、数据库和文件存储服务。",
+      "body": "Waka 的代码全部开源。你可以按需修改技能，用自己的 Vercel 或 Wasmer 账号部署，自选模型、数据库和文件存储服务。",
       "deploy": "在 Vercel 上部署",
+      "deployWasmer": "在 Wasmer 上部署",
       "releases": "更新日志"
     },
     "help": {

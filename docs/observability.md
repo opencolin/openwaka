@@ -174,7 +174,7 @@ Use the same project for both so a visit and its conversions join up. Without a 
 | `waka_connector_connected` | Server | A connector account becomes usable: OAuth completes, or a key is accepted. Starting OAuth sends nothing. A custom MCP server counts when it is added, or when an admin authorizes it if it uses OAuth. Properties: `org_id`, `connector` (the catalog service ID, or `custom_mcp`), `auth` (`oauth`, `api_key`, `custom`, `headers` or `none`), `scope` (`team` or `personal`), `reconnect` (whether an existing account was signed in again). |
 | `waka_connector_disconnected` | Server | A member disconnects a connector account on the web or in a chat, or an admin deletes a custom MCP server. Properties: `org_id`, `connector`. |
 | `waka_payment_received` | Server | Stripe reports a paid invoice with an amount above zero ([payment-event.ts](../apps/web/lib/billing/payment-event.ts)). Attributed to the team's earliest owner, or earliest admin without one, because the webhook names no member. Properties: `org_id`, `kind` (`subscription_started`, `subscription_renewed`, `subscription_upgraded`, `top_up` or `auto_top_up`), `amount` (in major units, such as 20 for $20), `currency`. Later refunds are not subtracted. |
-| `waka_deploy_clicked` | Server | A request to `/deploy`, the address behind the README's **Deploy with Vercel** button. See [Deploy clicks](#deploy-clicks). |
+| `waka_deploy_clicked` | Server | A request to `/deploy` (Vercel) or `/deploy/wasmer` (Wasmer), the addresses behind the site and README deploy buttons. See [Deploy clicks](#deploy-clicks). |
 
 Every event carries `product: "waka"`. Server events also carry `source`: `web` for the web app, `agent` for something done in a chat, `slack` when Slack removed the connection, and `stripe` for payments. They run in Next.js `after` once the response is sent, or in the background in the Eve agent, with a 3-second timeout, no retry, and GeoIP disabled. A delivery failure is logged and never fails the action it records.
 
@@ -182,7 +182,7 @@ Properties hold internal IDs, fixed names and amounts only. Account names, works
 
 ### Deploy clicks
 
-`/deploy` ([route.ts](../apps/web/app/deploy/route.ts), [deploy-link.ts](../apps/web/lib/deploy-link.ts)) answers every request with a 302 to the Vercel clone URL in `VERCEL_DEPLOY_URL` and `Cache-Control: no-store`. After the response is sent it records `waka_deploy_clicked` with the server SDK. The redirect never waits for the event: without `POSTHOG_KEY` and `POSTHOG_HOST` (the usual self-hosted case) nothing is sent, and a failed or slow delivery (2-second timeout, no retry) is logged and dropped.
+`/deploy` ([route.ts](../apps/web/app/deploy/route.ts), [deploy-link.ts](../apps/web/lib/deploy-link.ts)) answers every request with a 302 to the Vercel clone URL in `VERCEL_DEPLOY_URL` and `Cache-Control: no-store`. `/deploy/wasmer` ([route.ts](../apps/web/app/deploy/wasmer/route.ts)) does the same for the Wasmer create-app URL in `WASMER_DEPLOY_URL`. After the response is sent each route records `waka_deploy_clicked` with the server SDK. The redirect never waits for the event: without `POSTHOG_KEY` and `POSTHOG_HOST` (the usual self-hosted case) nothing is sent, and a failed or slow delivery (2-second timeout, no retry) is logged and dropped.
 
 The event is personless (`process_person_profile: false`, a new distinct ID per click) and carries only these properties, each trimmed and cut to 64 characters, plus `product` and `source`:
 
@@ -190,6 +190,7 @@ The event is personless (`process_person_profile: false`, a new distinct ID per 
 | --- | --- |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` | The query parameters of the same name, when present. |
 | `referrer_host` | The host of the `Referer` header, without path or query. |
+| `provider` | `"wasmer"` on `/deploy/wasmer`; omitted on `/deploy`. |
 
 The route reads no cookies, IP address or user agent, and GeoIP is disabled. Links to `/deploy` use these `utm_source` values:
 

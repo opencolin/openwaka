@@ -9,8 +9,9 @@
     "start": "Começar grátis",
     "source": {
       "title": "Hospede a Waka por conta própria",
-      "body": "O código da Waka é aberto. Você pode adaptar uma habilidade ou usar sua conta da Vercel para hospedar a Waka. A escolha do modelo, do banco de dados e do armazenamento é sua.",
+      "body": "O código da Waka é aberto. Você pode adaptar uma habilidade ou usar sua conta da Vercel ou da Wasmer para hospedar a Waka. A escolha do modelo, do banco de dados e do armazenamento é sua.",
       "deploy": "Fazer deploy na Vercel",
+      "deployWasmer": "Fazer deploy na Wasmer",
       "releases": "Notas de versão"
     },
     "help": {
