@@ -279,6 +279,8 @@ describe("imessage binding", () => {
     await seed(`imessage-group-policy:${group}`, { orgId: shop.organizationId, trusted: true });
     await seed(`imessage-group-bot-msg:${group}:m1`, 1);
     await seed(`imessage-group-org:${kept}`, other.organizationId);
+    const space = `spc-${randomUUID()}`;
+    await seed(`imessage-photon-space:${space}`, { threadId: group, agentUserId: "agent", projectId: "project" });
 
     assert.equal(await imessageGroupAccess(group, shop.organizationId), true);
     assert.equal(await imessageGroupAccess(group, other.organizationId), false);
@@ -308,6 +310,10 @@ describe("imessage binding", () => {
       SELECT cache_key FROM chat_state_cache WHERE key_prefix = ${KEY_PREFIX} AND cache_key LIKE 'imessage-group-%'
     `, "objects");
     assert.deepEqual(left.map((row) => row.cache_key), [`imessage-group-org:${kept}`]);
+    const spaces = await db.execute<{ cache_key: string }>(sql`
+      SELECT cache_key FROM chat_state_cache WHERE key_prefix = ${KEY_PREFIX} AND cache_key = ${`imessage-photon-space:${space}`}
+    `, "objects");
+    assert.deepEqual(spaces, []);
     assert.equal(await imessageGroupAccess(group, shop.organizationId), false);
   });
 

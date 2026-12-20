@@ -9,17 +9,22 @@ import {
   createImessageGroupHandoff,
   handleImessageDmHandoffReply,
   handleImessageLifecycleEvent,
+  handlePhotonLifecycleEvent,
   IMESSAGE_GROUP_INTRO,
   IMESSAGE_GROUP_JOIN_HOLD,
   imessageGroupReplyTo,
   isGroupEffectivelyTrusted,
   isImessageGroupDeliveryAllowed,
+  isPhotonAgentMention,
+  normalizePhotonMentionText,
   parseImessageGroupCommand,
   readImessageGroupPolicy,
   shouldReplyInImessageGroup,
+  syncPhotonGroupParticipants,
   writeImessageGroupPolicy,
   type ImessageGroupStore,
 } from "./imessage-group";
+import { photonProvider } from "./imessage-photon";
 import { memoryGrants } from "./memory-scope";
 import { isExternalImessageSender, memberScope, needsUserApproval } from "./tool-support";
 import { sandboxSpace, workspaceDirectory } from "./workspace";
@@ -499,5 +504,157 @@ describe("imessage group helpers", () => {
     });
     assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, trusted), false);
     assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, groupOnly), true);
+  });
+
+  it("extracts Photon parentMessageId in imessageGroupReplyTo", () => {
+    assert.deepEqual(imessageGroupReplyTo({ parentMessageId: "pho_msg_123" }), { messageId: "pho_msg_123" });
+    assert.deepEqual(imessageGroupReplyTo({ parentMessageId: "" }), {});
+  });
+
+  it("recognizes Photon XML mentions targeting Waka's agent user or handle and normalizes commands", () => {
+    const raw = { receivedBy: { id: "pho_usr_agent", handle: "+14155550142" } };
+    assert.equal(isPhotonAgentMention(raw, '<mention id="pho_usr_agent">Assistant</mention> check sales'), true);
+    assert.equal(isPhotonAgentMention(raw, '<mention handle="+14155550142">AI</mention> check sales'), true);
+    assert.equal(isPhotonAgentMention(raw, '<mention id="pho_usr_other">Waka</mention> check sales'), false);
+    assert.equal(isPhotonAgentMention(raw, '<mention id="pho_usr_other">Alice</mention> check sales'), false);
+    assert.equal(isPhotonAgentMention(raw, "plain group chatter"), false);
+    assert.equal(
+      parseImessageGroupCommand(normalizePhotonMentionText(raw, '<mention id="pho_usr_agent">Assistant</mention> untrust this group')),
+      "untrust",
+    );
+    assert.equal(
+      parseImessageGroupCommand(normalizePhotonMentionText(raw, '<mention handle="+14155550142">Waka</mention>, trust this group')),
+      "trust",
+    );
+    assert.equal(
+      parseImessageGroupCommand(normalizePhotonMentionText(raw, '<mention id="pho_usr_other">Waka</mention> untrust this group')),
+      null,
+    );
+  });
+
+  it("accepts only iMessage group messages in photonProvider.isGroup", (t) => {
+    const warn = t.mock.method(console, "warn", () => undefined);
+    const provider = photonProvider({
+      provider: "photon",
+      projectId: "pho_prj_1",
+      apiKey: "",
+      webhookSecret: "",
+      phoneNumber: "+14155550142",
+      line: "+14155550142",
+    });
+    const groupThread = { isDM: false } as Parameters<typeof provider.isGroup>[0];
+    const dmThread = { isDM: true } as Parameters<typeof provider.isGroup>[0];
+    const msg = (raw: unknown) => ({ raw }) as Parameters<typeof provider.isGroup>[1];
+
+    assert.equal(provider.isGroup(groupThread, msg({ platform: "imessage", space: { kind: "group" }, metadata: { transport: "imessage" } })), true);
+    assert.equal(provider.isGroup(dmThread, msg({ platform: "imessage", space: { kind: "group" }, metadata: { transport: "imessage" } })), false);
+    assert.equal(provider.isGroup(groupThread, msg({ platform: "imessage", space: { kind: "direct" }, metadata: { transport: "imessage" } })), false);
+    assert.equal(provider.isGroup(groupThread, msg({ platform: "sms", space: { kind: "group" }, metadata: { transport: "imessage" } })), false);
+    assert.equal(provider.isGroup(groupThread, msg({ platform: "imessage", space: { kind: "group" }, metadata: { transport: "sms" } })), false);
+    assert.equal(provider.isGroup(groupThread, msg({ platform: "imessage", space: { kind: "group" }, metadata: { transport: "rcs" } })), false);
+    assert.equal(provider.isGroup(groupThread, msg({ platform: "imessage", space: { kind: "group" }, metadata: {} })), false);
+    assert.equal(warn.mock.callCount(), 3);
+  });
+
+  it("tracks Photon group participants and handles space.updated join holds and bot removal", async () => {
+    const store = memoryStore();
+    const projectId = "pho_prj_group";
+    const spaceId = "pho_spc_group1";
+    const agentId = "pho_usr_agent";
+    const threadId = `photon:${spaceId}:${agentId}:group`;
+
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-1",
+      trusted: true,
+      trustedByMemberId: "mem-1",
+      trustedAt: "2026-01-01T00:00:00.000Z",
+      joinVersion: 0,
+      pendingJoinHold: null,
+    });
+
+    // Initial inbound group message seeds space ref + participant snapshot without firing a hold.
+    const firstSync = await syncPhotonGroupParticipants({
+      threadId,
+      store,
+      raw: {
+        projectId,
+        receivedBy: { id: agentId },
+        space: { id: spaceId, kind: "group", platform: "imessage", projectId, participantIds: ["pho_usr_1", agentId] },
+      },
+    });
+    assert.deepEqual(firstSync, { kind: "noop" });
+
+    // space.updated adding a new participant triggers a join hold and posts the warning once.
+    const added = await handlePhotonLifecycleEvent({
+      projectId,
+      store,
+      event: {
+        type: "space.updated",
+        data: {
+          projectId,
+          object: { id: spaceId, projectId, platform: "imessage", kind: "group", participantIds: ["pho_usr_1", "pho_usr_2", agentId] },
+        },
+      },
+    });
+    assert.deepEqual(added, { kind: "post", threadId, text: IMESSAGE_GROUP_JOIN_HOLD });
+    const heldPolicy = await readImessageGroupPolicy(store, threadId);
+    assert.equal(heldPolicy?.joinVersion, 1);
+    assert.deepEqual(heldPolicy?.pendingJoinHold?.joinedHandles, ["pho_usr_2"]);
+    assert.equal(isGroupEffectivelyTrusted(heldPolicy), false);
+
+    // Subsequent message with the same participants does not double-post.
+    const repeatSync = await syncPhotonGroupParticipants({
+      threadId,
+      store,
+      raw: {
+        projectId,
+        receivedBy: { id: agentId },
+        space: { id: spaceId, kind: "group", platform: "imessage", projectId, participantIds: ["pho_usr_1", "pho_usr_2", agentId] },
+      },
+    });
+    assert.deepEqual(repeatSync, { kind: "noop" });
+
+    // If another participant appears on message.received before space.updated, sync catches it too.
+    const messageJoin = await syncPhotonGroupParticipants({
+      threadId,
+      store,
+      raw: {
+        projectId,
+        receivedBy: { id: agentId },
+        space: { id: spaceId, kind: "group", platform: "imessage", projectId, participantIds: ["pho_usr_1", "pho_usr_2", "pho_usr_3", agentId] },
+      },
+    });
+    assert.deepEqual(messageJoin, { kind: "post", threadId, text: IMESSAGE_GROUP_JOIN_HOLD });
+    assert.equal((await readImessageGroupPolicy(store, threadId))?.joinVersion, 2);
+
+    // Wrong project is ignored.
+    const wrongProject = await handlePhotonLifecycleEvent({
+      projectId: "pho_prj_other",
+      store,
+      event: {
+        type: "space.updated",
+        data: {
+          projectId: "pho_prj_other",
+          object: { id: spaceId, projectId: "pho_prj_other", platform: "imessage", kind: "group", participantIds: ["pho_usr_1"] },
+        },
+      },
+    });
+    assert.deepEqual(wrongProject, { kind: "noop" });
+    assert.ok(await readImessageGroupPolicy(store, threadId));
+
+    // Removing the agent user from participantIds clears the group's policy and binding.
+    const removed = await handlePhotonLifecycleEvent({
+      projectId,
+      store,
+      event: {
+        type: "space.updated",
+        data: {
+          projectId,
+          object: { id: spaceId, projectId, platform: "imessage", kind: "group", participantIds: ["pho_usr_1", "pho_usr_2"] },
+        },
+      },
+    });
+    assert.deepEqual(removed, { kind: "noop" });
+    assert.equal(await readImessageGroupPolicy(store, threadId), null);
   });
 });

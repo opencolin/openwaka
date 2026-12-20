@@ -2,7 +2,7 @@
 id: who-can-use-waka
 title: Quem pode usar a Waka
 summary: Quem pode falar com a Waka em cada app e quando o Slack Connect permite participantes externos.
-source: 007b706949c4
+source: 96fb7596ac98
 ---
 
 ## O que faz
@@ -37,7 +37,7 @@ O WhatsApp, o Telegram e o iMessage precisam estar configurados na sua instalaç
 - Por padrão, canais compartilhados usam apenas a memória do canal. As [permissões do Slack Connect](channel-slack.md) também podem permitir ler e atualizar a memória da equipe.
 - A memória pessoal só é usada em conversas individuais: chat na web, WhatsApp, Telegram ou iMessage vinculados e DMs no Slack (para quem tem conta completa). Nos canais, a Waka usa a memória da equipe e do canal, conforme o canal permitir. Em um grupo do iMessage, a Waka usa a memória do próprio grupo e também a memória da equipe quando o grupo é confiável.
 - As respostas de IA no WhatsApp são limitadas por região. Por padrão, só números da UE, da Islândia, de Liechtenstein, da Noruega, do Brasil e da Turquia recebem respostas. Outros números podem ser vinculados, mas recebem um aviso "unavailable for this number". O admin da instalação pode desativar essa verificação ou liberar uma equipe para que seus membros vinculados conversem de qualquer região.
-- WhatsApp e Telegram são apenas para conversas privadas: a Waka não participa de grupos no WhatsApp ou no Telegram. No iMessage (Linq), a Waka pode participar de grupos quando chamada pelo nome ou respondida diretamente: cada grupo usa uma sessão compartilhada própria, sem memória pessoal, contas pessoais ou aprovações no grupo; todo grupo começa no modo somente grupo, sem memória da equipe, arquivos da equipe ou contas da equipe, e um membro vinculado liga ou desliga os recursos da equipe (`Waka, trust this group`, `Waka, untrust this group`, `Waka, confirm group`, `Waka, group status`); pessoas não vinculadas só podem perguntar no modo somente grupo, sem dados da equipe e sem dados pagos da web em tempo real, e as anotações guardadas no modo somente grupo ficam separadas das guardadas enquanto o grupo é confiável; pedidos que envolvem dados pessoais são encaminhados ao chat individual da pessoa no iMessage.
+- WhatsApp e Telegram são apenas para conversas privadas: a Waka não participa de grupos no WhatsApp ou no Telegram. No iMessage, a Waka pode participar de grupos quando chamada pelo nome ou respondida diretamente: cada grupo usa uma sessão compartilhada própria, sem memória pessoal, contas pessoais ou aprovações no grupo; todo grupo começa no modo somente grupo, sem memória da equipe, arquivos da equipe ou contas da equipe, e um membro vinculado liga ou desliga os recursos da equipe (`Waka, trust this group`, `Waka, untrust this group`, `Waka, confirm group`, `Waka, group status`); pessoas não vinculadas só podem perguntar no modo somente grupo, sem dados da equipe e sem dados pagos da web em tempo real, e as anotações guardadas no modo somente grupo ficam separadas das guardadas enquanto o grupo é confiável; pedidos que envolvem dados pessoais são encaminhados ao chat individual da pessoa no iMessage.
 - Uma conta do WhatsApp, uma conta do Telegram ou um número do iMessage pertence a um membro da equipe por vez. Para transferir o vínculo para outro membro, confirme no chat vinculado.
 
 ## Equívocos comuns

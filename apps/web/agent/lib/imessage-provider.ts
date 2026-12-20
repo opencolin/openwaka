@@ -32,8 +32,8 @@ export type ImessageProvider = {
    */
   isDirect(thread: Thread, message: Message): boolean;
   /**
-   * Whether this provider accepts group chats for Stage 1 (Linq iMessage groups).
-   * Non-iMessage transports (SMS/RCS) and unsupported providers return false.
+   * Whether this provider accepts group chats (iMessage groups on Linq or Photon).
+   * Non-iMessage transports (SMS/RCS) and unsupported spaces return false.
    */
   isGroup(thread: Thread, message: Message): boolean;
   connect(): Promise<ImessageConnection>;

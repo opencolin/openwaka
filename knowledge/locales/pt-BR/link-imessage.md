@@ -2,7 +2,7 @@
 id: link-imessage
 title: Vincular o iMessage
 summary: Vincule seu número em "Apps de mensagens" para conversar com a Waka no privado pelo Mensagens, responder aprovações digitando e receber arquivos.
-source: d0438cb9dc53
+source: 4dde78000287
 ---
 
 ## O que faz
@@ -30,7 +30,7 @@ Vincular o iMessage dá a você um chat privado e individual com a Waka da sua e
 
 ## Limites
 
-- A sua conversa vinculada é individual. Em instalações que usam o Linq, a Waka também pode participar de um grupo do iMessage e responde quando alguém diz o nome dela ou responde a uma mensagem dela. Um grupo começa no modo só do grupo, sem dados da equipe, até que um membro vinculado diga "Waka, trust this group". Veja [quem pode usar a Waka](who-can-use-waka.md). Nas outras instalações, a Waka ignora conversas em grupo.
+- A sua conversa vinculada é individual. A Waka também pode participar de um grupo do iMessage e responde quando alguém diz o nome dela ou responde a uma mensagem dela. Um grupo começa no modo só do grupo, sem dados da equipe, até que um membro vinculado diga "Waka, trust this group". Veja [quem pode usar a Waka](who-can-use-waka.md).
 - Um número pertence a um membro de cada vez. Vinculá-lo para outra equipe leva o número para lá depois que você responde SIM, e o histórico de conversa antigo não vai junto.
 - Em uma conversa individual, um número não vinculado recebe no máximo uma resposta curta por dia indicando "Apps de mensagens", e nenhum pedido é executado. Quando o administrador passa o número, um número que ele não adicionou não recebe resposta nenhuma.
 - Se a sua instalação trocar o número da Waka ou a configuração do iMessage, "Apps de mensagens" mostra o iMessage como não conectado até você mandar mensagem para a Waka pela nova configuração. Essa mensagem reconecta você sem um código novo. As tarefas agendadas na conversa antiga param; peça de novo.

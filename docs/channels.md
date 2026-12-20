@@ -182,8 +182,8 @@ Waka works with Photon 2.0 projects (IDs start with `pho_prj_`), not with 1.0 (S
 | | Linq | Photon |
 | --- | --- | --- |
 | Webhook signature | [Standard Webhooks](https://www.standardwebhooks.com); a failed check gets 401 | Standard Webhooks; a failed check gets 401 |
-| Webhook events | `message.received`, `message.failed` (logged as `channel.send_failed` with a `linq_<code>` reason), plus group lifecycle events `chat.created` (self-introduction), `participant.added` (new-member hold), and `participant.removed` (cleanup if Waka is removed) | `message.received`, and `message.failed` (logged with a `photon_<code>` reason) |
-| Accepted messages | One-to-one chats on the configured number (iMessage, RCS or SMS), plus iMessage group chats when Waka is addressed or replied to (a group starts untrusted, in group-only mode; one shared trusted session per group for linked members once a linked member trusts it; an isolated external session, a separate channel-memory partition, the scratch workspace and no AIsa tools for outsiders, who are served only while the group is bound to a team that still has a linked member; untrusted groups share that isolation apart from AIsa; per-group trust commands `Waka, trust/untrust/confirm/status`; group state and both memory partitions are removed with the team; and 1:1 private handoff via `SHARE <CODE>` / `CONFIRM SHARE <CODE>`; [`imessage-group.ts`](../apps/web/agent/lib/imessage-group.ts)) | One-to-one chats over iMessage. SMS, RCS and messages from the project's other platforms are ignored, even from a linked number |
+| Webhook events | `message.received`, `message.failed` (logged as `channel.send_failed` with a `linq_<code>` reason), plus group lifecycle events `chat.created` (self-introduction), `participant.added` (new-member hold), and `participant.removed` (cleanup if Waka is removed) | `message.received`, `message.failed` (logged with a `photon_<code>` reason), plus `space.updated` for iMessage group membership changes (new-member join hold and cleanup if Waka is removed) |
+| Accepted messages | One-to-one chats on the configured number (iMessage, RCS or SMS), plus iMessage group chats when Waka is addressed or replied to (a group starts untrusted, in group-only mode; one shared trusted session per group for linked members once a linked member trusts it; an isolated external session, a separate channel-memory partition, the scratch workspace and no AIsa tools for outsiders, who are served only while the group is bound to a team that still has a linked member; untrusted groups share that isolation apart from AIsa; per-group trust commands `Waka, trust/untrust/confirm/status`; group state and both memory partitions are removed with the team; and 1:1 private handoff via `SHARE <CODE>` / `CONFIRM SHARE <CODE>`; [`imessage-group.ts`](../apps/web/agent/lib/imessage-group.ts)) | One-to-one and group chats over iMessage. Groups follow the same rules as on Linq (explicit addressing, untrusted by default, per-group trust, outsider isolation, join hold and 1:1 private handoff; [`imessage-group.ts`](../apps/web/agent/lib/imessage-group.ts)); a native mention of the line counts as addressing Waka, and new participants are also detected from the participant list on each group message. SMS, RCS and messages from the project's other platforms are ignored, even from a linked number |
 | Received files | Downloaded from the URL in the webhook | Downloaded from Photon's API |
 | Sending | HTTPS, with one idempotency key per call | HTTPS, with one idempotency key per call, set by Photon's client |
 | Outgoing formatting | Bold and italics as iMessage text styles | Sent as Markdown, which Photon turns into iMessage text: bold, italics and strikethrough as text styles, inline code as plain text, a link as its text followed by the address |
@@ -222,7 +222,7 @@ The team of the member the sender's handle is linked to. The member is looked up
 
 | Message | Result |
 | --- | --- |
-| From a group chat, or from a sender that is not a phone number or an email | Ignored |
+| From a group chat that does not address or reply to Waka, or from a sender that is not a phone number or an email | Ignored |
 | On Photon, anything that did not come over iMessage | Ignored |
 | To another number of the same Linq account or Photon project (on Photon shared lines, to another project) | Ignored |
 | Neither text nor attachment | Ignored |
@@ -256,13 +256,13 @@ Chat SDK state is stored under the key prefix `imessage:<line>`, where the line 
 
 ### Limits
 
-- 1:1 chats only; group chats are ignored.
+- Group chats require iMessage (blue bubbles) and explicit addressing or a direct reply to Waka. Non-iMessage group traffic (SMS/RCS) is ignored.
 - 120 characters for a link message; 25 MB per file sent.
 - No web sign-in with iMessage.
 - One provider per deployment.
 - Linq's guidance is that a line is meant for conversations; a line that mostly sends messages nobody replied to can be flagged. Linq's free shared line is meant for receiving messages and allows only a few contacts. Photon's [deliverability guidance](https://photon.codes/docs/best-practices/imessage-deliverability) is the same: let people text first, avoid bursts and do not message people cold.
 - On Photon shared lines, the admin adds each member to the Photon project; Waka does not do it. Photon's plans cap the number of people (25 on Free and 100 on Pro as of December 2026, per [Photon's pricing](https://photon.codes/pricing)).
-- Not supported on Photon: group chats, SMS and RCS, polls and message effects, the project's other platforms (WhatsApp, Telegram, email, voice), and adding members to Photon automatically.
+- Not supported on Photon: SMS and RCS, polls and message effects, the project's other platforms (WhatsApp, Telegram, email, voice), and adding members to Photon automatically.
 
 ## Slack
 

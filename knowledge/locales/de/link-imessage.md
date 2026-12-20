@@ -2,7 +2,7 @@
 id: link-imessage
 title: iMessage verknüpfen
 summary: Verknüpfen Sie Ihre Telefonnummer unter Chat-Apps, um in der Nachrichten-App privat mit Waka zu chatten, Freigaben per Textantwort zu beantworten und Dateien zurückzuerhalten.
-source: d0438cb9dc53
+source: 4dde78000287
 ---
 
 ## Überblick
@@ -30,7 +30,7 @@ Mit der iMessage-Verknüpfung haben Sie in der Nachrichten-App einen privaten Ei
 
 ## Grenzen
 
-- Ihr verknüpfter Chat ist ein Eins-zu-eins-Chat. Auf Installationen mit Linq kann Waka auch an einem iMessage-Gruppenchat teilnehmen und antwortet dort, wenn jemand seinen Namen nennt oder ihm antwortet. Eine Gruppe beginnt im Nur-Gruppen-Modus ohne Teamdaten, bis ein verknüpftes Mitglied „Waka, trust this group“ schreibt. Siehe [Wer Waka nutzen kann](who-can-use-waka.md). Auf anderen Installationen ignoriert Waka Gruppenchats.
+- Ihr verknüpfter Chat ist ein Eins-zu-eins-Chat. Waka kann auch an einem iMessage-Gruppenchat teilnehmen und antwortet dort, wenn jemand seinen Namen nennt oder ihm antwortet. Eine Gruppe beginnt im Nur-Gruppen-Modus ohne Teamdaten, bis ein verknüpftes Mitglied „Waka, trust this group“ schreibt. Siehe [Wer Waka nutzen kann](who-can-use-waka.md).
 - Eine Nummer gehört immer nur einem Mitglied. Verknüpfen Sie sie für ein anderes Team, wechselt sie dorthin, sobald Sie mit JA antworten. Der bisherige Unterhaltungsverlauf wird nicht mitgenommen.
 - In einem Eins-zu-eins-Chat erhält eine nicht verknüpfte Nummer einmal am Tag eine kurze Antwort mit dem Hinweis auf Chat-Apps, und es läuft keine Anfrage. Wo Ihr Admin die Nummer weitergibt, erhält eine Nummer, die er nicht hinzugefügt hat, gar keine Antwort.
 - Ändert Ihre Installation ihre Waka-Nummer oder ihre iMessage-Einrichtung, zeigt Chat-Apps iMessage als nicht verbunden an, bis Sie Waka über die neue Einrichtung schreiben. Diese Nachricht verbindet Sie ohne neuen Code wieder. Aufgaben, die im alten Chat geplant wurden, stoppen. Bitten Sie Waka erneut darum.

@@ -2,7 +2,7 @@
 id: who-can-use-waka
 title: 谁能使用 Waka
 summary: 谁能在各聊天应用中使用 Waka，以及 Slack Connect 在哪些情况下允许外部人员提问。
-source: 007b706949c4
+source: 96fb7596ac98
 ---
 
 ## 功能说明
@@ -37,7 +37,7 @@ WhatsApp、Telegram 和 iMessage 必须在你所用的部署上开通，Slack �
 - 共享频道默认仅用频道记忆。[Slack Connect 权限](channel-slack.md)也可以允许读写团队记忆。
 - 个人记忆只在一对一聊天里使用：网页聊天、已关联的 WhatsApp、Telegram 或 iMessage，以及 Slack 私信（限有完整账号的人）。在频道里，Waka 按频道允许的范围使用团队记忆和频道记忆。在 iMessage 群聊里，Waka 使用这个群自己的记忆；群组被信任后，还会使用团队记忆。
 - WhatsApp 上的 AI 回复有地区限制。默认只有欧盟、冰岛、列支敦士登、挪威、巴西和土耳其的号码会收到回复。其他号码可以关联，但会收到“这个号码暂不支持”的通知。部署的管理员可以关闭这项检查，或为指定团队设置例外，让已关联该团队的成员在任何地区都能对话。
-- WhatsApp 和 Telegram 仅支持私聊：Waka 不参与 WhatsApp 或 Telegram 群组。在 iMessage（Linq）中，当有人点名或回复 Waka 时，Waka 可以加入群聊：每个群组使用独立共享会话，不包含个人记忆、个人账号或群内审批；每个群组一开始都处于仅限群组模式，不使用团队记忆、团队文件或团队账号，由已关联成员开启或关闭团队资源（`Waka, trust this group`、`Waka, untrust this group`、`Waka, confirm group`、`Waka, group status`）；未关联的人只能在仅限群组模式下提问，不含团队数据，也不能使用付费的实时网络数据，仅限群组模式下保存的记忆与群组被信任时保存的记忆分开存放；涉及个人数据的请求会转到请求者的一对一 iMessage 聊天中处理。
+- WhatsApp 和 Telegram 仅支持私聊：Waka 不参与 WhatsApp 或 Telegram 群组。在 iMessage 中，当有人点名或回复 Waka 时，Waka 可以加入群聊：每个群组使用独立共享会话，不包含个人记忆、个人账号或群内审批；每个群组一开始都处于仅限群组模式，不使用团队记忆、团队文件或团队账号，由已关联成员开启或关闭团队资源（`Waka, trust this group`、`Waka, untrust this group`、`Waka, confirm group`、`Waka, group status`）；未关联的人只能在仅限群组模式下提问，不含团队数据，也不能使用付费的实时网络数据，仅限群组模式下保存的记忆与群组被信任时保存的记忆分开存放；涉及个人数据的请求会转到请求者的一对一 iMessage 聊天中处理。
 - 一个 WhatsApp 账号、Telegram 账号或 iMessage 号码同一时间只属于一个团队成员。转给其他成员时，需要在已关联的聊天中确认。
 
 ## 常见误解

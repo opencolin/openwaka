@@ -123,6 +123,11 @@ export async function purgeImessageChatState(db: Database, memberIds: readonly s
       WHERE key_prefix LIKE 'imessage:%'
         AND (strpos(cache_key, ${threadId}) > 0 OR right(cache_key, ${suffix.length}) = ${suffix})
     `);
+    // Photon keys a group's Space by the Space ID; the thread is in the value.
+    await db.execute(sql`
+      DELETE FROM chat_state_cache
+      WHERE key_prefix LIKE 'imessage:%' AND left(cache_key, 22) = 'imessage-photon-space:' AND (value::jsonb)->>'threadId' = ${threadId}
+    `);
     await db.execute(sql`DELETE FROM chat_state_lists WHERE key_prefix LIKE 'imessage:%' AND right(list_key, ${threadId.length}) = ${threadId}`);
     await db.execute(sql`DELETE FROM chat_state_locks WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
     await db.execute(sql`DELETE FROM chat_state_queues WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
@@ -177,6 +182,11 @@ export async function purgeImessageGroupState(db: Database, threadIds: readonly 
       DELETE FROM chat_state_cache
       WHERE key_prefix LIKE 'imessage:%' AND left(cache_key, 15) = 'imessage-group-'
         AND (right(cache_key, ${threadId.length}) = ${threadId} OR strpos(cache_key, ${`${threadId}:`}) > 0)
+    `);
+    // Photon keys a group's Space by the Space ID; the thread is in the value.
+    await db.execute(sql`
+      DELETE FROM chat_state_cache
+      WHERE key_prefix LIKE 'imessage:%' AND left(cache_key, 22) = 'imessage-photon-space:' AND (value::jsonb)->>'threadId' = ${threadId}
     `);
     await db.execute(sql`DELETE FROM chat_state_lists WHERE key_prefix LIKE 'imessage:%' AND right(list_key, ${threadId.length}) = ${threadId}`);
     await db.execute(sql`DELETE FROM chat_state_locks WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);

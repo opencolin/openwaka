@@ -56,6 +56,8 @@ const WAKA_ADDRESS_PATTERN = /(?:^|[\s,;:(\["'@])waka(?:$|[\s,;:)\]?!."'])/i;
 const groupOrgKey = imessageGroupOrgCacheKey;
 const groupPolicyKey = (threadId: string) => `imessage-group-policy:${threadId}`;
 const groupIntroKey = (threadId: string) => `imessage-group-intro:${threadId}`;
+const groupParticipantsKey = (threadId: string) => `imessage-group-participants:${threadId}`;
+const photonSpaceKey = (spaceId: string) => `imessage-photon-space:${spaceId}`;
 const botMessageKey = (threadId: string, messageId: string) => `imessage-group-bot-msg:${threadId}:${messageId}`;
 const dmHandoffKey = (dmThreadId: string, code: string) => `imessage-group-handoff:${dmThreadId}:${code}`;
 const dmHandoffCodesKey = (dmThreadId: string) => `imessage-group-handoff-codes:${dmThreadId}`;
@@ -66,16 +68,63 @@ export const IMESSAGE_GROUP_INTRO =
 export const IMESSAGE_GROUP_JOIN_HOLD =
   "Heads up: a new participant joined this group. I've paused team-resource sharing and held any pending private-to-group replies until a linked team member says \"Waka, confirm group\" (or \"Waka, untrust this group\").";
 
-/** Extracts reply-to metadata from a Linq webhook message payload, when present. */
+/** Extracts reply-to metadata from a Linq or Photon webhook message payload, when present. */
 export function imessageGroupReplyTo(raw: unknown): { messageId?: string; isMe?: boolean } {
   const record = raw as {
     reply_to?: { message_id?: unknown; is_from_me?: unknown; sender_handle?: { is_me?: unknown } } | null;
+    parentMessageId?: unknown;
   } | undefined;
   const reply = record?.reply_to;
-  if (!reply || typeof reply !== "object") return {};
-  const messageId = typeof reply.message_id === "string" && reply.message_id ? reply.message_id : undefined;
-  const isMe = reply.is_from_me === true || reply.sender_handle?.is_me === true;
-  return { messageId, isMe };
+  if (reply && typeof reply === "object") {
+    const messageId = typeof reply.message_id === "string" && reply.message_id ? reply.message_id : undefined;
+    const isMe = reply.is_from_me === true || reply.sender_handle?.is_me === true;
+    return { messageId, isMe };
+  }
+  if (typeof record?.parentMessageId === "string" && record.parentMessageId) {
+    return { messageId: record.parentMessageId };
+  }
+  return {};
+}
+
+const PHOTON_MENTION_TAG = /<mention\b([^>]*)>([\s\S]*?)<\/mention>/gi;
+
+function isPhotonAgentMentionTag(attrs: string, inner: string, agentId: string, agentHandle: string, normalizedHandle: string): boolean {
+  if (agentId && attrs.includes(agentId)) return true;
+  if (agentHandle && attrs.includes(agentHandle)) return true;
+  if (normalizedHandle && attrs.includes(normalizedHandle)) return true;
+  if (!attrs.trim() && WAKA_ADDRESS_PATTERN.test(inner.trim())) return true;
+  return false;
+}
+
+/** Returns true when a Photon message contains an XML `<mention ...>` targeting Waka's agent user or handle. */
+export function isPhotonAgentMention(raw: unknown, text: string): boolean {
+  const record = raw as {
+    receivedBy?: { id?: unknown; handle?: unknown };
+    content?: { text?: unknown };
+  } | undefined;
+  const source = typeof record?.content?.text === "string" && record.content.text.includes("<mention")
+    ? record.content.text
+    : text;
+  if (!source.includes("<mention")) return false;
+  const agentId = typeof record?.receivedBy?.id === "string" ? record.receivedBy.id : "";
+  const agentHandle = typeof record?.receivedBy?.handle === "string" ? record.receivedBy.handle : "";
+  const normalizedHandle = agentHandle ? (normalizeImessageHandle(agentHandle) ?? "") : "";
+  for (const match of source.matchAll(PHOTON_MENTION_TAG)) {
+    if (isPhotonAgentMentionTag(match[1] ?? "", match[2] ?? "", agentId, agentHandle, normalizedHandle)) return true;
+  }
+  return false;
+}
+
+/** Replaces Photon XML `<mention ...>` tags targeting Waka with `"Waka"` so group command parsing works on native mentions. */
+export function normalizePhotonMentionText(raw: unknown, text: string): string {
+  if (!text.includes("<mention")) return text;
+  const record = raw as { receivedBy?: { id?: unknown; handle?: unknown } } | undefined;
+  const agentId = typeof record?.receivedBy?.id === "string" ? record.receivedBy.id : "";
+  const agentHandle = typeof record?.receivedBy?.handle === "string" ? record.receivedBy.handle : "";
+  const normalizedHandle = agentHandle ? (normalizeImessageHandle(agentHandle) ?? "") : "";
+  return text.replace(PHOTON_MENTION_TAG, (full, attrs: string, inner: string) =>
+    isPhotonAgentMentionTag(attrs, inner, agentId, agentHandle, normalizedHandle) ? "Waka" : full,
+  );
 }
 
 /**
@@ -411,6 +460,149 @@ export async function handleImessageLifecycleEvent(input: {
   }
 
   return { kind: "noop" };
+}
+
+type PhotonSpaceRef = { threadId: string; agentUserId: string; projectId: string };
+
+function uniqueParticipantIds(rawIds: unknown): string[] | null {
+  if (!Array.isArray(rawIds)) return null;
+  const seen = new Set<string>();
+  for (const id of rawIds) {
+    if (typeof id === "string" && id) seen.add(id);
+  }
+  return [...seen].sort();
+}
+
+async function applyGroupJoinHold(
+  store: ImessageGroupStore,
+  threadId: string,
+  joined: string[],
+): Promise<ImessageLifecycleAction> {
+  const existing = await readImessageGroupPolicy(store, threadId);
+  const boundOrg = existing?.orgId || (await store.get<string>(groupOrgKey(threadId)));
+  // No team owns this group yet, so there is nothing to pause; the first linked member binds it in group-only mode.
+  if (!boundOrg) return { kind: "noop" };
+  const next: ImessageGroupPolicy = {
+    orgId: boundOrg,
+    trusted: existing?.trusted ?? false,
+    trustedByMemberId: existing?.trustedByMemberId ?? null,
+    trustedAt: existing?.trustedAt ?? null,
+    joinVersion: (existing?.joinVersion ?? 0) + 1,
+    pendingJoinHold: { joinedHandles: joined, at: new Date().toISOString() },
+  };
+  await writeImessageGroupPolicy(store, threadId, next);
+  if (!existing?.trusted) return { kind: "noop" };
+  return { kind: "post", threadId, text: IMESSAGE_GROUP_JOIN_HOLD };
+}
+
+/**
+ * Tracks a Photon iMessage group's Space mapping and participant snapshot on every inbound group message.
+ * If new participant IDs appear compared to the last seen snapshot, triggers a join hold before any turn runs.
+ */
+export async function syncPhotonGroupParticipants(input: {
+  raw: unknown;
+  threadId: string;
+  store: ImessageGroupStore;
+}): Promise<ImessageLifecycleAction> {
+  const record = input.raw as {
+    projectId?: unknown;
+    receivedBy?: { id?: unknown };
+    space?: { id?: unknown; kind?: unknown; platform?: unknown; projectId?: unknown; participantIds?: unknown };
+  } | undefined;
+  const space = record?.space;
+  if (!space || space.platform !== "imessage" || space.kind !== "group") return { kind: "noop" };
+  const spaceId = typeof space.id === "string" ? space.id : "";
+  const agentUserId = typeof record?.receivedBy?.id === "string" ? record.receivedBy.id : "";
+  const projectId = typeof record?.projectId === "string"
+    ? record.projectId
+    : typeof space.projectId === "string"
+      ? space.projectId
+      : "";
+  if (spaceId && agentUserId && projectId) {
+    await input.store.set(photonSpaceKey(spaceId), { threadId: input.threadId, agentUserId, projectId } satisfies PhotonSpaceRef);
+  }
+  const current = uniqueParticipantIds(space.participantIds);
+  if (!current || current.length === 0) return { kind: "noop" };
+  const prev = await input.store.get<string[]>(groupParticipantsKey(input.threadId));
+  if (!prev) {
+    await input.store.set(groupParticipantsKey(input.threadId), current);
+    return { kind: "noop" };
+  }
+  const prevSet = new Set(prev);
+  const joined = current.filter((id) => id !== agentUserId && !prevSet.has(id));
+  if (joined.length === 0) {
+    await input.store.set(groupParticipantsKey(input.threadId), current);
+    return { kind: "noop" };
+  }
+  const action = await applyGroupJoinHold(input.store, input.threadId, joined);
+  await input.store.set(groupParticipantsKey(input.threadId), current);
+  return action;
+}
+
+/**
+ * Handles Photon `space.updated` webhooks for iMessage group Spaces:
+ * - clears group policy/binding when the agent user is removed from `participantIds`;
+ * - triggers a join hold when new participant IDs are added to a tracked group.
+ */
+export async function handlePhotonLifecycleEvent(input: {
+  event: unknown;
+  projectId: string;
+  store: ImessageGroupStore;
+}): Promise<ImessageLifecycleAction> {
+  const payload = input.event as {
+    type?: unknown;
+    data?: {
+      projectId?: unknown;
+      object?: {
+        id?: unknown;
+        projectId?: unknown;
+        platform?: unknown;
+        kind?: unknown;
+        participantIds?: unknown;
+      };
+    };
+  } | null;
+  if (!payload || typeof payload !== "object" || payload.type !== "space.updated") return { kind: "noop" };
+  const obj = payload.data?.object;
+  if (!obj || typeof obj !== "object" || obj.platform !== "imessage" || obj.kind !== "group") return { kind: "noop" };
+  const eventProjectId = typeof obj.projectId === "string"
+    ? obj.projectId
+    : typeof payload.data?.projectId === "string"
+      ? payload.data.projectId
+      : "";
+  if (eventProjectId && eventProjectId !== input.projectId) return { kind: "noop" };
+  const spaceId = typeof obj.id === "string" ? obj.id : "";
+  if (!spaceId) return { kind: "noop" };
+
+  const spaceRef = await input.store.get<PhotonSpaceRef>(photonSpaceKey(spaceId));
+  if (!spaceRef || spaceRef.projectId !== input.projectId) return { kind: "noop" };
+
+  const current = uniqueParticipantIds(obj.participantIds);
+  if (!current) return { kind: "noop" };
+
+  if (!current.includes(spaceRef.agentUserId)) {
+    await clearKey(input.store, groupPolicyKey(spaceRef.threadId));
+    await clearKey(input.store, groupOrgKey(spaceRef.threadId));
+    await clearKey(input.store, groupIntroKey(spaceRef.threadId));
+    await clearKey(input.store, groupParticipantsKey(spaceRef.threadId));
+    await clearKey(input.store, photonSpaceKey(spaceId));
+    return { kind: "noop" };
+  }
+
+  const prev = await input.store.get<string[]>(groupParticipantsKey(spaceRef.threadId));
+  if (!prev) {
+    await input.store.set(groupParticipantsKey(spaceRef.threadId), current);
+    return { kind: "noop" };
+  }
+  const prevSet = new Set(prev);
+  const joined = current.filter((id) => id !== spaceRef.agentUserId && !prevSet.has(id));
+  if (joined.length === 0) {
+    await input.store.set(groupParticipantsKey(spaceRef.threadId), current);
+    return { kind: "noop" };
+  }
+  const action = await applyGroupJoinHold(input.store, spaceRef.threadId, joined);
+  await input.store.set(groupParticipantsKey(spaceRef.threadId), current);
+  return action;
 }
 
 /** Records a pending 1:1 private-to-group share/confirmation request for a linked member with an atomically unique short code. */

@@ -119,7 +119,17 @@ const threadOf = (handle: string) => `photon:${spaceOf(handle)}:${AGENT}:direct`
 const newHandle = () => `+1415${randomInt(1_000_000, 10_000_000)}`;
 
 /** `transport` is how the message travelled; null leaves it out. */
-type Received = { platform?: string; transport?: string | null; projectId?: string; kind?: string; line?: string; spaceId?: string; content?: object };
+type Received = {
+  platform?: string;
+  transport?: string | null;
+  projectId?: string;
+  kind?: string;
+  line?: string;
+  spaceId?: string;
+  content?: object;
+  participantIds?: string[];
+  parentMessageId?: string;
+};
 
 /** A signed webhook's event, shaped as Photon sends a received message (see photon2-sample.json in the PR notes). */
 function received(handle: string, text: string, over: Received = {}) {
@@ -129,11 +139,35 @@ function received(handle: string, text: string, over: Received = {}) {
   const agent = { id: AGENT, kind: "agent", handle: over.line ?? LINE, platform, details: { type: over.line === SHARED ? "shared" : "dedicated" }, metadata: {}, projectId: PROJECT };
   const object = {
     id: photonId("msg"), platform, projectId: over.projectId ?? PROJECT, status: "received", content: over.content ?? { type: "text", format: "plain", text },
+    ...(over.parentMessageId ? { parentMessageId: over.parentMessageId } : {}),
     createdAt: at, updatedAt: at, deletedAt: null, timestamps: { receivedAt: at }, metadata: over.transport === null ? {} : { transport: over.transport ?? platform },
     sentBy: sender, receivedBy: agent,
-    space: { id: over.spaceId ?? spaceOf(handle, platform), kind: over.kind ?? "direct", platform, details: {}, metadata: {}, participantIds: [sender.id, AGENT], projectId: PROJECT },
+    space: {
+      id: over.spaceId ?? spaceOf(handle, platform),
+      kind: over.kind ?? "direct",
+      platform,
+      details: {},
+      metadata: {},
+      participantIds: over.participantIds ?? [sender.id, AGENT],
+      projectId: PROJECT,
+    },
   };
   return { id: photonId("evt"), type: "message.received", apiVersion: "2026-07-01", source: `${platform}.photon`, timestamp: at, data: { projectId: PROJECT, object } };
+}
+
+function spaceUpdated(spaceId: string, participantIds: string[]) {
+  const at = new Date().toISOString();
+  return {
+    id: photonId("evt"),
+    type: "space.updated",
+    apiVersion: "2026-07-01",
+    source: "imessage.photon",
+    timestamp: at,
+    data: {
+      projectId: PROJECT,
+      object: { id: spaceId, projectId: PROJECT, platform: "imessage", kind: "group", participantIds, details: {}, metadata: {} },
+    },
+  };
 }
 
 /** A send that Photon reports as failed: the Agent User sent it, and nobody received it. */
@@ -313,6 +347,52 @@ describe("imessage channel through Photon", { concurrency: 1 }, () => {
     // Only a text to the iMessage number itself is logged: an admin would otherwise not know why it got no reply.
     const ignored = warn.mock.calls.map(({ arguments: [text, detail] }) => text === "Ignored a Photon message that did not come over iMessage" && (detail as { transport: string }).transport);
     assert.deepEqual(ignored, ["sms", "rcs", "unknown", "sms", "sms"]);
+  });
+
+  it("handles addressed iMessage group chats on Photon, blocks SMS/RCS group turns, and enforces space.updated join holds", async (t) => {
+    photonEnv();
+    t.mock.method(console, "warn", () => undefined);
+    const handle = newHandle();
+    await link(handle);
+    const senderId = stableId("usr", "imessage", handle);
+    const groupSpace = stableId("spc", "imessage", "group-active", tag);
+    const groupThread = `photon:${groupSpace}:${AGENT}:group`;
+    const startTurns = turns.length;
+
+    // SMS/RCS group messages are still ignored even when addressing Waka.
+    assert.equal((await deliver(signed(received(handle, "Waka, hello", { kind: "group", spaceId: groupSpace, transport: "sms" })))).status, 200);
+    assert.equal(turns.length, startTurns);
+
+    // A new group starts in group-only mode: the first addressed message runs in the isolated external session.
+    const ids = { kind: "group", spaceId: groupSpace, participantIds: [senderId, AGENT] };
+    assert.equal((await deliver(signed(received(handle, "Waka, check sales", ids)))).status, 200);
+    assert.equal(turns.length, startTurns + 1);
+    assert.equal(turns.at(-1)!.address, JSON.stringify([groupThread, orgId, "group", "external"]));
+    assert.equal(turns.at(-1)!.options.auth?.attributes.imessageGroupTrusted, "false");
+
+    // A linked member trusts the group; the command itself starts no turn.
+    assert.equal((await deliver(signed(received(handle, "Waka, trust this group", ids)))).status, 200);
+    assert.equal(turns.length, startTurns + 1);
+
+    // The next addressed message starts a trusted group turn.
+    assert.equal((await deliver(signed(received(handle, "Waka, check sales again", ids)))).status, 200);
+    assert.equal(turns.length, startTurns + 2);
+    const turn = turns.at(-1)!;
+    assert.equal(turn.address, JSON.stringify([groupThread, orgId, "group"]));
+    assert.equal(turn.options.auth?.attributes.imessageChatType, "group");
+    assert.equal(turn.options.auth?.attributes.imessageGroupTrusted, "true");
+
+    // Adding a new participant via space.updated posts the join-hold warning and pauses trust.
+    const beforeHoldRequests = requests.length;
+    assert.equal((await deliver(signed(spaceUpdated(groupSpace, [senderId, "pho_usr_newcomer", AGENT])))).status, 200);
+    const holdSend = requests.slice(beforeHoldRequests).find((req) => req.method === "POST" && req.path.endsWith("/messages"));
+    assert.ok(holdSend, "expected join-hold warning to be sent to Photon group");
+    assert.match(String((holdSend.body as { content?: { text?: string } })?.content?.text ?? ""), /new participant joined/i);
+
+    // While held, the next addressed turn runs in untrusted group-only mode.
+    assert.equal((await deliver(signed(received(handle, "Waka, summarize", { kind: "group", spaceId: groupSpace, participantIds: [senderId, "pho_usr_newcomer", AGENT] })))).status, 200);
+    assert.equal(turns.length, startTurns + 3);
+    assert.equal(turns.at(-1)?.options.auth?.attributes.imessageGroupTrusted, "false");
   });
 
   it("drops a message received by another number of the project when PHOTON_PHONE_NUMBER is set", async () => {

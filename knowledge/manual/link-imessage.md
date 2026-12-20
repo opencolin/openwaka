@@ -36,7 +36,7 @@ Linking iMessage gives you a private one-to-one chat with your team's Waka in th
 
 ## Limits and boundaries
 
-- Your linked chat is one-to-one. On installations that use Linq, Waka can also join an iMessage group chat and answers there when someone says its name or replies to it. A group starts in group-only mode with no team data, until a linked member says "Waka, trust this group". See [who can use Waka](who-can-use-waka.md). On other installations Waka ignores group chats.
+- Your linked chat is one-to-one. Waka can also join an iMessage group chat and answers there when someone says its name or replies to it. A group starts in group-only mode with no team data, until a linked member says "Waka, trust this group". See [who can use Waka](who-can-use-waka.md).
 - One number belongs to one member at a time. Linking it for another team moves it there after you reply YES, and the old conversation history is not carried over.
 - In a one-to-one chat, a number that is not linked gets one short reply a day pointing to Chat apps, and no request runs. Where your admin hands out the number, a number they have not added gets no reply at all.
 - If your installation changes its Waka number or iMessage setup, Chat apps shows iMessage as not connected until you text Waka through the new setup. That message reconnects you without a new code. Tasks scheduled in the old chat stop; ask for them again.

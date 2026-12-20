@@ -16,10 +16,14 @@ import {
   clearImessageGroupHandoff,
   handleImessageDmHandoffReply,
   handleImessageLifecycleEvent,
+  handlePhotonLifecycleEvent,
   imessageGroupIntake,
   imessageGroupReplyTo,
   isImessageGroupDeliveryAllowed,
+  isPhotonAgentMention,
+  normalizePhotonMentionText,
   recordImessageGroupBotMessage,
+  syncPhotonGroupParticipants,
 } from "../lib/imessage-group";
 import { imessageIntake } from "../lib/imessage-intake";
 import { imessageProvider } from "../lib/imessage-provider";
@@ -184,12 +188,22 @@ async function createBridge(settings: ImessageSettings) {
     const { handle, line } = provider.parties(message);
     if (line && line !== settings.line) return;
     if (!message.text.trim() && message.attachments.length === 0) return;
+    if (provider.adapterName === "photon") {
+      const participantSync = await syncPhotonGroupParticipants({ raw: message.raw, threadId: thread.id, store: state });
+      if (participantSync.kind === "post") {
+        const sent = await deliverImessage(participantSync.threadId, participantSync.text).catch(() => undefined);
+        if (sent?.messageId) {
+          await recordImessageGroupBotMessage(state, participantSync.threadId, sent.messageId).catch(() => undefined);
+        }
+      }
+    }
     const replyTo = imessageGroupReplyTo(message.raw);
+    const groupText = provider.adapterName === "photon" ? normalizePhotonMentionText(message.raw, message.text) : message.text;
     const intake = await imessageGroupIntake({
       handle,
       threadId: thread.id,
-      text: message.text,
-      isMention: message.isMention,
+      text: groupText,
+      isMention: message.isMention || (provider.adapterName === "photon" && isPhotonAgentMention(message.raw, message.text)),
       replyToMessageId: replyTo.messageId,
       replyToIsMe: replyTo.isMe,
       store: state,
@@ -218,16 +232,21 @@ async function createBridge(settings: ImessageSettings) {
   }
 
   bridge.bot.onDirectMessage(receiveDirectMessage);
-  if (settings.provider === "linq") {
-    // Chat SDK only routes group threads to mention/pattern handlers (not onDirectMessage).
-    bridge.bot.onNewMention(receiveGroupMessage);
-    bridge.bot.onNewMessage(/[\s\S]*/, receiveGroupMessage);
-  }
+  // Chat SDK only routes group threads to mention/pattern handlers (not onDirectMessage); the provider decides which groups it accepts.
+  bridge.bot.onNewMention(receiveGroupMessage);
+  bridge.bot.onNewMessage(/[\s\S]*/, receiveGroupMessage);
 
   // iMessage has no buttons: an approval is its numbered text, answered by typing.
   installTypedApprovals({ adapter: compiledAdapter(bridge.channel), state, label: "iMessage", renderPrompt: (localized) => localized.fallbackText });
 
-  return { ...bridge, post: connection.post, state, line: settings.line, providerName: settings.provider };
+  return {
+    ...bridge,
+    post: connection.post,
+    state,
+    line: settings.line,
+    providerName: settings.provider,
+    photonProjectId: settings.provider === "photon" ? settings.projectId : null,
+  };
 }
 
 type Bridge = Awaited<ReturnType<typeof createBridge>>;
@@ -301,7 +320,7 @@ async function handleWebhook(request: Request, args: RouteHandlerArgs<ChannelSta
   const active = await configuredImessage();
   const route = active?.channel.routes.find((candidate) => candidate.method === request.method);
   if (!active || !route || route.transport === "websocket") return new Response("iMessage is not configured", { status: 503 });
-  const lifecycleBody = active.providerName === "linq" ? request.clone() : null;
+  const lifecycleBody = request.clone();
   // The adapter checks the provider's signature before it reads the event.
   const response = await route.handler(request, {
     ...args,
@@ -332,7 +351,11 @@ async function handleWebhook(request: Request, args: RouteHandlerArgs<ChannelSta
   });
   if (lifecycleBody && response.ok) {
     const event = await lifecycleBody.json().catch(() => null);
-    const action = await handleImessageLifecycleEvent({ event, line: active.line, store: active.state }).catch(() => ({ kind: "noop" as const }));
+    const action = await (active.providerName === "linq"
+      ? handleImessageLifecycleEvent({ event, line: active.line, store: active.state })
+      : active.photonProjectId
+        ? handlePhotonLifecycleEvent({ event, projectId: active.photonProjectId, store: active.state })
+        : Promise.resolve({ kind: "noop" as const })).catch(() => ({ kind: "noop" as const }));
     if (action.kind === "post") {
       const sent = await deliverImessage(action.threadId, action.text).catch(() => undefined);
       if (sent?.messageId) await recordImessageGroupBotMessage(active.state, action.threadId, sent.messageId).catch(() => undefined);
