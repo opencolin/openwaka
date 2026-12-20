@@ -1,21 +1,21 @@
 ---
 id: scheduled-tasks
 title: Tarefas agendadas e follow-ups
-summary: Peça para a Waka fazer algo mais tarde ou de forma recorrente; os resultados voltam para o chat onde você pediu.
-source: d9e5cf82cefe
+summary: Agende lembretes ou relatórios recorrentes. Os resultados voltam ao chat por padrão. No Slack, você pode escolher um canal para novas publicações.
+source: 2f3fefbd6a0a
 ---
 
 ## O que faz
 
-Uma tarefa agendada faz a Waka executar uma instrução salva mais tarde, como um lembrete, um relatório semanal ou uma checagem periódica. O resultado vai para o chat onde a tarefa foi criada: seu chat na web, no WhatsApp, no Telegram ou no iMessage, ou a thread ou DM no Slack.
+A Waka pode executar uma instrução salva mais tarde, como um lembrete ou um relatório semanal. Por padrão, o resultado volta ao chat, à thread ou à DM de origem. No Slack, peça “Publique o relatório de vendas em #vendas toda segunda às 9h”. Uma nova mensagem nesse ou em outro canal do qual a Waka participa sempre exige aprovação como tarefa da equipe. Confira o canal antes de aprovar.
 
 Os agendamentos podem ser únicos, semanais (em dias escolhidos ou todo dia), mensais (do dia 1 ao 31; meses mais curtos usam o último dia) ou a cada N minutos. Os horários seguem o seu fuso horário no momento da criação (o da conta; se não houver, o da equipe; se não houver, UTC).
 
-Uma tarefa pessoal (o padrão em chats diretos) fica visível só para você e roda em seu nome, com seus arquivos e conexões privados. Uma tarefa da equipe (o padrão em salas compartilhadas do Slack e grupos do iMessage) fica visível para todos os membros e roda em nome da equipe, sem os arquivos ou conexões privados de ninguém.
+Tarefas pessoais são o padrão em conversas diretas. Só você as vê e elas podem usar seus arquivos e contas privados. Tarefas da equipe são o padrão nas conversas compartilhadas do Slack e em grupos do iMessage. Todos os membros podem vê-las e elas só usam recursos da equipe. Em conversas internas verificadas, podem consultar colegas e [atualizar Docs da equipe](online-docs.md).
 
-Uma tarefa pessoal roda neste chat, continuando a conversa, ou separadamente a cada vez. Uma execução separada começa do zero e só vê a instrução, a memória da própria tarefa e os três últimos resultados. As tarefas da equipe sempre rodam separadamente. As tarefas criadas na página "Tarefas agendadas" do app web são sempre pessoais e rodam separadamente a cada vez, enviando os resultados para o seu chat na web ou, se você escolher ali, para o seu chat vinculado do WhatsApp, do Telegram ou do iMessage.
+Uma tarefa pessoal pode continuar a conversa ou rodar separadamente. As da equipe sempre rodam separadamente. Uma execução separada começa com a instrução, a memória da tarefa e os três últimos resultados. Tarefas criadas na página de agendamentos são pessoais e rodam separadamente. O resultado vai para o chat na web ou para o WhatsApp, Telegram ou iMessage vinculado que você escolher.
 
-Quando seu pedido depende de algo que ainda não está pronto, como um relatório que ainda está sendo preparado ou a resposta de alguém, a Waka agenda o próprio follow-up e avisa quando vai ser.
+No Slack interno, as tarefas podem [resumir mensagens e arquivos de canais](channel-slack.md). Se faltar um relatório ou uma resposta, a Waka pode agendar uma nova consulta e avisar quando.
 
 ## Disponibilidade e pré-requisitos
 
@@ -25,7 +25,7 @@ Disponível no chat na web com login, nos chats vinculados do WhatsApp, do Teleg
 
 - Criar: "Todo dia útil às 9, resuma as pendências abertas de ontem." A Waka mostra os detalhes e salva depois que você aprovar.
 - Listar: "Quais tarefas eu tenho?"
-- Alterar: peça para editar, pausar ou retomar a tarefa.
+- Edite, pause ou retome uma tarefa no chat. No Slack, peça “Mude meu relatório semanal para #vendas”. Ao aprovar o canal, você mantém a tarefa e o histórico de execuções. O novo destino usa uma memória separada. A Waka precisa estar no canal. Em canais privados ou compartilhados, você também precisa participar.
 - Cancelar: é definitivo e precisa de aprovação. Para parar por enquanto, pause; os horários perdidos são pulados.
 - E-mail: quando o e-mail está configurado na instalação, uma tarefa que entrega no chat web também envia por e-mail o início de cada novo resultado e um aviso quando uma execução falha. Veja [E-mails da Waka](email-notifications.md).
 - Se você clicar em Executar agora outra vez em menos de um minuto, a Waka poderá mostrar a mesma execução e seu resultado. Aguarde um minuto antes de tentar de novo. A aba Execuções atualiza a execução selecionada por até dois minutos enquanto ela estiver em andamento. A tarefa precisa continuar ativa e você ainda precisa ter permissão para gerenciá-la.
@@ -35,7 +35,7 @@ Disponível no chat na web com login, nos chats vinculados do WhatsApp, do Teleg
 
 ## Limites
 
-- Tarefas pessoais no Slack exigem uma DM verificada. Membros podem agendar tarefas da equipe em canais internos verificados, DMs em grupo e [canais do Slack Connect](channel-slack.md) habilitados. Por padrão, o membro que criou a tarefa recebe uma prévia por DM. Com pedidos externos e envio automático habilitados, participantes externos podem agendar tarefas da equipe no fuso do workspace e gerenciá-las nesse canal. Voltar à prévia bloqueia essas postagens até que um membro crie uma tarefa ou o envio automático seja reativado. Destinos externos pausados ou não verificados bloqueiam a entrega.
+- Tarefas pessoais no Slack exigem uma DM verificada. Membros podem agendar tarefas da equipe em canais internos verificados, DMs em grupo e [canais do Slack Connect](channel-slack.md) habilitados. No Slack Connect, quem criou a tarefa recebe uma prévia por DM por padrão. Com pedidos externos e envio automático habilitados, participantes externos só podem agendar e gerenciar tarefas da equipe nesse canal, no fuso do workspace. Voltar à prévia bloqueia essas postagens até que um membro crie uma tarefa ou o envio automático seja reativado. Destinos externos pausados ou não verificados bloqueiam a entrega.
 - Em um grupo confiável do iMessage, membros vinculados podem agendar tarefas da equipe entregues no grupo. Tarefas pessoais exigem um chat 1:1.
 - Até 30 tarefas ativas ou pausadas por membro em cada equipe, ao criar pelo chat.
 - Repetição a cada N minutos: no mínimo 10 minutos (30 minutos em algumas instalações próprias) e no máximo 31 dias.
@@ -44,7 +44,7 @@ Disponível no chat na web com login, nos chats vinculados do WhatsApp, do Teleg
 - Uma tarefa pode ter um orçamento pré-aprovado de dados AIsa por execução, definido com sua aprovação no chat ou na página "Tarefas agendadas". Consultas pagas da AIsa dentro desse orçamento rodam automaticamente em cada execução agendada; aumentar ou habilitar o orçamento, ou alterar a instrução, o agendamento, a visibilidade ou retomar a tarefa no chat pede sua aprovação. Voltar uma tarefa da equipe para pessoal também exige informar a instrução completa para você revisar o que rodará em seu nome.
 - Uma execução não pode criar tarefas nem fazer outras ações que precisam de aprovação. Ela pode cancelar a própria tarefa pessoal ou adiar uma tarefa única (até 3 vezes dentro de 7 dias após a criação, quando a tarefa não tem orçamento positivo explícito de dados AIsa).
 - Só quem criou uma tarefa pessoal pode gerenciá-la. Qualquer membro pode pausar uma tarefa da equipe; as outras alterações precisam de quem a criou ou de um admin.
-- Numa tarefa criada no WhatsApp, no Telegram, no iMessage ou no Slack, somente quem a criou pode alterar a instrução (no chat ou na página "Tarefas agendadas"). Você não pode mudar onde ela entrega nem rodá-la agora pelo app web; para mover para outro chat, cancele e crie uma nova. Você ainda pode renomear, mudar o agendamento ou o orçamento de dados AIsa e pausar ou retomar. O mesmo vale para uma tarefa que você envia ao Telegram ou ao iMessage pela página "Tarefas agendadas".
+- Só quem criou uma tarefa no WhatsApp, Telegram, iMessage ou Slack pode mudar a instrução. Na web, não é possível mover essas tarefas nem executá-las na hora. No Slack, quem criou uma tarefa de equipe do Slack pode mudar a entrega para novas mensagens neste ou em outro canal do qual a Waka participa. Participantes externos só podem fazer isso no canal original. Para receber em uma DM ou em outro app, crie uma tarefa lá e cancele a anterior separadamente.
 
 ## Equívocos comuns
 

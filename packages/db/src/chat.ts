@@ -1,5 +1,5 @@
 import * as tables from "./schema";
-import { db, hasDatabaseError, requireRow } from "./client";
+import { db, requireRow, type Database } from "./client";
 import { eq } from "drizzle-orm";
 
 
@@ -34,7 +34,7 @@ export async function ensureChat(input: {
   channelId: string;
   threadRootId?: string;
   chatType: ChatType;
-}) {
+}, database: Database = db) {
   const threadRootId = input.threadRootId ?? "";
   const key = {
       organizationId: input.organizationId,
@@ -42,18 +42,12 @@ export async function ensureChat(input: {
       channelId: input.channelId,
       threadRootId,
   };
-  const existing = await db.query.chat.findFirst({ where: key }).then((row) => row ?? null);
+  const existing = await database.query.chat.findFirst({ where: key }).then((row) => row ?? null);
   if (existing) {
     if (existing.chatType === input.chatType) return existing;
-    return db.update(tables.chat).set({ chatType: input.chatType }).where(eq(tables.chat.id, existing.id)).returning().then(([row]) => requireRow(row));
+    return database.update(tables.chat).set({ chatType: input.chatType }).where(eq(tables.chat.id, existing.id)).returning().then(([row]) => requireRow(row));
   }
-  try {
-    return await db.insert(tables.chat).values({ ...input, threadRootId }).returning().then(([row]) => requireRow(row));
-  } catch (error) {
-    // The unique key makes concurrent first messages for the same chat resolve to one row.
-    if (hasDatabaseError(error, "23505")) {
-      return db.query.chat.findFirst({ where: key }).then(requireRow);
-    }
-    throw error;
-  }
+  // A concurrent first message may have created the chat. A unique violation would abort a caller's transaction.
+  const [created] = await database.insert(tables.chat).values({ ...input, threadRootId }).onConflictDoNothing().returning();
+  return created ?? database.query.chat.findFirst({ where: key }).then(requireRow);
 }

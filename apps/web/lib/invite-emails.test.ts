@@ -4,9 +4,10 @@ import { describe, it } from "node:test";
 import { normalizeInviteEmail, parseInviteEmails } from "./invite-emails";
 
 describe("normalizeInviteEmail", () => {
-  it("trims and lowercases valid addresses and rejects malformed or Slack placeholder emails", () => {
+  it("trims and lowercases valid addresses and rejects malformed or channel placeholder emails", () => {
     assert.equal(normalizeInviteEmail("  Alice@Example.COM "), "alice@example.com");
     assert.equal(normalizeInviteEmail("nope"), null);
+    assert.equal(normalizeInviteEmail("  channel@WhatsApp.Invalid "), null);
     assert.equal(normalizeInviteEmail("slack-t1-u1@slack.invalid"), null);
   });
 });

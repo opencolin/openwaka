@@ -46,6 +46,7 @@ export function visible(messages: Fields[]) {
 
 export class Live extends Case {
   readonly requests: Model[] = [];
+  readonly grants = new Map<string, { subject: string; provider: string; config: string }>();
   readonly observers: Promise<void>[] = [];
   readonly turns: EveEvalTurn[] = [];
   readonly subjects = new Set<string>();
@@ -129,7 +130,7 @@ export class Live extends Case {
   }
 
   async post(web: Web, text: string, files: Fields[] = [], metadata: Fields = {}) {
-    if (text.length > 12) this.markers.add(text);
+    if (text.length > 12) this.markers.add(JSON.stringify(text).slice(1, -1));
     const delivery = await web.send(text, metadata, files);
     if (this.webAdmissions) this.webAdmissions.push(delivery.status);
     else this.check(delivery.status, "Web accepted " + (this.turns.length + 1), 200);

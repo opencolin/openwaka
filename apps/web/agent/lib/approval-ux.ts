@@ -1,3 +1,4 @@
+import { slackPreviewMrkdwn } from "./slack-markdown";
 import { offeredBudget } from "../../lib/aisa-choices";
 import { slackBatchControls } from "./batch-channel-controls";
 import { batchRows, whatsappBatchText } from "../../lib/batch-selection";
@@ -11,6 +12,20 @@ import {
   type ApprovalDecision,
 } from "../../lib/approval-copy";
 import type { Locale } from "../../lib/locale";
+
+import { rejectedApproval } from "./product-events";
+import { sameInteractiveRequester, type MemberAuth } from "./tool-support";
+
+export function sameMemberResponder({ request, response }: {
+  request: { principal?: MemberAuth["current"] };
+  response: { principal: MemberAuth["current"] };
+}) {
+  if (sameInteractiveRequester(request.principal, response.principal)) {
+    return { status: "allowed" as const };
+  }
+  rejectedApproval(response.principal, "wrong_requester");
+  return { status: "rejected" as const, reason: "Only the person who requested this action can answer." };
+}
 
 export type PendingApprovalRecord = {
   interactionId: string;
@@ -338,6 +353,12 @@ function escapeSlackMrkdwn(value: string): string {
   return out + escapeSlackTextChunk(value.slice(lastIndex));
 }
 
+function slackDmPreview(lines: string[], headerLines: number) {
+  const header = escapeSlackTextChunk(lines.slice(0, headerLines).join("\n"));
+  const body = slackPreviewMrkdwn(lines.slice(headerLines).join("\n"));
+  return [header, body].filter(Boolean).join("\n");
+}
+
 function truncateSlackMrkdwn(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max - 1).replace(/(?:<[@#]?[^>\s]*|&[a-z#0-9]*)$/i, "");
@@ -360,22 +381,24 @@ function localizeSlackSettledControls(
   outcome: string | undefined,
   locale: Locale,
   answeredBy?: string,
+  dm = false,
 ): SlackCardMessageLike {
   const mention = answeredBy ? `<@${answeredBy}>` : undefined;
   const label = localizeApprovalOutcome(outcome, locale, mention);
   const icon = outcome === "accepted" ? ":white_check_mark:" : outcome === "declined" ? ":no_entry_sign:" : ":information_source:";
   const summaryLine = `${icon} *${label}*`;
-  const text = `${truncateSlackMrkdwn(escapeSlackMrkdwn(prompt), 2900)}\n${summaryLine}`;
+  const details = dm ? slackDmPreview(prompt.split("\n"), 2) : escapeSlackMrkdwn(prompt);
+  const text = `${truncateSlackMrkdwn(details, 2900)}\n${summaryLine}`;
   return {
-    blocks: [{ type: "section", text: { type: "mrkdwn", text } }],
+    blocks: [{ type: "section", text: { type: "mrkdwn", text, ...(dm && { verbatim: true }) } }],
     text: label,
   };
 }
 
-function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, locale: Locale, structured: boolean): readonly SlackBlock[] {
+function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, locale: Locale, structured: boolean, dm: boolean): readonly SlackBlock[] {
   const localized = localizeSlackOpenBlock(blocks, locale) as SlackBlock[];
-  const offer = offeredBudget(prompt);
-  const lines = prompt.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const offer = dm ? undefined : offeredBudget(prompt);
+  const lines = dm ? prompt.split("\n") : prompt.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (lines.length < 2 && !structured) return localized;
 
   const [heading, ...detailLines] = lines;
@@ -383,7 +406,9 @@ function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, 
   const shortHeading = (heading?.length ?? 0) <= 140;
   const title = shortHeading ? heading : { en: "Review this request", zh: "请核对这项操作", "pt-BR": "Confira esta solicitação", de: "Anfrage prüfen" }[locale];
   const details = (shortHeading ? detailLines : lines).join("\n");
-  const detailText = structured ? { type: "plain_text", text: details } : { type: "mrkdwn", text: truncateSlackMrkdwn(escapeSlackMrkdwn(details), 2900) };
+  const detailText = dm
+    ? { type: "mrkdwn", verbatim: true, text: truncateSlackMrkdwn(slackDmPreview(shortHeading ? detailLines : lines, shortHeading ? 1 : 2), 2900) }
+    : structured ? { type: "plain_text", text: details } : { type: "mrkdwn", text: truncateSlackMrkdwn(escapeSlackMrkdwn(details), 2900) };
   function buttons(elements: SlackBlock[]) {
     if (!offer) return elements;
     return elements.flatMap(button => button.value === "approve" ? [button, {
@@ -429,13 +454,14 @@ export function localizeSlackApprovalCard(
   const locale = inferApprovalLocale(card.interaction.request.prompt, fallbackLocale);
   // Eve's Slack container otherwise puts the full prompt in its short title and shows raw arguments below it.
   const tool = card.interaction.call?.name;
-  const structured = tool === "connector_execute_action" || tool === "connector_execute_batch" || tool === "aisa_run" || tool === "aisa_set_budget" || tool === "delete_doc";
+  const dm = tool === "send_slack_dm";
+  const structured = dm || tool === "connector_execute_action" || tool === "connector_execute_batch" || tool === "aisa_run" || tool === "aisa_set_budget" || tool === "delete_doc";
   const scheduledTask = tool === "schedule_task" || tool === "update_scheduled_task" || tool === "cancel_scheduled_task";
   if (locale === "en" && !structured && !scheduledTask) return parts;
 
   if (card.interaction.status === "open" && card.interaction.answer === undefined) {
     const prompt = card.interaction.request.prompt;
-    const blocks = localizeSlackOpenBlocks(parts.controls.blocks, prompt, locale, structured);
+    const blocks = localizeSlackOpenBlocks(parts.controls.blocks, prompt, locale, structured, dm);
     return { ...parts, controls: { ...parts.controls, blocks:
       tool === "connector_execute_batch" && card.interaction.interactionId
         ? slackBatchControls(blocks, prompt, card.interaction.interactionId, locale) : blocks } };
@@ -448,6 +474,7 @@ export function localizeSlackApprovalCard(
       effectiveSlackOutcome(card.interaction.outcome, card.interaction.answer),
       locale,
       card.answeredBy,
+      dm,
     ),
   };
 }

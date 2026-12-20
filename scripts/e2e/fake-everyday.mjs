@@ -13,13 +13,18 @@ export function checkCeiling(f) {
 
 // The outer shim changes only the image of an actual session. Keep the existing
 // no-network, no-pull and session-specific Slack seeding wrapper underneath it.
-export async function officeFixture(blobs, workflows = false) {
+export async function officeFixture(blobs, workflows = false, core = false) {
   const image = "waka-everyday-office:ab54608e02d2";
   const script = await readFile(new URL("../../apps/web/evals/everyday/office.py", import.meta.url));
   const inputs = JSON.parse(execFileSync("docker", ["run", "--rm", "--pull=never", "--network", "none", "-i",
     image, "python3", "-"], { input: script, encoding: "utf8", timeout: 30000 }));
   if (workflows) {
     const generate = await readFile(new URL("../../apps/web/evals/workflows/inputs.py", import.meta.url));
+    Object.assign(inputs, JSON.parse(execFileSync("docker", ["run", "--rm", "--pull=never", "--network", "none", "-i",
+      image, "python3", "-"], { input: generate, encoding: "utf8", timeout: 30000 })));
+  }
+  if (core) {
+    const generate = await readFile(new URL("../../apps/web/evals/core/inputs.py", import.meta.url));
     Object.assign(inputs, JSON.parse(execFileSync("docker", ["run", "--rm", "--pull=never", "--network", "none", "-i",
       image, "python3", "-"], { input: generate, encoding: "utf8", timeout: 30000 })));
   }
@@ -64,6 +69,10 @@ export function paidResponse(fixture, name, args) {
   if (name === "batch_get_schema") return { tools: args.tools.includes(schema.name) ? { [schema.name]: schema } : {} };
   if (!["batch_quote", "batch_use"].includes(name)) return {};
   return { results: args.calls.map(({ call_id, tool, arguments: input }) => {
+    if (tool === schema.name && name === "batch_quote" && fixture.validateQuote) {
+      const error = fixture.validateQuote(input);
+      if (error) return { call_id, successful: false, error };
+    }
     const result = tool === schema.name && read(input);
     if (!result) return { call_id, successful: false, error: { type: "validation" } };
     if (name === "batch_quote") return { call_id, successful: true, data: {

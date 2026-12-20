@@ -889,6 +889,7 @@ test("AIsa locates rejected inputs without reflecting messages, credentials or a
   const tools = aisaTools(env)!;
   await assert.rejects(async () => tools.aisa_quote.execute(input, ctx), (err: Error) => {
     assert.match(err.message, /#1.*forecast.*city.*invalid_arguments/);
+    assert.match(err.message, /aisa_get_schema/);
     assert.doesNotMatch(err.message, /secret_key|private_value|other_value/);
     return true;
   });

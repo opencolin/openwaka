@@ -170,7 +170,7 @@ export async function startLocalEvals(mode, { services = {} } = {}) {
         if (matches.length === 1) {
           return matches[0].model(data, request.signal, live ? () => nativeFetch(request) : undefined);
         }
-        if (!live || prompt.includes("<slack_message>")) {
+        if (!live || prompt.includes("<slack_message>") || (process.env.WAKA_CORE_EVALS === "1" && cases.size)) {
           errors.push("Uncorrelated model request");
           throw new Error(errors.at(-1));
         }

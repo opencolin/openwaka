@@ -114,27 +114,30 @@ To add a case, create a `*.eval.ts` file under [apps/web/evals/](../apps/web/eva
 
 ### Parallel offline CI
 
-[CI](../.github/workflows/ci.yml) runs 100 offline cases in two parallel jobs with independent PostgreSQL services and a cached Eve image. Each job runs its suites sequentially in its own checkout. No Gateway credentials are required.
+[CI](../.github/workflows/ci.yml) runs 128 offline cases in five parallel jobs. Each job has a 20-minute timeout, its own checkout and PostgreSQL service, and pulls the pinned Eve image. No Gateway credentials are required.
 
-| Required job | First suite | Second suite | Total |
-| --- | --- | --- | --- |
-| `slack-baseline` | Slack (22) | User cases (26) | 48 |
-| `everyday-baseline` | Everyday (26) | Workflows (26) | 52 |
+| Job | Command | Cases |
+| --- | --- | ---: |
+| `slack-baseline` | `pnpm evals:slack:baseline` | 24 |
+| `user-cases-baseline` | `pnpm evals:user-cases:baseline` | 26 |
+| `everyday-baseline` | `pnpm evals:everyday:baseline` | 26 |
+| `workflows-baseline` | `pnpm evals:workflows:baseline` | 26 |
+| `core-baseline` | `pnpm evals:core:baseline` | 26 |
 
-The second job also installs Firefox and its Linux dependencies with the locked Playwright Core CLI. The `ci-pass` gate requires both jobs and the test matrix to succeed on code changes and all three to skip on docs-only changes. [The script test](../scripts/ci-baselines.test.mjs) exercises the actual gate.
+Only `workflows-baseline` installs Firefox and its Linux dependencies with the locked Playwright Core CLI. The `ci-pass` gate requires all five jobs and the test matrix to succeed on code changes and skip on docs-only changes. [The script test](../scripts/ci-baselines.test.mjs) exercises both paths and checks each suite against its manifest.
 
 ### Slack evals
 
-The [versioned baseline](../apps/web/evals/slack/baseline.json) records verdicts and hard gates for S01–S50. The [runner](../scripts/run-slack-baseline.mjs) compares each strict run's new `summary.json` with those records.
+The [versioned baseline](../apps/web/evals/slack/baseline.json) records verdicts and hard gates for S01–S53. The [runner](../scripts/run-slack-baseline.mjs) compares each strict run's new `summary.json` with those records.
 
-- `pnpm evals:slack:baseline` is the $0 CI check on every code PR and push to `main`. All 22 cases must pass with no errors or skips. The 21 protocol cases must pass at least 824 hard gates and the billing case at least 40 (864 total). Use local Postgres and Docker. On a fresh machine, run the [CI job's Docker pull command](../.github/workflows/ci.yml) once before running offline. No API keys are needed.
+- `pnpm evals:slack:baseline` is the $0 CI check on every code PR and push to `main`. All 25 cases must pass with no errors or skips. The 24 protocol cases must pass at least 891 hard gates and the billing case at least 43 (934 total). Use local Postgres and Docker. On a fresh machine, run the [CI job's Docker pull command](../.github/workflows/ci.yml) once before running offline. No API keys are needed.
 - `pnpm evals:slack:live` uses a development `AI_GATEWAY_API_KEY` from the shell or root `.env` on demand. It prints `REGRESSED`, `IMPROVED` or `UNCHANGED` per case. A lost pass or a failed deterministic check fails the command even if another case improves.
 
 The live baseline combines a full run with targeted rechecks for S18, S38 and S40 (22/26 passes). The prompt baseline uses the full run (1/2). It holds S15 to its 8/8 result. A later individual run scored 7/8 when focus reached 97% against the 98% threshold.
 
 The `pnpm test` shards include [assertion tests](../apps/web/evals/slack/assertions.test.ts) and a [drift test](../apps/web/evals/slack/baseline.test.ts) for case files, primary lane tags and counts. When changing coverage, review the new per-case results and update the manifest and lane floors in the same change. The runner never rewrites the baseline.
 
-[Slack cases](../apps/web/evals/slack/) skip unless opted in. Run each mode in a separate local process. The 21 protocol cases, one billing case and 26 live cases send signed events to the local Eve server. They use disposable PostgreSQL, local blobs, Docker without network access, and loopback Slack and connector services. Protocol and billing use scripted provider responses and need no credentials. Only the billing process enables credits and leases on the disposable database. Live and prompt cases spend development Gateway credits, including any judge calls. The two prompt cases use shipped instructions and in-memory tools without starting the Slack fixtures.
+[Slack cases](../apps/web/evals/slack/) skip unless opted in. Run each mode in a separate local process. The 24 protocol cases, one billing case and 26 live cases send signed events to the local Eve server. They use disposable PostgreSQL, local blobs, Docker without network access, and loopback Slack and connector services. Protocol and billing use scripted provider responses and need no credentials. Only the billing process enables credits and leases on the disposable database. Live and prompt cases spend development Gateway credits, including any judge calls. The two prompt cases use shipped instructions and in-memory tools without starting the Slack fixtures.
 
 ```bash
 pnpm --filter @waka/web exec tsx --test evals/slack/assertions.test.ts evals/slack/baseline.test.ts
@@ -144,13 +147,13 @@ WAKA_SLACK_EVALS=1 WAKA_SLACK_EVAL_MODE=prompt pnpm --filter @waka/web evals sla
 WAKA_MEMBER_EVALS=1 WAKA_SLACK_EVALS=1 WAKA_SLACK_EVAL_MODE=live pnpm --filter @waka/web evals slack --tag slack-live --max-concurrency 2
 ```
 
-Use a single ID such as `slack/S37` in place of the folder and tag for a targeted run. S38 runs the web sign-in handlers locally with a synthetic session and provider. S44 creates a fresh tool definition against a parked interaction. S48 evicts one receiver event ID and retries against the same session store. Neither test restarts the server process. Inspect each case's logs and assertions in `apps/web/.eve/evals/`. Count a judge batch once. An interrupted stream can lack final usage, so a partial sum is a lower bound. The unlisted Slack history limit has a separate [process-isolated regression](../apps/web/agent/lib/slack-unlisted.test.ts).
+Use a single ID such as `slack/S37` in place of the folder and tag for a targeted run. S38 runs the web sign-in handlers locally with a synthetic session and provider. S44 creates a fresh tool definition against a parked interaction. S48 evicts one receiver event ID and retries against the same session store. Neither test restarts the server process. [S49](../apps/web/evals/slack/S49.eval.ts) checks thread controls at zero balance. [S52](../apps/web/evals/slack/S52.eval.ts) covers channel discovery, private-channel denial, a cross-channel read, approved DM delivery and isolation in Slack Connect. [S53](../apps/web/evals/slack/S53.eval.ts) uses signed webhooks to mute a thread, resume it with cached context, stop a running turn and approve a team task move before dispatching a top-level channel post. Inspect each case's logs and assertions in `apps/web/.eve/evals/`. Count a judge batch once. An interrupted stream can lack final usage, so a partial sum is a lower bound. The unlisted Slack history limit has a separate [process-isolated regression](../apps/web/agent/lib/slack-unlisted.test.ts).
 
 ### User case evals
 
 The [manifest](../apps/web/evals/user-cases/baseline.json) records the category, mode, group, verdict and minimum deterministic and semantic gate counts for each of U01–U50. The [runner](../scripts/run-user-case-baseline.mjs) checks a fresh Eve summary for each group. A missing or duplicate case, error, skip, failed gate or lower per-case gate count fails the run. Additional passes elsewhere cannot offset a regression.
 
-- `CI=true pnpm evals:user-cases:baseline` runs the 24 core and 2 credit cases sequentially by group after the Slack baseline. It uses local Postgres, Docker, UTC and fake services with no Gateway credentials. All 26 cases and at least 558 core plus 42 credit gates must pass at zero model cost.
+- `CI=true pnpm evals:user-cases:baseline` runs the 24 core and 2 credit cases sequentially by group in its own CI job. It uses local Postgres, Docker, UTC and fake services with no Gateway credentials. All 26 cases and at least 558 core plus 42 credit gates must pass at zero model cost.
 - `pnpm evals:user-cases:live` runs 24 cases outside CI. Supply a development Gateway key or use `vercel env run --environment development --project openwaka -- pnpm evals:user-cases:live`. This spends real model credits on the agent and grading. Other services are local fixtures. Each case has at most 12 calls including grading. Each semantic question requires 0.90 or better. Append distinct case IDs for a targeted recheck.
 - Run `pnpm --filter @waka/web evals:list` to check discovery. The [drift tests](../apps/web/evals/user-cases/baseline.test.ts) compare the files, tags and totals with the manifest. Review clean run results before updating the manifest by hand. Run baseline commands sequentially because they watch the same Eve output directory.
 
@@ -158,7 +161,7 @@ The [manifest](../apps/web/evals/user-cases/baseline.json) records the category,
 
 The [everyday manifest](../apps/web/evals/everyday/baseline.json) covers 50 scenarios. Its [runner](../scripts/run-everyday-baseline.mjs) checks fresh results, case identities, per-case gate floors, traffic and usage. It never updates the manifest automatically.
 
-- `pnpm evals:everyday:baseline` runs the 23 core and three credit cases offline before the workflows suite in CI. It requires local PostgreSQL and the same cached Eve Docker image. All 26 cases and at least 595 deterministic gates must pass with zero skips, errors or external calls. No credentials or model spend are needed.
+- `pnpm evals:everyday:baseline` runs the 23 core and three credit cases offline in its own CI job. It requires local PostgreSQL and the same cached Eve Docker image. All 26 cases and at least 595 deterministic gates must pass with zero skips, errors or external calls. No credentials or model spend are needed.
 - After editing a managed skill, run `node apps/web/scripts/build-managed-skills.mjs` from the repository root before starting Eve. The [managed skills test](../apps/web/agent/lib/managed-skills.test.ts) compares the packaged instructions with each source file.
 - Before the first live run, prepare the separate Office image with `pnpm --filter @waka/web exec tsx evals/everyday/prepare-office.ts` without Gateway credentials. Image preparation needs network access.
 - `vercel env run --environment development --project openwaka -- pnpm evals:everyday:live` spends development Gateway credits on 24 real-model cases with local service fixtures. Each case permits up to 11 agent calls and one judge batch. All deterministic gates and each individual judge score of at least 0.90 are required. Append distinct live IDs for a targeted check. A subset verifies only those cases.
@@ -174,6 +177,13 @@ The Wave 4 [workflow manifest](../apps/web/evals/workflows/baseline.json) covers
 - Run `CI=true pnpm evals:workflows:baseline` for the complete offline suite. For a small pilot, use `pnpm evals:workflows:baseline W01 W43`. Select distinct protocol IDs. The [runner](../scripts/run-workflows-baseline.mjs) runs the 23 core cases together and the three billing cases with local Stripe in a second process.
 - Prepare the cached base sandbox image, local PostgreSQL and the Firefox build pinned by Playwright Core in the web package before running. Browser cases launch headless Firefox with fresh contexts and allow only local fixture routes and the local SDK collector. A missing runtime fails the case. No browser or model downloads occur during a run.
 - Each group uses a disposable database, local storage, signed channel fixtures and scripted turns. Offline model and judge cost is zero. Each case must pass every registered gate and log zero external, model and transcription calls. Skips, unexpected judge results, stale summaries, failed child processes and cleanup errors fail the run. Inspect the per-case JSON in the printed Eve folder even on a nonzero exit.
+
+### Core evals
+
+The [core manifest](../apps/web/evals/core/baseline.json) lists 50 cases and every required gate. The [runner](../scripts/run-core-baseline.mjs) checks fresh local results. Run one baseline command at a time per checkout.
+
+- `pnpm evals:core:baseline` uses local PostgreSQL, the cached Eve image and scripted responses. It runs 20 shared cases, one first-team race in an empty deployment and five billing cases. All 26 cases and 434 deterministic gates must pass with zero skips, errors or paid calls. No browser is required.
+- For live checks, prepare the [Office image](#everyday-evals) and run `node apps/web/scripts/build-docs-runtime.mjs`. Use `vercel env run --environment development --project openwaka -- pnpm evals:core:live` for the 24 cases or append distinct live IDs for a subset. Only agent and judge inference uses paid services. The full run checks 493 deterministic gates and 24 individual scores of at least 0.90. Each case permits up to 11 agent calls including copies and one judge batch.
 
 ### Member and connector evals
 
@@ -288,7 +298,7 @@ test("web: a member sees the team name", async (t) => {
 
 ### GitHub workflow
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs production dependency audit, lint, typecheck, Knip and eval discovery alongside four test shards and the [Slack](#slack-evals), [user case](#user-case-evals) and [everyday](#everyday-evals) baselines on code PRs and pushes to `main`. Each shard and the baseline job use a local Postgres 16 service and disposable test databases. Run one shard locally with `node scripts/run-tests-shard.mjs 1/4`. PRs changing only root Markdown files, `docs/` or `LICENSE` run the fast guard tests and Gitleaks. The `ci-pass` check requires both database jobs to be skipped for those PRs and successful otherwise.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs production dependency audit, lint, typecheck, Knip and eval discovery alongside four test shards and the [parallel offline baselines](#parallel-offline-ci) on code PRs and pushes to `main`. Each shard and baseline job uses a local Postgres 16 service and disposable test databases. Run one shard locally with `node scripts/run-tests-shard.mjs 1/4`. PRs changing only root Markdown files, `docs/` or `LICENSE` run the fast guard tests and Gitleaks. The `ci-pass` check requires all database jobs to be skipped for those PRs and successful otherwise.
 
 After green push CI on `main`, [the release workflow](../.github/workflows/release.yml) publishes an annotated UTC date tag (`vYYYY.MM.DD-N`) and a GitHub Release with generated notes for the tested commit. Rerunning the workflow can finish an interrupted publication. Manual dispatch releases the selected `main` revision.
 

@@ -85,14 +85,18 @@ test("Slack channel and DM reminder instructions state exact delivery rules, cha
   const channelResult = await dynamicEvaluate(reminders)(makeContext("C0123456789") as unknown as DynamicContext) as Result;
   assert.ok(channelResult);
   assert.match(channelResult.content, /This is a shared Slack channel \(#team-updates\)/);
-  assert.match(channelResult.content, /always deliver back to this exact Slack thread/);
-  assert.match(channelResult.content, /cannot move or retarget a task to another channel or DM/);
+  assert.match(channelResult.content, /default to this exact Slack thread/);
+  assert.match(channelResult.content, /slackChannel "current" to schedule_task/);
+  assert.match(channelResult.content, /another joined Slack channel/);
+  assert.match(channelResult.content, /DM delivery.*create a new task in a DM/);
+  assert.match(channelResult.content, /update_scheduled_task with slackChannel.*"current".*approval/);
   assert.match(channelResult.content, /do not volunteer that it is a team task or that personal tasks require a direct chat/);
   assert.match(channelResult.content, /Never print bare Slack channel or user IDs/);
 
   const dmResult = await dynamicEvaluate(reminders)(makeContext("D0123456789") as unknown as DynamicContext) as Result;
   assert.ok(dmResult);
-  assert.match(dmResult.content, /This is a Slack DM: tasks created here always deliver back to this Slack DM/);
-  assert.match(dmResult.content, /cannot move a task to another channel or DM/);
+  assert.match(dmResult.content, /Tasks default to this Slack DM/);
+  assert.match(dmResult.content, /joined Slack channel.*slackChannel to schedule_task/);
+  assert.match(dmResult.content, /update_scheduled_task with slackChannel.*Never move personal tasks, move across platforms or move a task to a DM/);
   assert.doesNotMatch(dmResult.content, /shared Slack channel/);
 });

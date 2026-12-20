@@ -20,9 +20,11 @@ import { SEND_SIGN_IN_CODE_PATH, signInCodeEmailLimit } from "./sign-in-code-lim
 import { isFreshAuthSession } from "./session-freshness";
 import { stripePlugins } from "./stripe";
 import {
+  activeAuthAdapter,
   cancelPendingInvitations,
   claimStarterCreditsForNewTeam,
   currentAuthTransaction,
+  lockOrganization,
   recordInvalidInvitationForCancellation,
   transactionalOrganization,
 } from "./team-limit";
@@ -99,7 +101,7 @@ const beforeAuthHooks = createAuthMiddleware(async (ctx) => {
       && isPlaceholderEmail(ctx.body?.email)) {
     throw new APIError("BAD_REQUEST", { code: "INVALID_EMAIL", message: "Invalid email address" });
   }
-  if (ctx.path === "/organization/invite-member" && isSlackPlaceholderEmail(ctx.body?.email)) {
+  if (ctx.path === "/organization/invite-member" && isPlaceholderEmail(ctx.body?.email)) {
     throw new APIError("BAD_REQUEST", { code: "INVALID_EMAIL", message: "Invalid email address" });
   }
   const changeEmail = ctx.path === "/email-otp/request-email-change" || ctx.path === "/email-otp/change-email";
@@ -122,6 +124,12 @@ const beforeAuthHooks = createAuthMiddleware(async (ctx) => {
         && await ctx.context.internalAdapter.findUserByEmail(newEmail.toLowerCase())) {
       throw APIError.fromStatus("BAD_REQUEST", { message: "Email already in use" });
     }
+  }
+  // Pin the session default so the endpoint and its transaction lock address the same team.
+  if ((ctx.path === "/organization/remove-member" || ctx.path === "/organization/update-member-role") && !ctx.body?.organizationId) {
+    const session = await getSessionFromCtx(ctx);
+    const organizationId = session?.session.activeOrganizationId;
+    if (organizationId) return { context: { body: { ...ctx.body, organizationId } } };
   }
   if (ctx.path === "/organization/list-invitations") {
     // Invitation IDs can authorize acceptance without a code if email becomes unavailable.
@@ -174,10 +182,20 @@ function authDatabase(limitInvitations: boolean): ReturnType<typeof drizzleAdapt
     const adapter = drizzleAdapter(db, config)(options);
 
     // Better Auth sends mail only after the invitation and quota entry commit.
-    async function recordEmail<T>(organizationId: string, write: (txAdapter: typeof adapter) => Promise<T>) {
+    async function writeInvitation<T>(organizationId: string, write: (txAdapter: typeof adapter) => Promise<T>, newEmail?: string) {
       return db.transaction(async (tx) => {
-        const identifier = `openwaka-invite-email:${organizationId}`;
+        await lockOrganization(tx, organizationId);
         const now = new Date();
+        if (newEmail && await tx.query.invitation.findFirst({
+          where: { organizationId, email: newEmail, status: "pending", expiresAt: { gt: now } },
+          columns: { id: true },
+        })) {
+          throw new APIError("BAD_REQUEST", {
+            code: "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION", message: "User is already invited to this organization",
+          });
+        }
+        if (!limitInvitations) return write(drizzleAdapter(tx, config)(options));
+        const identifier = `openwaka-invite-email:${organizationId}`;
         const quota = eq(tables.verification.identifier, identifier);
         if (await tx.$count(tables.verification, and(quota, gt(tables.verification.expiresAt, now))) >= INVITATION_EMAIL_LIMIT) {
           throw new APIError("TOO_MANY_REQUESTS", { code: "invite_daily_limit", message: "Team invitation email limit reached" });
@@ -191,13 +209,13 @@ function authDatabase(limitInvitations: boolean): ReturnType<typeof drizzleAdapt
       });
     }
 
-    return {
+    const base: typeof adapter = {
       ...adapter,
       create(args) {
-        if (limitInvitations && args.model === "invitation") {
-          const { organizationId } = args.data;
-          if (typeof organizationId !== "string") throw new Error("Invitation organization ID is required");
-          return recordEmail(organizationId, (tx) => tx.create(args));
+        if (args.model === "invitation") {
+          const { organizationId, email } = args.data;
+          if (typeof organizationId !== "string" || typeof email !== "string") throw new Error("Invitation organization and email are required");
+          return writeInvitation(organizationId, (tx) => tx.create(args), email.trim().toLowerCase());
         }
         return adapter.create(args);
       },
@@ -226,13 +244,26 @@ function authDatabase(limitInvitations: boolean): ReturnType<typeof drizzleAdapt
         if (args.model === "subscription" && args.update.stripeSubscriptionId && args.update.status && args.update.status !== "canceled") {
           return adapter.update({ ...args, where: [...args.where, { field: "status", operator: "ne", value: "canceled" }] });
         }
-        if (limitInvitations && args.model === "invitation" && args.update.expiresAt !== undefined) {
+        if (args.model === "invitation" && args.update.expiresAt !== undefined) {
           const row = await adapter.findOne<{ organizationId: string }>({ model: "invitation", where: args.where });
-          if (row) return recordEmail(row.organizationId, (tx) => tx.update(args));
+          if (row) return writeInvitation(row.organizationId, (tx) => tx.update(args));
         }
         return adapter.update(args);
       },
     };
+
+    // Better Auth retains this adapter in both context and internalAdapter. Resolve methods at
+    // call time, even when captured before a request, and keep metadata such as id and options intact.
+    return new Proxy(base, {
+      get(target, key) {
+        const value = Reflect.get(target, key);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          const current = activeAuthAdapter() ?? target;
+          return Reflect.apply(Reflect.get(current, key), current, args);
+        };
+      },
+    });
   };
 }
 
@@ -420,7 +451,7 @@ function buildAuth(passwordSignIn: boolean) {
         roles: { admin: ownerAc, member: memberAc },
         creatorRole: "admin",
         membershipLimit: async (_user, organization) =>
-          MEMBERSHIP_LIMIT + await db.$count(tables.member, whereSql("member", { organizationId: organization.id, user: { email: { ilike: "%" + `@${SLACK_EMAIL_DOMAIN}` } } })),
+          MEMBERSHIP_LIMIT + await currentAuthTransaction().$count(tables.member, whereSql("member", { organizationId: organization.id, user: { email: { ilike: "%" + `@${SLACK_EMAIL_DOMAIN}` } } })),
         // Without email delivery, the opaque invitation link and matching account email authorize acceptance.
         requireEmailVerificationOnInvitation: !passwordSignIn,
         // See schema.ts for the organization and member extension fields below.

@@ -14,8 +14,9 @@ const effects = new Set(["schedule_task", "update_scheduled_task", "cancel_sched
   "aisa_run", "connect_chat_app", "connector_connect", "eve__tool", "save_memory", "remove_memory"]);
 
 export async function everydayLive(t: Parameters<typeof live>[0], run: (f: Live) => Promise<void>,
-  workflow?: { toolFree?: boolean }) {
-  if ((workflow ? process.env.WAKA_WORKFLOWS_EVALS : process.env.WAKA_EVERYDAY_EVALS) !== "1") return t.skip("Requires the everyday live runner");
+  workflow?: { core?: boolean; toolFree?: boolean }) {
+  const flag = workflow?.core ? "WAKA_CORE_EVALS" : workflow ? "WAKA_WORKFLOWS_EVALS" : "WAKA_EVERYDAY_EVALS";
+  if (process.env[flag] !== "1") return t.skip("Requires the everyday live runner");
   await live(t, async f => {
     const { counters, pages, visits, paid } = f.setup.userCases;
     const start = { ...counters }, attempts = f.setup.connector.attempts.length, data = paid.calls.length;

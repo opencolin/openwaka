@@ -508,9 +508,8 @@ export async function updateReminderForOrg(
   if (!prepared.ok) return { ok: false as const, error: prepared.error };
   let updated;
   try {
-    updated = await editTrackedReminder(actor, "web", reminderChannel(existing?.chat?.platform), reminderId, prepared.patch, now, (lockedExisting) => {
-      assertLockedReminderUpdateAllowed(actor, lockedExisting, prepared.patch);
-    });
+    updated = await editTrackedReminder(actor, "web", reminderChannel(existing?.chat?.platform), reminderId, prepared.patch, now,
+      (locked, tx) => assertLockedReminderUpdateAllowed(tx, actor, locked, prepared.patch));
   } catch (error) {
     if (error instanceof LockedReminderUpdateRejection) {
       return { ok: false as const, error: error.code };
@@ -544,7 +543,13 @@ export async function cancelReminderForOrg(actor: OrgActor, reminderId: string) 
   const existing = await getReminderForOrg(actor, reminderId);
   if (!existing) return { ok: false as const, error: "not_found" as const };
   if (!canManageReminder(actor, existing)) return { ok: false as const, error: "forbidden" as const };
-  const cancelled = await cancelTrackedReminder(actor, "web", reminderChannel(existing.chat?.platform), reminderId, existing.visibility);
+  let cancelled;
+  try {
+    cancelled = await cancelTrackedReminder(actor, "web", reminderChannel(existing.chat?.platform), reminderId, existing.visibility);
+  } catch (error) {
+    if (error instanceof LockedReminderUpdateRejection) return { ok: false as const, error: error.code };
+    throw error;
+  }
   const reloaded = cancelled && await getReminderForOrg(actor, reminderId);
   if (!reloaded) return { ok: false as const, error: "not_found" as const };
   return { ok: true as const, reminder: toReminderView(actor, reloaded) };

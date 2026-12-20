@@ -1,4 +1,4 @@
-import { db, isCurrentImessageLink, isCurrentWhatsappLink, readImessageSettings, readWhatsappSettings, requireRow, tables } from "@waka/db";
+import { db, hasDatabaseError, isCurrentImessageLink, isCurrentWhatsappLink, readImessageSettings, readWhatsappSettings, requireRow, tables } from "@waka/db";
 import { eq } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { captureProductEvent } from "../analytics/product-server";
@@ -146,7 +146,9 @@ export async function joinWithInviteLink(token: string, userId: string): Promise
   } catch (error) {
     const code = (error as { body?: { code?: string } })?.body?.code;
     // Concurrent joins may report that the user is already a member on the second request. Treat that as success.
-    if (code === "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION") {
+    if ((code === "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION" ||
+        hasDatabaseError(error, "23505", "member_organizationId_userId_key")) &&
+        await db.query.member.findFirst({ where: { organizationId: info.organization.id, userId }, columns: { id: true } })) {
       return { ok: true, organizationId: info.organization.id, joined: false };
     }
     captureProductEvent("waka_join_failed", { userId, orgId: info.organization.id }, { method: "link", reason: accessFailureReason({ code }) });

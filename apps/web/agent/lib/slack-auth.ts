@@ -5,11 +5,22 @@ import { SLACK_EMAIL_DOMAIN, slackPlaceholderPrefix } from "../../lib/auth/place
 import type { SessionIdentity } from "./identity";
 
 export function slackThreadTarget(threadId: string) {
+  if (/^[CG][A-Z0-9]+$/.test(threadId)) return { channelId: threadId };
   const [channelId, threadTs, extra] = threadId.split(":");
   if (extra !== undefined || !/^[CDG][A-Z0-9]+$/.test(channelId) || !/^\d+\.\d+$/.test(threadTs ?? "")) {
     throw new Error("slack_thread_unavailable");
   }
   return { channelId, threadTs };
+}
+
+// Eve starts a proactive post with no thread and remembers its root ts after the first send.
+// The approved destination remains the channel for the whole isolated occurrence.
+export function slackDeliveryTarget(attrs: Record<string, unknown> | undefined, channel: { channelId?: unknown; threadTs?: unknown }) {
+  const id = attrs?.scheduledOccurrenceId ? attrs.threadId : attrs?.slackThreadId;
+  if (typeof id !== "string") return;
+  const target = slackThreadTarget(id);
+  if (target.channelId !== channel.channelId || (target.threadTs ? target.threadTs !== channel.threadTs : !attrs?.scheduledOccurrenceId)) return;
+  return { ...target, id };
 }
 
 export async function checkSlackScheduledMember(orgId: string, userId: string, memberId: string, workspaceId?: string | null) {
