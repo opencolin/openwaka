@@ -24,17 +24,45 @@ type SlackApp = {
   allowTeamAccountsInChannels?: boolean;
 };
 
-export function isSlackHelp(text: string | undefined, botUserId: string) {
+function slackCommand(text: string | undefined, botUserId: string) {
   const command = text?.trim() ?? "";
   const mention = command.match(/^<@([^>|]+)(?:\|[^>]+)?>/);
-  return (mention?.[1] === botUserId ? command.slice(mention[0].length).trimStart() : command).toLowerCase() === "help";
+  const mentioned = mention?.[1] === botUserId;
+  return { mentioned, name: (mentioned ? command.slice(mention![0].length).trimStart() : command).toLowerCase() };
+}
+
+export function isSlackHelp(text: string | undefined, botUserId: string) {
+  return slackCommand(text, botUserId).name === "help";
+}
+
+/** Consume exact controls even when ineligible, so they never start a turn or withdraw an approval. */
+export function slackTextControl(payload: unknown, botUserId: string) {
+  const envelope = payload as { type?: unknown; event?: Record<string, unknown> } | null;
+  const event = envelope?.event;
+  if (envelope?.type !== "event_callback" || (event?.type !== "message" && event?.type !== "app_mention")) return;
+  const message = event.subtype === "message_changed" ? event.message as Record<string, unknown> | undefined : event;
+  if (typeof message?.text !== "string") return;
+  const { mentioned, name } = slackCommand(message.text, botUserId);
+  if (name !== "!mute" && name !== "!stop") return;
+  const { channel, user, thread_ts: root, ts } = event;
+  if (event.subtype || event.edited || event.bot_id || event.app_id ||
+      typeof channel !== "string" || !/^[CDG][A-Z0-9]+$/.test(channel) ||
+      typeof user !== "string" || !user || user === botUserId || user === "USLACKBOT" ||
+      typeof ts !== "string" || !/^\d+\.\d+$/.test(ts)) return "ignore";
+  const dm = channel.startsWith("D");
+  // Route each command through one event type, even if Slack delivers both copies.
+  if (event.type !== (mentioned && !dm ? "app_mention" : "message")) return "ignore";
+  const inThread = typeof root === "string" && /^\d+\.\d+$/.test(root) && root !== ts;
+  if (!inThread && !dm) return "ignore";
+  if (name === "!mute" && (dm || event.channel_type === "im" || event.channel_type === "mpim")) return "ignore";
+  return { name, channelId: channel, threadTs: inThread ? root : ts, userId: user, ts, dmRoot: dm && !inThread } as const;
 }
 
 const SLACK_HELP: Record<Locale, string> = {
-  en: "I can answer questions, research a topic, draft documents and schedule tasks. DM me or mention @Waka in a channel. Connect accounts at /connector.\nTo stop a running reply, press Stop in the thread.\nSlack help /docs/channel-slack · Privacy /privacy · Support /support",
-  zh: "我可以回答问题、查资料、起草文档和安排定时任务。私信我，或在频道里 @Waka。在 /connector 连接账号。\n要中止正在生成的回复，点击对话串里的「停止」按钮。\nSlack 帮助 /docs/channel-slack · 隐私政策 /privacy · 支持 /support",
-  "pt-BR": "Posso responder perguntas, pesquisar, redigir documentos e agendar tarefas. Envie uma mensagem direta ou mencione @Waka em um canal. Conecte contas em /connector.\nPara interromper uma resposta, clique em Parar na conversa.\nAjuda do Slack /docs/channel-slack · Privacidade /privacy · Suporte /support",
-  de: "Ich kann Fragen beantworten, recherchieren, Dokumente entwerfen und Aufgaben planen. Schreiben Sie mir direkt oder erwähnen Sie @Waka im Kanal. Konten verbinden Sie unter /connector.\nUm eine laufende Antwort abzubrechen, klicken Sie im Thread auf Stopp.\nSlack-Hilfe /docs/channel-slack · Datenschutz /privacy · Support /support",
+  en: "I can answer questions, research a topic, draft documents and schedule tasks. DM me or mention @Waka in a channel. Connect accounts at /connector.\nTo stop a running reply, press Stop or send `!stop`. Send `!mute` in a channel thread to pause automatic replies until a member mentions @Waka again.\nSlack help /docs/channel-slack · Privacy /privacy · Support /support",
+  zh: "我可以回答问题、查资料、起草文档和安排定时任务。私信我，或在频道里 @Waka。在 /connector 连接账号。\n要中止正在生成的回复，点击「停止」或发送 `!stop`。在频道对话串发送 `!mute` 暂停自动回复，成员再次 @Waka 即可恢复。\nSlack 帮助 /docs/channel-slack · 隐私政策 /privacy · 支持 /support",
+  "pt-BR": "Posso responder perguntas, pesquisar, redigir documentos e agendar tarefas. Envie uma mensagem direta ou mencione @Waka em um canal. Conecte contas em /connector.\nPara interromper uma resposta, clique em Parar ou envie `!stop`. Envie `!mute` na conversa do canal para pausar respostas automáticas até que um membro mencione @Waka de novo.\nAjuda do Slack /docs/channel-slack · Privacidade /privacy · Suporte /support",
+  de: "Ich kann Fragen beantworten, recherchieren, Dokumente entwerfen und Aufgaben planen. Schreiben Sie mir direkt oder erwähnen Sie @Waka im Kanal. Konten verbinden Sie unter /connector.\nUm eine laufende Antwort abzubrechen, klicken Sie auf Stopp oder senden Sie `!stop`. Mit `!mute` pausieren Sie automatische Antworten im Kanal-Thread, bis ein Mitglied @Waka erneut erwähnt.\nSlack-Hilfe /docs/channel-slack · Datenschutz /privacy · Support /support",
 };
 
 export function slackHelp(locale: Locale, base = appBaseURL()) {
@@ -274,22 +302,23 @@ export async function greetJoinedChannel(app: SlackApp, channel: string, inviter
 }
 
 /**
- * Add a :wave: reaction to another member's channel join system message (`channel_join` / `group_join`).
+ * Acknowledge a channel join or a successful mute.
  * Calls no model, charges no credits, does not start thread following, and degrades silently if an older
  * installation has not re-authorized with `reactions:write`.
  */
-export async function reactToChannelJoin(
+export async function reactToSlackMessage(
   app: Pick<SlackApp, "botToken">,
   channel: string,
   timestamp: string,
+  name = SLACK_CHANNEL_JOIN_REACTION,
 ): Promise<boolean> {
   const response = await callSlackApi({
     api: { fetch: fetchSlack },
     botToken: app.botToken,
     operation: "reactions.add",
-    body: { channel, timestamp, name: SLACK_CHANNEL_JOIN_REACTION },
+    body: { channel, timestamp, name },
   });
   if (response.ok === true || response.error === "already_reacted") return true;
-  console.warn("Could not react to the Slack channel join", { error: response.error });
+  console.warn("Could not react to the Slack message", { error: response.error });
   return false;
 }

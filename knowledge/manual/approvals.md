@@ -17,12 +17,12 @@ Waka asks before acting. Declining cancels the action. These checks always apply
 
 These actions wait for approval:
 
-- Every Slack DM you ask Waka to send, even to yourself. Check the recipient and preview.
+- Every Slack DM you ask Waka to send, including replies to a teammate and messages to yourself. Check the recipient and preview.
 - Connected apps ask before sending, forwarding, posting, broadcasting, inviting people, sharing access, requesting payment, issuing fiscal documents such as Brazilian NF-e or NFS-e invoices, or running destructive actions. Calendar changes with participants or notifications enabled also ask.
 - Disconnecting a connected third-party account from chat. The approval names the service, account name, and whether it is personal or team.
 - On a custom MCP server, any tool the server does not mark as read-only.
 - Creating a scheduled task. The exception is a short follow-up for this chat: a personal one-off task due within 7 days with no custom AIsa data budget, while you have fewer than 5 active one-off tasks.
-- Updating a scheduled task in chat to change its instruction, schedule, visibility, resume it, or raise/enable its AIsa budget (pausing, renaming, or lowering budget skips approval).
+- In chat, changing a task’s instruction, schedule, visibility or Slack channel, resuming it or enabling or raising its AIsa budget. Pausing, renaming and lowering the budget skip approval.
 - Cancelling a scheduled task for good. The approval names the task and its next run.
 - Updating a public Doc. Waka shows the Doc and version. The link updates immediately.
 - Deleting any [online Doc](online-docs.md). Waka names it and warns if its public link will stop working immediately.
@@ -46,7 +46,7 @@ Approvals work in every chat app. Only the person who made the request can appro
 
 Read what the request says it will do, then approve or deny. If you deny, Waka is told the action was refused and carries on without it.
 
-If you send Waka a new message instead of answering, the open request is withdrawn and the action does not run; Waka reads your new message instead. In a Slack thread, only a reply that @mentions Waka counts as a new message; a reply without an @mention in a thread Waka follows leaves the request open. The card stays and its buttons still work.
+A new request withdraws an open approval. In a Slack thread, only a new @mention of Waka counts. Ordinary replies and `!mute` leave the card open. Neither `!stop` nor `!mute` approves anything.
 
 A request does not expire on a timer. It stays open until you answer it or move the conversation on.
 

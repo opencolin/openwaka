@@ -2,7 +2,7 @@
 id: approvals
 title: Freigaben
 summary: Einige Aktionen warten auf Ihre Freigabe, bevor Waka sie ausführt. Sie geben im Chat frei oder lehnen ab, und geplante Läufe geben nie von selbst frei.
-source: b732fb6771a2
+source: 328fa5de2595
 ---
 
 ## Überblick
@@ -11,12 +11,12 @@ Bei bestimmten Aktionen wartet Waka auf Ihre Freigabe. Lehnen Sie ab, bleibt die
 
 Diese Aktionen warten auf Freigabe:
 
-- Jede Slack-Direktnachricht, die Waka für Sie verschickt, auch an Sie selbst. Prüfen Sie Empfänger und Vorschau.
+- Jede Slack-Direktnachricht, die Waka für Sie sendet, auch Antworten an Kollegen und Nachrichten an Sie selbst. Prüfen Sie Empfänger und Vorschau.
 - Verbundene Apps fragen vor dem Senden, Weiterleiten, Posten, Rundsenden, Einladen von Personen, Teilen von Zugriff, Anfordern von Zahlungen, Ausstellen von Steuerbelegen wie brasilianischen NF-e- oder NFS-e-Rechnungen oder vor zerstörerischen Aktionen. Auch Kalenderänderungen mit Teilnehmenden oder aktivierten Benachrichtigungen fragen nach.
 - Das Trennen eines verbundenen Drittanbieter-Kontos im Chat. Die Freigabe nennt den Dienst, den Kontonamen und ob es ein persönliches oder ein Teamkonto ist.
 - Auf einem eigenen MCP-Server jedes Tool, das der Server nicht als schreibgeschützt kennzeichnet.
 - Das Erstellen geplanter Aufgaben. Ausgenommen ist ein einmaliger persönlicher Folgetermin in diesem Chat innerhalb von 7 Tagen ohne eigenes AIsa-Budget, wenn Sie weniger als 5 aktive Einzelaufgaben haben.
-- Änderungen an Anweisung, Zeitplan oder Sichtbarkeit einer geplanten Aufgabe, das Fortsetzen oder das Erhöhen oder Aktivieren des AIsa-Budgets. Pausieren, Umbenennen und Budgetsenkungen gehen ohne Freigabe.
+- Änderungen an Anweisung, Zeitplan, Sichtbarkeit oder Slack-Kanal im Chat, das Fortsetzen einer Aufgabe oder das Erhöhen oder Aktivieren des AIsa-Budgets. Pausieren, Umbenennen und Budgetsenkungen gehen ohne Freigabe.
 - Das endgültige Abbrechen einer geplanten Aufgabe. Die Freigabe nennt die Aufgabe und ihren nächsten Lauf.
 - Das Aktualisieren eines öffentlichen Docs. Waka zeigt das Doc und die Version. Der Link zeigt sofort die neue Version.
 - Das Löschen jedes [Online-Docs](online-docs.md). Waka nennt den Titel und warnt, falls der öffentliche Link sofort ungültig wird.
@@ -40,7 +40,7 @@ In allen Chat-Apps kann nur die anfragende Person zustimmen oder ablehnen. Schal
 
 Lesen Sie die Anfrage und entscheiden Sie. Bei Ablehnung fährt Waka ohne die Aktion fort.
 
-Eine neue Nachricht an Waka zieht die offene Anfrage zurück. Waka bearbeitet stattdessen die Nachricht. Im Slack-Thread zählt nur eine @Erwähnung von Waka. Ohne sie bleiben Karte und Tasten in einem verfolgten Thread aktiv.
+Eine neue Anfrage zieht die offene Freigabe zurück. Im Slack-Thread zählt nur eine neue Anfrage mit @Erwähnung von Waka. Normale Antworten und `!mute` lassen die Karte offen. Weder `!stop` noch `!mute` erteilen eine Freigabe.
 
 Ohne Antwort oder neue Nachricht bleibt die Anfrage offen. Es gibt kein Zeitlimit.
 

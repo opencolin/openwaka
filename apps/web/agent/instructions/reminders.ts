@@ -14,16 +14,21 @@ export default defineDynamic(async (ctx) => {
   if (!teamAllowed) return null;
   const { timeZone } = await memberPreferences(ctx, scope);
   const slackChannelLabel = channelName ? `#${channelName}` : room?.[1] ? `<#${room[1]}>` : "this channel";
+  const moveTask = (scope.userId
+    ? 'To move an existing Slack team task you created, use update_scheduled_task with slackChannel for a joined channel by name or mention, or "current" from a channel. '
+    : 'External participants can only move a team-owned task in this channel with update_scheduled_task and slackChannel "current" when automatic new posts are enabled. ') +
+    "This keeps the task and asks for approval to post each run as a new channel message. Never move personal tasks, move across platforms or move a task to a DM. For DM delivery, ask the user to create a new task in a DM. Offer to cancel the original separately.";
   const slackGuidance = chat.platform !== "slack"
     ? []
     : audience === "direct"
       ? [
-          "This is a Slack DM. Tasks default to this Slack DM. When explicitly asked for a new team post in a joined Slack channel on each run, pass that channel as slackChannel to schedule_task. update_scheduled_task cannot move a task to another channel or DM. Never print bare Slack channel or user IDs to the user.",
+          "This is a Slack DM. Tasks default to this Slack DM. When explicitly asked for a new team post in a joined Slack channel on each run, pass that channel as slackChannel to schedule_task. Never print bare Slack channel or user IDs to the user.",
+          moveTask,
         ]
       : [
           `This is a shared Slack channel (${slackChannelLabel}). Tasks default to this exact Slack thread. Only for an explicit request to post each run to the main channel, pass slackChannel "current" to schedule_task. ` +
             (scope.userId ? "For a new task posting to another joined Slack channel, pass its name or mention as slackChannel. " : "External participants can only schedule here. ") +
-            "update_scheduled_task cannot move or retarget a task to another channel or DM. Leave existing tasks unchanged when asked to move them. For personal tasks or DM delivery, ask the user to create a new task in a DM. Offer to cancel the original separately. " +
+            moveTask + " " +
             "schedule_task defaults to team (org) tasks here and asks for approval; personal tasks require a direct chat. After success, give a single factual sentence confirming the saved action, timing and location. Omit future promises, opening acknowledgments and the next run date unless specifically asked. Use the recipient’s display name in the confirmation to avoid an early ping. Keep requested mentions in the scheduled instruction. For ordinary confirmations, do not volunteer that it is a team task or that personal tasks require a direct chat unless the user asks for a personal/private task or asks about visibility. " +
             `Never print bare Slack channel or user IDs (such as C... or U...) in replies or task instructions: refer to this place as this thread or ${slackChannelLabel}, use people's display names for background context, and use Slack <@U...> or <#C...> tags only when Slack should render a clickable mention or actually ping someone on a scheduled run.`,
         ];

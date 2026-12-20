@@ -2,7 +2,7 @@
 id: channel-slack
 title: Waka in Slack
 summary: Slack-Kanäle finden, Nachrichten und Dateien lesen, Beiträge posten und Direktnachrichten an Kollegen freigeben.
-source: 0339f0cb5649
+source: f85407927d1e
 ---
 
 ## Überblick
@@ -25,12 +25,12 @@ Beim Beitritt begrüßt Waka den Kanal mit einem kurzen Überblick darüber, wob
 
 1. Bitten Sie als Admin Waka im Webchat, Slack zu verbinden, oder wählen Sie unter „Chat-Apps“ die Option „Zu Slack hinzufügen“. Bestätigen Sie innerhalb von 10 Minuten im selben Browser. Fragen Sie Waka bei Bedarf nach Ihren Admins.
 2. Laden Sie Waka mit `/invite @Waka` in die gewünschten Kanäle ein. Direktnachrichten brauchen keine Einladung.
-3. Schreiben Sie Waka direkt oder erwähnen Sie ihn. „Chat öffnen“ führt zu Slack. Jedes verifizierte interne Teammitglied im Thread kann die laufende Antwort mit **Stopp** abbrechen. Waka nennt die Person. Geplante Aufgaben laufen weiter.
-4. Nach jeder Antwort, Datei, Begrüßung oder geplanten Nachricht folgt Waka dem Thread 7 Tage lang. Sie können ohne erneute @Erwähnung antworten. Waka reagiert auf Fragen an ihn und hält sich aus Gesprächen zwischen anderen heraus.
+3. Vollmitglieder des Workspaces, die zum Team gehören, können die jüngste laufende Antwort im Thread mit **Stopp** oder der Nachricht `!stop` abbrechen. Im Direktchat können nur Sie Ihre Antwort stoppen. Waka nennt die Person, die gestoppt hat. Geplante Aufgaben laufen weiter.
+4. Nach jeder Nachricht, Datei oder Begrüßung von Waka können Sie 7 Tage lang ohne @Erwähnung im Thread antworten. Vollmitglieder können automatische Antworten in einem Kanal-Thread mit `!mute` für 7 Tage pausieren. Erwähnt ein Mitglied @Waka erneut, geht es mit dem bisherigen Kontext weiter. Beide Befehle sind kostenlos.
 5. Freigaben und Anmeldelinks finden Sie in Ihren Direktnachrichten. Antworten und [geplante Ergebnisse](scheduled-tasks.md) gehen standardmäßig in den ursprünglichen Thread oder Direktchat.
 6. Bitten Sie Waka im Direktchat oder Kanal etwa „Poste die Zusammenfassung in #vertrieb“ oder „Starte hier einen neuen Beitrag“. Waka muss im Kanal sein. In privaten oder geteilten Kanälen müssen auch Sie Mitglied sein. Externe können nur im aktuellen Kanal posten lassen, wenn neue Beiträge automatisch veröffentlicht werden.
 7. Fragen Sie per Direktnachricht oder in einem geprüften internen Chat „In welchen Kanälen bist du?“ oder „Fasse die gestrige Diskussion in #vertrieb zusammen.“ Nennen Sie in einer Direktnachricht den Kanal. Ohne Namen liest Waka den aktuellen Kanal. In privaten oder geteilten Kanälen müssen Sie und Waka Mitglied sein. Die Liste kann unvollständig sein.
-8. Probieren Sie „Schick Anna die Zusammenfassung als Direktnachricht.“ Prüfen Sie vor der Freigabe Empfänger und Vorschau. Geben Sie bei Namensgleichheit den Benutzernamen an. Bei Nachrichten an andere Vollmitglieder desselben Workspaces nennt Waka Ihren Namen. Sie können sich auch selbst schreiben. In externen oder ungeprüften Räumen und Räumen mit Gästen kann Waka nur den aktuellen Kanal lesen, keine Kanäle suchen und keine Direktnachrichten an Kollegen senden. Andere Direktnachrichten kann Waka nicht lesen.
+8. Probieren Sie „Schick Anna die Zusammenfassung als Direktnachricht.“ Prüfen Sie vor der Freigabe Empfänger und Vorschau. Geben Sie bei Namensgleichheit den Benutzernamen an. Bei Nachrichten an andere Vollmitglieder desselben Workspaces nennt Waka Ihren Namen. Sie können sich auch selbst schreiben. In externen oder ungeprüften Räumen und Räumen mit Gästen kann Waka nur den aktuellen Kanal lesen, keine Kanäle suchen und keine Direktnachrichten an Kollegen senden. Andere Direktnachrichten kann Waka nicht lesen. Wenn Waka Ihnen eine Nachricht von jemandem aus dem Team übermittelt, können Sie Ihre Antwort zurückschicken lassen. Waka fragt Sie vor dem Versand um Erlaubnis.
 
 Admins können die Verbindung auf der Slack-Karte trennen oder die App in Slack entfernen. Waka antwortet dann nicht mehr und leert den Thread-Cache. Für Direktnachrichten und relevante Threads speichert er bis zu 50 Nachrichten für 30 Tage, einzelne Nachrichten für 7 Tage. Eine Neuinstallation aktualisiert den Zugang.
 

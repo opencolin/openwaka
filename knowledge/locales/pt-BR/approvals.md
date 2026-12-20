@@ -2,7 +2,7 @@
 id: approvals
 title: Aprovações
 summary: Algumas ações esperam sua aprovação antes de a Waka rodá-las; você aprova ou recusa no chat, e execuções agendadas nunca aprovam sozinhas.
-source: b732fb6771a2
+source: 328fa5de2595
 ---
 
 ## O que faz
@@ -11,12 +11,12 @@ A Waka espera sua aprovação antes de certas ações. Se você recusar, a açã
 
 Estas ações esperam aprovação:
 
-- Toda DM que você pedir à Waka para enviar no Slack, até para você. Confira o destinatário e a prévia.
+- Toda DM que você pedir à Waka para enviar no Slack, inclusive respostas a colegas ou mensagens para você. Confira o destinatário e a prévia.
 - Num serviço conectado, enviar ou encaminhar mensagens e e-mails, publicar posts ou boletins, transmitir atualizações, notificar pessoas, postar comentários, solicitar pagamentos, emitir documentos fiscais (como NF-e ou NFS-e), convidar pessoas ou compartilhar acesso. Alterações no calendário com participantes ou notificações ativadas também pedem aprovação. Ações marcadas como destrutivas também pedem aprovação.
 - Desconectar uma conta conectada de terceiros pelo chat. A aprovação mostra o serviço, o nome da conta e se ela é pessoal ou da equipe.
 - Num servidor MCP personalizado, qualquer ferramenta que o servidor não marca como somente leitura.
 - Criar uma tarefa agendada. A exceção é um lembrete curto para este chat: uma tarefa pessoal única, para os próximos 7 dias e sem orçamento personalizado de dados AIsa, enquanto você tiver menos de 5 tarefas únicas ativas.
-- Atualizar uma tarefa agendada no chat para alterar instrução, agendamento, visibilidade, retomá-la ou aumentar/habilitar o orçamento AIsa (pausar, renomear ou reduzir o orçamento dispensa aprovação).
+- No chat, alterar a instrução, o agendamento, a visibilidade ou o canal do Slack de uma tarefa, retomá-la ou ativar ou aumentar o orçamento AIsa. Pausar, renomear ou reduzir o orçamento dispensa aprovação.
 - Cancelar uma tarefa agendada de vez. A aprovação mostra o nome da tarefa e a próxima execução.
 - Atualizar um Doc público. A Waka mostra o Doc e a versão. O link exibe a atualização na hora.
 - Excluir qualquer [Doc online](online-docs.md). A Waka mostra o título e avisa se o link público vai parar de funcionar imediatamente.
@@ -40,7 +40,7 @@ Em todos os apps, só quem pediu pode aprovar ou recusar. Botões e status segue
 
 Confira a ação e aprove ou recuse. Se recusar, a Waka segue sem executar a ação.
 
-Uma nova mensagem cancela o pedido aberto. A Waka atende à nova mensagem. Numa thread do Slack, só conta uma resposta com @menção à Waka. Sem ela, o cartão e os botões continuam ativos na thread acompanhada.
+Um novo pedido retira a aprovação pendente. Na thread do Slack, só conta um novo pedido com @menção à Waka. Respostas comuns e `!mute` deixam o cartão aberto. Nem `!stop` nem `!mute` aprovam ações.
 
 Um pedido não expira por tempo. Ele fica aberto até você responder ou seguir com a conversa.
 

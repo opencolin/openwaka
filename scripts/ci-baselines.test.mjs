@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-const suites = { slack: 24, "user-cases": 26, everyday: 26, workflows: 26, core: 26 };
+const suites = { slack: 25, "user-cases": 26, everyday: 26, workflows: 26, core: 26 };
 
 function job(name) {
   const section = workflow.split("\n  " + name + ":\n")[1];
@@ -12,7 +12,7 @@ function job(name) {
   return section.split(/\n  [\w-]+:\n/)[0];
 }
 
-test("128 distinct offline cases run once across five independent code-only jobs", () => {
+test("129 distinct offline cases run once across five independent code-only jobs", () => {
   const ids = new Set();
   for (const [suite, count] of Object.entries(suites)) {
     const name = suite + "-baseline";
@@ -42,7 +42,7 @@ test("128 distinct offline cases run once across five independent code-only jobs
     }
     assert.equal(ids.size - before, count, name);
   }
-  assert.equal(ids.size, 128);
+  assert.equal(ids.size, 129);
 });
 
 test("ci-pass checks all siblings even after a skip or failure", () => {

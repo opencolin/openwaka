@@ -17,7 +17,7 @@ Each team has shared space and each member has private space.
 
 Private to you (teammates and admins cannot open it):
 
-- Your chat history. Slack channel posts and approvals in a thread are visible there. Only you can approve your requests.
+- Slack channel posts and approvals are visible there. Only you can approve your requests. Muting a thread keeps its history. Waka asks before relaying DM replies.
 - Files, accounts, tasks and personal memory. Only one-to-one chats use personal memory.
 
 Shared with the whole team:

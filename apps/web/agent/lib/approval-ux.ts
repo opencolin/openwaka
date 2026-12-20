@@ -1,3 +1,4 @@
+import { slackPreviewMrkdwn } from "./slack-markdown";
 import { offeredBudget } from "../../lib/aisa-choices";
 import { slackBatchControls } from "./batch-channel-controls";
 import { batchRows, whatsappBatchText } from "../../lib/batch-selection";
@@ -352,6 +353,12 @@ function escapeSlackMrkdwn(value: string): string {
   return out + escapeSlackTextChunk(value.slice(lastIndex));
 }
 
+function slackDmPreview(lines: string[], headerLines: number) {
+  const header = escapeSlackTextChunk(lines.slice(0, headerLines).join("\n"));
+  const body = slackPreviewMrkdwn(lines.slice(headerLines).join("\n"));
+  return [header, body].filter(Boolean).join("\n");
+}
+
 function truncateSlackMrkdwn(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max - 1).replace(/(?:<[@#]?[^>\s]*|&[a-z#0-9]*)$/i, "");
@@ -374,14 +381,16 @@ function localizeSlackSettledControls(
   outcome: string | undefined,
   locale: Locale,
   answeredBy?: string,
+  dm = false,
 ): SlackCardMessageLike {
   const mention = answeredBy ? `<@${answeredBy}>` : undefined;
   const label = localizeApprovalOutcome(outcome, locale, mention);
   const icon = outcome === "accepted" ? ":white_check_mark:" : outcome === "declined" ? ":no_entry_sign:" : ":information_source:";
   const summaryLine = `${icon} *${label}*`;
-  const text = `${truncateSlackMrkdwn(escapeSlackMrkdwn(prompt), 2900)}\n${summaryLine}`;
+  const details = dm ? slackDmPreview(prompt.split("\n"), 2) : escapeSlackMrkdwn(prompt);
+  const text = `${truncateSlackMrkdwn(details, 2900)}\n${summaryLine}`;
   return {
-    blocks: [{ type: "section", text: { type: "mrkdwn", text } }],
+    blocks: [{ type: "section", text: { type: "mrkdwn", text, ...(dm && { verbatim: true }) } }],
     text: label,
   };
 }
@@ -397,7 +406,9 @@ function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, 
   const shortHeading = (heading?.length ?? 0) <= 140;
   const title = shortHeading ? heading : { en: "Review this request", zh: "请核对这项操作", "pt-BR": "Confira esta solicitação", de: "Anfrage prüfen" }[locale];
   const details = (shortHeading ? detailLines : lines).join("\n");
-  const detailText = structured ? { type: "plain_text", text: details } : { type: "mrkdwn", text: truncateSlackMrkdwn(escapeSlackMrkdwn(details), 2900) };
+  const detailText = dm
+    ? { type: "mrkdwn", verbatim: true, text: truncateSlackMrkdwn(slackDmPreview(shortHeading ? detailLines : lines, shortHeading ? 1 : 2), 2900) }
+    : structured ? { type: "plain_text", text: details } : { type: "mrkdwn", text: truncateSlackMrkdwn(escapeSlackMrkdwn(details), 2900) };
   function buttons(elements: SlackBlock[]) {
     if (!offer) return elements;
     return elements.flatMap(button => button.value === "approve" ? [button, {
@@ -463,6 +474,7 @@ export function localizeSlackApprovalCard(
       effectiveSlackOutcome(card.interaction.outcome, card.interaction.answer),
       locale,
       card.answeredBy,
+      dm,
     ),
   };
 }

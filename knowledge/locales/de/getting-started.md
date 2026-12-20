@@ -2,7 +2,7 @@
 id: getting-started
 title: Erste Schritte
 summary: Von der Registrierung zum ersten Ergebnis: anmelden, ein Team erstellen oder beitreten, in der Konsole oder einer verknüpften Chat-App chatten, bei Bedarf einen Dienst verbinden und Waka etwas fragen.
-source: 1490268fc6cd
+source: 984f69052890
 ---
 
 ## Überblick
@@ -27,7 +27,7 @@ Wenn Sie auf der Slack-Seite starten, klicken Sie auf „Zu Slack hinzufügen“
 6. Optional: Nutzen Sie eine Chat-App. Verknüpfen Sie unter Chat-Apps Ihr eigenes WhatsApp-, Telegram- oder iMessage-Konto oder verbinden Sie als Admin den Slack-Workspace Ihres Teams mit Zu Slack hinzufügen.
 7. Optional: Verbinden Sie einen Dienst. Verbinden Sie auf der Seite Integrationen ein Konto bei einem externen Dienst, damit Waka darin lesen und handeln kann.
 8. Fragen Sie etwas. Schreiben Sie Ihre Anfrage in einfachen Worten, zum Beispiel „Fasse diese Seite für mich zusammen“ mit einem Link oder „Schick mir jeden Montag um 9 Uhr eine Liste der offenen Aufgaben“. Bevor Waka etwas tut, das Ihr Einverständnis braucht, bittet er Sie um Freigabe.
-9. Wo Sie Ihr Ergebnis finden. Waka antwortet in dem Chat, in dem Sie gefragt haben. Dateien, die er sendet, kommen im Web-Chat als privater Download-Link an und in Chat-Apps als Anhänge. Geplante Ergebnisse erscheinen standardmäßig dort. In Slack können Sie einen Kanalbeitrag anfordern oder eine Direktnachricht an einen Kollegen freigeben.
+9. Wo Sie Ihr Ergebnis finden. Waka antwortet in dem Chat, in dem Sie gefragt haben. Dateien, die er sendet, kommen im Web-Chat als privater Download-Link an und in Chat-Apps als Anhänge. Geplante Ergebnisse erscheinen standardmäßig dort. In Slack können Sie einen Kanalbeitrag anfordern oder eine Direktnachricht an einen Kollegen freigeben. Sie können auch einen neuen Kanal für Ihren Teambericht bestätigen. Senden Sie `!stop`, um eine Antwort zu stoppen, oder `!mute`, um automatische Antworten in einem Kanal-Thread zu pausieren.
 
 ## Grenzen
 

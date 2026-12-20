@@ -20,6 +20,7 @@ const drafts = defineState<{ turnId: string; calls: Record<string, SlackDm> }>(
 const send = defineTool({
   availableInSubagents: false,
   description: "Only when the user explicitly asks to send a Slack DM to a teammate or to themselves from a channel. " +
+    "If a DM reply to a teammate’s message relayed via Waka is meant for that teammate, offer to send the answer back with send_slack_dm for the replying user to approve. " +
     "The requester must approve the message. Ask them to clarify ambiguous names. After sending, confirm briefly here " +
     "without repeating the message. Never print bare Slack user IDs.",
   inputSchema,

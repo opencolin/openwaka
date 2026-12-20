@@ -26,9 +26,10 @@ Console source: [`app/(app)/(workbench)/reminders`](../apps/web/app/%28app%29/%2
 
 ### Destination
 
-A task is delivered to one chat, fixed at creation:
+Each task has one delivery chat.
 
-- **Created in chat.** The task belongs to the member's private web, WhatsApp, Telegram or iMessage chat, or by default the Slack thread or DM where it was requested. In Slack, `schedule_task` also accepts `slackChannel` for a new top-level post each run. Use `current` from a channel or pass a joined channel name, mention or ID. The [same destination checks as immediate posts](channels.md#thread-behavior) run before approval and again at creation. The card names the channel. Eve retains its ID and installation for approval, so a renamed channel cannot redirect delivery. Channel posts always require approval and use team visibility and task mode. Existing tasks cannot be moved.
+- **Created in chat.** The task belongs to the member's private web, WhatsApp, Telegram or iMessage chat, or by default the Slack thread or DM where it was requested. In Slack, `schedule_task` also accepts `slackChannel` for a new top-level post each run. Use `current` from a channel or pass a joined channel name, mention or ID. The [same destination checks as immediate posts](channels.md#thread-behavior) run before approval and again at creation. The card names the channel. Eve retains its ID and installation for approval, so a renamed channel cannot redirect delivery. Channel posts always require approval and use team visibility and task mode.
+- **Changing a Slack team destination.** In interactive Slack chats the creator can use `update_scheduled_task` with `slackChannel` to switch future runs to top-level posts. Only a verified external requester managing an unowned task in its original channel can use the team-owned path, with `current` and automatic new posts. The requester approves the named destination. The [tool](../apps/web/agent/tools/reminders.ts) pins the channel ID and installation per call, then rechecks ownership and the live destination under the reminder lock. [Chat creation](../packages/db/src/chat.ts) and the destination update share one transaction. The chat root identifies the creator’s membership or the original installation for an unowned task. Rejection or failed checks leave delivery unchanged. The task ID and run history stay intact. [Task memory and recalled outcomes](#how-a-run-executes) stay scoped to the original audience. Personal tasks, DM targets, cross-platform moves and console retargeting of Slack tasks are excluded.
 - **Created through the console API.** Send `{ title, instruction, schedule, visibility?, platform: "web" }` to `POST /api/orgs/{orgId}/reminders` to use the caller's web chat. The server creates the chat row on demand and returns `201 { reminder }`. The reminder has `channel: "web"`, `chatId` and `chatType: "p2p"`. Omitting `platform` or passing `"whatsapp"` uses the caller's linked WhatsApp chat. `"telegram"` and `"imessage"` use the caller's private chat with Waka in that app, the same chat row the chat tools record when the task is made there, and return `channel_not_connected` unless the app is set up and the caller's account is linked (for iMessage, through the current line). Such a task is a private-chat task (see below). Every choice defaults to personal visibility. The list response is `{ items, empty, hasMore, targets, aisaEnabled, minIntervalMinutes }`, where `targets` includes `{ platform: "web" }` and also `{ platform: "whatsapp" }`, `{ platform: "telegram" }` or `{ platform: "imessage" }` for each of those the caller can use as above, and `minIntervalMinutes` is the active deployment's minimum interval spacing (10 or 30). Runs report their destination in `channel`.
 
 ### Schedule types
@@ -149,7 +150,7 @@ Common failure reasons include `channel_not_connected`, `web_member_unavailable`
 
 ## Ownership and permissions
 
-Rules live in [`packages/db/src/reminder-management.ts`](../packages/db/src/reminder-management.ts) and apply identically in the console and in chat.
+Rules live in [`packages/db/src/reminder-management.ts`](../packages/db/src/reminder-management.ts) and apply in the console and chat, with the Slack-only destination change [described above](#destination).
 
 | Task | Visible to | Pause | Edit, resume, cancel, run now |
 | --- | --- | --- | --- |

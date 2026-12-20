@@ -438,6 +438,26 @@ function parseInlineMarkdownLink(text: string, openBracket: number): { end: numb
   return { end, label, url };
 }
 
+// Eve renders approval controls synchronously in a mrkdwn section. Escape user text before
+// introducing Slack link syntax, so previews cannot ping users or broadcast to a channel.
+export function slackPreviewMrkdwn(markdown: string) {
+  const escaped = markdown.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let result = "";
+  for (let i = 0; i < escaped.length;) {
+    if (escaped[i] === "[") {
+      const link = parseInlineMarkdownLink(escaped, i);
+      if (link && !link.url.includes("|") && !link.label.includes("|")) {
+        result += `<${link.url}|${link.label}>`;
+        i = link.end;
+        continue;
+      }
+    }
+    result += escaped[i++];
+  }
+  return result.replace(/```[\s\S]*?```|`[^`\n]*`|\*\*([^*\n]+)\*\*|^([ \t]*)[-*+] /gm,
+    (token, bold, indent) => bold ? `*${bold}*` : indent !== undefined ? indent + "• " : token);
+}
+
 function buildRichTextTableCell(cell: string): { cell: SlackTableCell; chars: number } | null {
   if (!/<@[UW][A-Z0-9]{8,14}/i.test(cell) && !cell.includes("](") && !/<https?:\/\//i.test(cell)) {
     return null;

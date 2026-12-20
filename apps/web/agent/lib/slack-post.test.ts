@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { after, test, type TestContext } from "node:test";
-import { db, tables } from "@waka/db";
+import { db, tables, webThreadId } from "@waka/db";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -178,20 +178,29 @@ test("thread destinations stay pinned and a channel run survives Eve assigning a
   assert.equal(slackDeliveryTarget({ slackThreadId: "CABC:1.2" }, { channelId: "CABC", threadTs: "1.3" }), undefined);
 });
 
-async function schedule(f: Awaited<ReturnType<typeof setup>>, slackChannel: string) {
+type Workspace = Awaited<ReturnType<typeof setup>>;
+
+function schedule(f: Workspace, slackChannel?: string) {
+  return proposal(f, "schedule_task", { ...(slackChannel && { slackChannel }), title: "Digest", instruction: "Report sales", kind: "interval", everyMinutes: 60 });
+}
+
+function move(f: Workspace, id: string, slackChannel: string) {
+  return proposal(f, "update_scheduled_task", { id, slackChannel });
+}
+
+async function proposal(f: Workspace, name: "schedule_task" | "update_scheduled_task", input: object) {
   const tools = await reminderTools(f.ctx as never);
   assert.ok(tools);
   const context = new ContextContainer();
   const callId = randomUUID();
-  const input = { slackChannel, title: "Digest", instruction: "Report sales", kind: "interval", everyMinutes: 60 };
-  const tool = tools.schedule_task;
+  const tool = tools[name];
   const approval = tool.approval as unknown as { request(args: unknown): Promise<unknown>; prompt(args: unknown): string };
   const execute = tool.execute as unknown as (input: unknown, ctx: unknown) => Promise<{ task: { id: string } }>;
   const run = <T>(fn: () => T): T => contextStorage.run(context, fn);
   return {
     request: (extra = {}) => run(() => approval.request({ callId, session: f.ctx.session, toolInput: { ...input, ...extra } })),
     prompt: () => run(() => approval.prompt({ callId, input })),
-    execute: (approved = true) => run(() => execute(input, { ...f.ctx, callId, approval: approved ? {} : undefined })),
+    execute: (approved = true, extra = {}) => run(() => execute({ ...input, ...extra }, { ...f.ctx, callId, approval: approved ? {} : undefined })),
   };
 }
 
@@ -224,7 +233,7 @@ for (const [source, destination, id, name] of [
   if (external) assert.match(JSON.stringify(await (await schedule(f, "#other")).request()), /only in this channel/);
 });
 
-test("an approval pins the channel ID and updates cannot change the destination", async t => {
+test("only a Slack session can propose changing a Slack task channel", async t => {
   const f = await setup(t, "DDM");
   const task = await schedule(f, "#other");
   assert.match(JSON.stringify(await task.request({ visibility: "personal" })), /Personal tasks require/);
@@ -236,7 +245,15 @@ test("an approval pins the channel ID and updates cannot change the destination"
   const tools = await reminderTools(f.ctx as never);
   const schema = tools?.update_scheduled_task.inputSchema;
   assert.ok(schema instanceof z.ZodType);
-  assert.equal(schema.safeParse({ id, slackChannel: "#sales" }).success, false);
+  assert.ok(schema.safeParse({ id, slackChannel: "#sales" }).success);
+  for (const invalid of [{ chatId: "another" }, { slackChannel: "  " }, { slackChannel: "a".repeat(121) }]) {
+    assert.equal(schema.safeParse({ id, ...invalid }).success, false);
+  }
+  const current = memberAuth("waka-web", f, { webThreadId: webThreadId(f.memberId) });
+  f.ctx.session.auth.current = f.ctx.session.auth.initiator = current;
+  const web = (await reminderTools(f.ctx as never))?.update_scheduled_task.inputSchema;
+  assert.ok(web instanceof z.ZodType);
+  assert.equal(web.safeParse({ id, slackChannel: "#sales" }).success, false);
 });
 
 test("scheduling checks private membership at proposal and execution, and refuses paused external rooms", async t => {
@@ -255,4 +272,101 @@ test("scheduling checks private membership at proposal and execution, and refuse
   assert.equal(delivered, false);
   await db.update(tables.slackConnection).set({ allowExternalChannels: false }).where(eq(tables.slackConnection.id, f.connection.id));
   assert.match(JSON.stringify(await (await schedule(f, "#partners")).request()), /paused/);
+});
+
+async function threadTask(f: Workspace) {
+  const task = await schedule(f);
+  assert.equal(await task.request(), "user-approval");
+  const { task: { id } } = await task.execute();
+  const read = () => db.query.reminder.findFirst({ where: { id }, with: { chat: true } });
+  const original = await read();
+  assert.ok(original && original.chat?.channelId.includes(":"));
+  return { id, original, read };
+}
+
+for (const [source, requested, destination] of [
+  ["CROOM", "current", "CROOM"], ["CROOM", "#other", "COTHER"], ["CROOM", "<#CPRIVATE|private-a>", "CPRIVATE"],
+  ["CSHARED", "current", "CSHARED"],
+]) test(`move an existing ${source} thread task to ${requested} with one approval and keep its owner`, async t => {
+  const external = source === "CSHARED";
+  const f = await setup(t, source, external);
+  if (external) await f.policy("auto");
+  const { id, original, read } = await threadTask(f);
+  const update = await move(f, id, requested);
+  await assert.rejects(update.execute(), /approval/);
+  assert.equal(await update.request(), "user-approval");
+  assert.ok(update.prompt().includes("New destination: #" + names[destination] + " (new top-level channel post)"));
+  const lookups = f.all("conversations.list").length;
+  await assert.rejects(update.execute(false), /approval/);
+  await assert.rejects(update.execute(true, { slackChannel: "#changed" }), /changed|current channel/);
+  assert.equal((await read())?.chatId, original.chatId);
+  const events = captureProductEvents(t);
+  const result = await update.execute();
+  assert.equal(result.task.id, id);
+  assert.equal(f.all("conversations.list").length, lookups, "never resolve a channel name again after approval");
+  const changed = await events.next();
+  assert.equal(changed.event, "waka_scheduled_task_changed");
+  assert.equal(changed.properties.change_group, "audience");
+  const saved = await read();
+  assert.equal(saved?.chat?.channelId, destination);
+  assert.equal(saved?.chat?.threadRootId, external ? f.connection.id : f.memberId);
+  assert.equal(saved?.chat?.chatType, "group");
+  assert.equal(saved?.scheduleVersion, original.scheduleVersion);
+  assert.deepEqual(saved?.nextRunAt, original.nextRunAt);
+  const jobs: string[] = [];
+  await dispatchDueReminders(async job => { jobs.push(job.target.threadId); }, saved!.nextRunAt!, { reminderIds: [id] });
+  assert.deepEqual(jobs, [destination]);
+});
+
+test("channel moves enforce eligibility, live membership and pauses before and after approval", async t => {
+  const f = await setup(t);
+  const { id, original, read } = await threadTask(f);
+  for (const target of ["DSELF", "<#DOTHER|other>", "GHIDDEN", "COLD", "CLEFT", "CGUEST", "CERROR"]) {
+    assert.match(JSON.stringify(await (await move(f, id, target)).request()), /"denied"/);
+  }
+  const active = await move(f, id, "#private-a");
+  assert.match(JSON.stringify(await active.request({ visibility: "personal" })), /"denied"/);
+  assert.equal(await active.request(), "user-approval");
+  f.allowed.delete("CPRIVATE");
+  await assert.rejects(active.execute(), /must also belong/);
+  const shared = await move(f, id, "#partners");
+  assert.equal(await shared.request(), "user-approval");
+  await db.update(tables.slackConnection).set({ allowExternalChannels: false }).where(eq(tables.slackConnection.id, f.connection.id));
+  await assert.rejects(shared.execute(), /paused/);
+  assert.match(JSON.stringify(await shared.request()), /paused/);
+  assert.equal((await read())?.chatId, original.chatId);
+  const admin = await move(f, id, "#other");
+  assert.equal(await admin.request(), "user-approval");
+  await db.update(tables.member).set({ role: "admin" }).where(eq(tables.member.id, f.memberId));
+  const owner = randomUUID();
+  await db.insert(tables.user).values({ id: owner, name: "Creator", email: owner + "@example.test" });
+  t.after(async () => { await db.delete(tables.user).where(eq(tables.user.id, owner)); });
+  await db.update(tables.reminder).set({ createdByUserId: owner }).where(eq(tables.reminder.id, id));
+  await assert.rejects(admin.execute(), /creator/);
+  assert.match(JSON.stringify(await admin.request()), /creator/);
+  assert.equal((await read())?.chatId, original.chatId);
+});
+
+test("neither a personal task nor a task on another platform can move to a Slack channel", async t => {
+  const f = await setup(t, "DDM");
+  const { id, original } = await threadTask(f);
+  assert.equal(original.visibility, "personal");
+  const update = await move(f, id, "#other");
+  assert.match(JSON.stringify(await update.request({ visibility: "org" })), /existing Slack team task/);
+  await db.update(tables.reminder).set({ visibility: "org", contextMode: "task", chatId: null }).where(eq(tables.reminder.id, id));
+  assert.match(JSON.stringify(await update.request()), /existing Slack team task/);
+});
+
+test("external team task moves are current-only and recheck automatic posting", async t => {
+  const f = await setup(t, "CSHARED", true);
+  await f.policy("auto");
+  const { id, original, read } = await threadTask(f);
+  for (const requested of ["#other", "#partners", "CSHARED"]) {
+    assert.match(JSON.stringify(await (await move(f, id, requested)).request()), /current channel/);
+  }
+  const allowed = await move(f, id, "current");
+  assert.equal(await allowed.request(), "user-approval");
+  await db.update(tables.slackChannelPolicy).set({ newPostsMode: "preview" }).where(eq(tables.slackChannelPolicy.organizationId, f.orgId));
+  await assert.rejects(allowed.execute(), /unavailable|automatic/);
+  assert.equal((await read())?.chatId, original.chatId);
 });
