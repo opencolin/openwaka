@@ -137,19 +137,23 @@ async function authorizedGrants(auth: MemberAuth, signal: AbortSignal, fresh = f
     if (!linked || linked.organizationId !== orgId || linked.memberId !== memberId || linked.userId !== userId) return {};
   }
   if (principal.authenticator === "waka-imessage") {
-    if (!await currentImessageLink(principal)) return {};
+    if (!scheduled && !await currentImessageLink(principal)) return {};
     if (attrs.imessageChatType === "group") {
       if (typeof attrs.imessageThreadId !== "string" || !attrs.imessageThreadId) return {};
       const trusted = attrs.imessageGroupTrusted !== "false";
-      return memoryGrants(
+      const audience = trusted ? "private" : "external";
+      const grants = memoryGrants(
         identity,
-        trusted ? "private" : "external",
+        audience,
         scheduled,
         [trusted ? IMESSAGE_TRUSTED_ROOM : IMESSAGE_GROUP_ONLY_ROOM, attrs.imessageThreadId],
         isolated,
         trusted,
         "imessage",
       );
+      const task = scheduled ? await taskGrant(orgId, attrs, audience, trusted) : undefined;
+      if (task) grants.task = task;
+      return grants;
     }
   }
   const grants = memoryGrants(identity, "direct", scheduled, undefined, isolated);

@@ -6,9 +6,11 @@ import { reminderChatOf } from "./identity";
 import { imessageAuth, imessageExternalAuth } from "./imessage-auth";
 import {
   clearImessageGroupHandoff,
+  clearImessageGroupPendingApproval,
   createImessageGroupHandoff,
   handleImessageDmHandoffReply,
   handleImessageLifecycleEvent,
+  hasImessageGroupPendingApproval,
   IMESSAGE_GROUP_INTRO,
   IMESSAGE_GROUP_JOIN_HOLD,
   imessageGroupReplyTo,
@@ -16,6 +18,7 @@ import {
   isImessageGroupDeliveryAllowed,
   parseImessageGroupCommand,
   readImessageGroupPolicy,
+  setImessageGroupPendingApproval,
   shouldReplyInImessageGroup,
   writeImessageGroupPolicy,
   type ImessageGroupStore,
@@ -499,5 +502,66 @@ describe("imessage group helpers", () => {
     });
     assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, trusted), false);
     assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, groupOnly), true);
+  });
+
+  it("tracks pending group approval state per thread and member", async () => {
+    const store = memoryStore();
+    assert.equal(await hasImessageGroupPendingApproval(store, "linq:group-1", "mem-1"), false);
+    await setImessageGroupPendingApproval(store, "linq:group-1", "mem-1");
+    assert.equal(await hasImessageGroupPendingApproval(store, "linq:group-1", "mem-1"), true);
+    assert.equal(await hasImessageGroupPendingApproval(store, "linq:group-1", "mem-2"), false);
+    await clearImessageGroupPendingApproval(store, "linq:group-1", "mem-1");
+    assert.equal(await hasImessageGroupPendingApproval(store, "linq:group-1", "mem-1"), false);
+  });
+
+  it("blocks scheduled group delivery when group is untrusted or under a join hold", async () => {
+    const store = memoryStore();
+    const threadId = "linq:group-sched-1";
+    const scheduledGroupAuth = imessageAuth(
+      MEMBER,
+      { handle: "+14155550101", threadId, chatType: "group", trusted: true },
+      { scheduledOccurrenceId: "occ-1", scheduledSegmentId: "seg-1" },
+    );
+
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-1",
+      trusted: true,
+      trustedByMemberId: "mem-1",
+      trustedAt: "2026-01-01T00:00:00.000Z",
+      joinVersion: 0,
+      pendingJoinHold: null,
+    });
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, scheduledGroupAuth), true);
+
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-1",
+      trusted: false,
+      trustedByMemberId: "mem-1",
+      trustedAt: "2026-01-01T00:00:00.000Z",
+      joinVersion: 0,
+      pendingJoinHold: null,
+    });
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, scheduledGroupAuth), false);
+
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-1",
+      trusted: true,
+      trustedByMemberId: "mem-1",
+      trustedAt: "2026-01-01T00:00:00.000Z",
+      joinVersion: 1,
+      pendingJoinHold: { joinedHandles: ["+14155550999"], at: "2026-01-01T00:05:00.000Z" },
+    });
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, scheduledGroupAuth), false);
+
+    // If the group thread is rebound and trusted by another org, old org tasks cannot post there.
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-2",
+      trusted: true,
+      trustedByMemberId: "mem-3",
+      trustedAt: "2026-01-01T00:10:00.000Z",
+      joinVersion: 0,
+      pendingJoinHold: null,
+    });
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, scheduledGroupAuth), false);
   });
 });

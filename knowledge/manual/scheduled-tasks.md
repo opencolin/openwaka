@@ -17,7 +17,7 @@ A scheduled task tells Waka to carry out a saved instruction later, such as a re
 
 Schedules are one-off, weekly (chosen days, or every day), monthly (day 1 to 31; shorter months use their last day) or every N minutes. Times use your time zone at creation (account, else team, else UTC).
 
-A personal task (the default in direct chats) is visible only to you and runs as you, with your private files and connections. A team task (the default in shared Slack rooms) is visible to every member and runs as the team, without anyone's private files or connections.
+A personal task (the default in direct chats) is visible only to you and runs as you, with your private files and connections. A team task (the default in shared Slack rooms and iMessage groups) is visible to every member and runs as the team, without anyone's private files or connections.
 
 A personal task runs either in this chat, continuing the conversation, or separately each time. A separate run starts fresh and sees only its instruction, its own task memory and its last three outcomes. Team tasks always run separately. Tasks created on the Scheduled tasks page of the web app are always personal and run separately each time, delivering to your web chat, or to your linked WhatsApp, Telegram or iMessage chat if you choose it there.
 
@@ -42,6 +42,7 @@ Available in signed-in web chat, linked WhatsApp, Telegram and iMessage chats, S
 ## Limits and boundaries
 
 - Personal Slack tasks require a verified DM. Members can schedule team tasks in verified internal channels, group DMs and enabled [Slack Connect channels](channel-slack.md). Posts default to DM review by the member who created the task. With external requests and automatic posts enabled, external participants can schedule team tasks in the workspace time zone and manage them in that channel. Switching to preview blocks these posts until a member creates a task or automatic posting resumes. Paused or unverified external destinations block delivery.
+- In a trusted iMessage group, linked members can schedule team tasks delivered to the group. Personal tasks need a 1:1 chat.
 - Up to 30 active or paused tasks per member in a team when creating from chat.
 - Repeating every N minutes: at least 10 minutes (30 minutes on some self-hosted installations), at most 31 days.
 - Titles up to 60 characters, instructions up to 2,000.

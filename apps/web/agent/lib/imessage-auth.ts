@@ -82,12 +82,14 @@ export async function verifyImessageScheduledRun(
       columns: {},
       with: {
         turn: { columns: { createdByUserId: true } },
-        chat: { columns: { platform: true, channelId: true, threadRootId: true } },
+        chat: { columns: { platform: true, chatType: true, channelId: true, threadRootId: true } },
       },
     })
     .then((row) => row ?? null);
   const member = await imessageMemberOf(attrs.imessageHandle);
+  const isGroup = segment?.chat.chatType === "group";
   return member !== null && member.organizationId === attrs.orgId && segment?.chat.platform === "imessage" &&
-    segment.chat.channelId === attrs.imessageThreadId && member.threadId === attrs.imessageThreadId &&
+    segment.chat.channelId === attrs.imessageThreadId &&
+    (isGroup ? attrs.imessageChatType === "group" : member.threadId === attrs.imessageThreadId) &&
     segment.chat.threadRootId === member.memberId && segment.turn.createdByUserId === member.userId;
 }

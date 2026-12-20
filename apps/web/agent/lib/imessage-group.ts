@@ -1,6 +1,8 @@
 import { imessageGroupOrgCacheKey, imessageMemberOf, normalizeImessageHandle, type ImessageMember } from "@waka/db";
 import { randomUUID } from "node:crypto";
 
+import { parseTypedApprovalDecision } from "../../lib/approval-copy";
+
 /** Minimal key-value store backed by Chat SDK's Postgres state adapter. */
 export type ImessageGroupStore = {
   get<T>(key: string): Promise<T | null>;
@@ -50,6 +52,7 @@ export type ImessageDmHandoffReply =
 
 const BOT_MSG_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const HANDOFF_TTL_MS = 24 * 60 * 60 * 1000;
+const PENDING_APPROVAL_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_PENDING_HANDOFFS = 10;
 const WAKA_ADDRESS_PATTERN = /(?:^|[\s,;:(\["'@])waka(?:$|[\s,;:)\]?!."'])/i;
 
@@ -57,6 +60,7 @@ const groupOrgKey = imessageGroupOrgCacheKey;
 const groupPolicyKey = (threadId: string) => `imessage-group-policy:${threadId}`;
 const groupIntroKey = (threadId: string) => `imessage-group-intro:${threadId}`;
 const botMessageKey = (threadId: string, messageId: string) => `imessage-group-bot-msg:${threadId}:${messageId}`;
+const pendingGroupApprovalKey = (threadId: string, memberId: string) => `imessage-group-pending-approval:${threadId}:${memberId}`;
 const dmHandoffKey = (dmThreadId: string, code: string) => `imessage-group-handoff:${dmThreadId}:${code}`;
 const dmHandoffCodesKey = (dmThreadId: string) => `imessage-group-handoff-codes:${dmThreadId}`;
 
@@ -110,6 +114,28 @@ export async function recordImessageGroupBotMessage(store: ImessageGroupStore, t
   await store.set(botMessageKey(threadId, messageId), 1, BOT_MSG_TTL_MS);
 }
 
+/** Tracks when a linked member has an open approval prompt in an iMessage group so short replies like "1" wake Waka. */
+export async function setImessageGroupPendingApproval(store: ImessageGroupStore, threadId: string, memberId: string): Promise<void> {
+  if (!threadId || !memberId) return;
+  await store.set(pendingGroupApprovalKey(threadId, memberId), 1, PENDING_APPROVAL_TTL_MS);
+}
+
+export async function clearImessageGroupPendingApproval(store: ImessageGroupStore, threadId: string, memberId: string): Promise<void> {
+  if (!threadId || !memberId) return;
+  await clearKey(store, pendingGroupApprovalKey(threadId, memberId));
+}
+
+export async function hasImessageGroupPendingApproval(store: ImessageGroupStore, threadId: string, memberId: string): Promise<boolean> {
+  if (!threadId || !memberId) return false;
+  return (await store.get<number>(pendingGroupApprovalKey(threadId, memberId))) !== null;
+}
+
+function isTypedApprovalReply(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  return parseTypedApprovalDecision(trimmed) !== null || /^(?:[\d,，\s]+|all|none)$/i.test(trimmed);
+}
+
 export async function readImessageGroupPolicy(store: ImessageGroupStore, threadId: string): Promise<ImessageGroupPolicy | null> {
   return store.get<ImessageGroupPolicy>(groupPolicyKey(threadId));
 }
@@ -135,6 +161,7 @@ export async function isImessageGroupDeliveryAllowed(
   if (attrs?.imessageChatType !== "group") return true;
   if (attrs.imessageGroupTrusted !== "true") return true;
   const policy = await readImessageGroupPolicy(store, threadId);
+  if (!policy || typeof attrs.orgId !== "string" || policy.orgId !== attrs.orgId) return false;
   return isGroupEffectivelyTrusted(policy);
 }
 
@@ -212,16 +239,23 @@ export async function imessageGroupIntake(input: {
   const isReplyToRecordedBotMessage = input.replyToMessageId
     ? (await input.store.get<number>(botMessageKey(input.threadId, input.replyToMessageId))) !== null
     : false;
-  if (!shouldReplyInImessageGroup({
+  const addressed = shouldReplyInImessageGroup({
     text: input.text,
     isMention: input.isMention,
     replyToIsMe: input.replyToIsMe,
     isReplyToRecordedBotMessage,
-  })) {
-    return { kind: "ignore" };
+  });
+  let member: ImessageMember | null = null;
+  if (!addressed) {
+    if (!isTypedApprovalReply(input.text)) return { kind: "ignore" };
+    member = await imessageMemberOf(handle);
+    if (!member || !await hasImessageGroupPendingApproval(input.store, input.threadId, member.memberId)) {
+      return { kind: "ignore" };
+    }
+  } else {
+    member = await imessageMemberOf(handle);
   }
 
-  const member = await imessageMemberOf(handle);
   const orgKey = groupOrgKey(input.threadId);
   let boundOrg = await input.store.get<string>(orgKey);
 

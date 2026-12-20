@@ -32,7 +32,7 @@ import { useDemo, type DeliveryChannel, type ReminderItem } from "@/lib/state";
  */
 export function isPrivateChat(item: Pick<ReminderItem, "chatId" | "chatType" | "channel">): boolean {
   if (item.chatId === null || item.channel === "web") return false;
-  return item.chatType !== "group" || item.channel === "slack";
+  return item.chatType !== "group" || item.channel === "slack" || item.channel === "imessage";
 }
 
 /** Explain web limits on chat-app tasks without telling the creator it is someone else's chat or blocking instructions. */

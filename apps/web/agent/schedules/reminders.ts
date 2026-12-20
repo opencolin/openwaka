@@ -1,6 +1,6 @@
 import { defineSchedule, type ScheduleToFn } from "eve/schedules";
 
-import imessage, { imessageAdapterName } from "../channels/imessage";
+import imessage, { assertImessageScheduledGroupAllowed, imessageAdapterName } from "../channels/imessage";
 import slack from "../channels/slack";
 import telegram from "../channels/telegram";
 import web from "../channels/web";
@@ -22,7 +22,7 @@ export default defineSchedule({
 });
 
 export function reminderSender(to: ScheduleToFn): Parameters<typeof dispatchDueReminders>[0] {
-  return ({ occurrenceId, target, title, text, auth }) => {
+  return async ({ occurrenceId, target, title, text, auth }) => {
     const options = { title, auth, turnPolicy: "queue" as const, idempotencyKey: occurrenceId };
     switch (target.platform) {
       case "web":
@@ -30,6 +30,7 @@ export function reminderSender(to: ScheduleToFn): Parameters<typeof dispatchDueR
       case "slack":
         return to(slack, slackThreadTarget(target.threadId)).send(text, options);
       case "imessage":
+        await assertImessageScheduledGroupAllowed(target.threadId, auth);
         return to(imessage, { adapterName: imessageAdapterName(), threadId: target.threadId }).send(text, options);
       case "telegram":
         return to(telegram, { chatId: target.telegramUserId }).send(text, options);

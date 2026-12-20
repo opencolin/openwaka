@@ -148,11 +148,17 @@ export async function dispatchDueReminders(send: Dispatch, now = new Date(), { r
         auth = telegramAuth(member, target.telegramUserId, extra, job.visibility === "org");
       } else if (target.platform === "imessage") {
         const member = await imessageMemberOf(target.handle);
+        const isGroup = target.chatType === "group";
         if (!member || member.organizationId !== target.organizationId || member.memberId !== target.memberId ||
-            member.userId !== target.userId || member.threadId !== target.threadId) {
+            member.userId !== target.userId || (!isGroup && member.threadId !== target.threadId)) {
           throw new Error("imessage_not_linked");
         }
-        auth = memberAuth("waka-imessage", memberIdentity, { ...extra, imessageHandle: target.handle, imessageThreadId: target.threadId });
+        auth = memberAuth("waka-imessage", memberIdentity, {
+          ...extra,
+          imessageHandle: target.handle,
+          imessageThreadId: target.threadId,
+          ...(isGroup ? { imessageChatType: "group", imessageGroupTrusted: "true" } : {}),
+        });
       } else if (target.platform === "slack") {
         const slackTeamId = target.memberId === null ? target.slackTeamId
           : await checkSlackScheduledMember(target.organizationId, target.userId, target.memberId);

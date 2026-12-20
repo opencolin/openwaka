@@ -472,5 +472,6 @@ describe("isPrivateChatTask", () => {
     assert.equal(isPrivateChatTask({ chatId: "c", chat: { chatType: "p2p", platform: "whatsapp" } }), true);
     assert.equal(isPrivateChatTask({ chatId: "c", chat: { chatType: "p2p", platform: "telegram" } }), true);
     assert.equal(isPrivateChatTask({ chatId: "c", chat: { chatType: "group", platform: "slack" } }), true);
+    assert.equal(isPrivateChatTask({ chatId: "c", chat: { chatType: "group", platform: "imessage" } }), true);
   });
 });

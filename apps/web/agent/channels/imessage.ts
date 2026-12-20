@@ -14,12 +14,14 @@ import { deliverFinalReply } from "../lib/final-reply";
 import { currentImessageLink, imessageAuth, imessageExternalAuth, verifyImessageScheduledRun } from "../lib/imessage-auth";
 import {
   clearImessageGroupHandoff,
+  clearImessageGroupPendingApproval,
   handleImessageDmHandoffReply,
   handleImessageLifecycleEvent,
   imessageGroupIntake,
   imessageGroupReplyTo,
   isImessageGroupDeliveryAllowed,
   recordImessageGroupBotMessage,
+  setImessageGroupPendingApproval,
 } from "../lib/imessage-group";
 import { imessageIntake } from "../lib/imessage-intake";
 import { imessageProvider } from "../lib/imessage-provider";
@@ -72,19 +74,24 @@ async function createBridge(settings: ImessageSettings) {
         const auth = session.auth.current;
         const segmentId = auth?.attributes.scheduledSegmentId;
         if (auth && typeof segmentId === "string") {
-          if (!await verifyImessageScheduledRun(auth, segmentId)) {
+          if (!await verifyImessageScheduledRun(auth, segmentId) || !await isImessageGroupDeliveryAllowed(state, thread.id, auth)) {
             await finishScheduledRun(segmentId, "imessage_not_linked");
             return;
           }
           try {
             const { messageId } = await deliverFinalReply("imessage", () => deliverImessage(thread.id, { markdown: text }), undefined, agentActor(auth, session.id + ":" + data.partId));
+            if (messageId && auth.attributes.imessageChatType === "group") {
+              await recordImessageGroupBotMessage(state, thread.id, messageId).catch(() => undefined);
+            }
             const part: MessagePart = {
               type: "tool-post_message", toolCallId: messageId, state: "output-available", input: { text }, output: { ok: true },
             };
             await finishScheduledRun(segmentId, null, [part]);
           } catch {
             await failScheduledRun(segmentId, "imessage_send_failed", async (notice) => {
-              if (await verifyImessageScheduledRun(auth, segmentId, "failed")) await deliverImessage(thread.id, notice);
+              if (await verifyImessageScheduledRun(auth, segmentId, "failed") && await isImessageGroupDeliveryAllowed(state, thread.id, auth)) {
+                await deliverImessage(thread.id, notice);
+              }
             });
           }
           return;
@@ -101,17 +108,22 @@ async function createBridge(settings: ImessageSettings) {
       },
       async "turn.settled"({ data }, { channel, session, view }) {
         clearTrackedInteractions(channel.state as ApprovalUxState);
+        const auth = session.auth.current;
+        const thread = channel.thread;
+        if (thread && auth?.attributes.imessageChatType === "group" && typeof auth.attributes.memberId === "string") {
+          await clearImessageGroupPendingApproval(state, thread.id, auth.attributes.memberId).catch(() => undefined);
+        }
         if (data.outcome === "completed") {
           await recordAiReadiness(null).catch(() => console.warn("Could not clear AI Gateway readiness"));
           return;
         }
-        const auth = session.auth.current;
-        const thread = channel.thread;
         if (!thread) return;
         const segmentId = auth?.attributes.scheduledSegmentId;
         if (auth && typeof segmentId === "string") {
           await failScheduledRun(segmentId, data.error?.code ?? "eve_turn_cancelled", async (notice) => {
-            if (await verifyImessageScheduledRun(auth, segmentId, "failed")) await deliverImessage(thread.id, notice);
+            if (await verifyImessageScheduledRun(auth, segmentId, "failed") && await isImessageGroupDeliveryAllowed(state, thread.id, auth)) {
+              await deliverImessage(thread.id, notice);
+            }
           });
           return;
         }
@@ -123,6 +135,9 @@ async function createBridge(settings: ImessageSettings) {
       async "session.ended"({ data }, { channel, session }) {
         clearTrackedInteractions(channel.state as ApprovalUxState);
         const auth = session.auth.current ?? session.auth.initiator;
+        if (channel.thread && auth?.attributes.imessageChatType === "group" && typeof auth.attributes.memberId === "string") {
+          await clearImessageGroupPendingApproval(state, channel.thread.id, auth.attributes.memberId).catch(() => undefined);
+        }
         if (!auth?.attributes.scheduledOccurrenceId && await currentImessageLink(auth)) await reportFailure(data, channel.thread, true);
       },
     },
@@ -210,10 +225,13 @@ async function createBridge(settings: ImessageSettings) {
       });
       return;
     }
+    const attributes = await typedApprovalAttributes(state, {
+      threadId: thread.id, memberId: intake.member.memberId, text: message.text, hasAttachments: message.attachments.length > 0,
+    });
     await bridge.send(await applySkillCommand(messageContentOf(message), intake.orgId, "imessage"), {
       thread,
       idempotencyKey: message.id,
-      auth: imessageAuth(intake.member, { handle: intake.handle, threadId: thread.id, chatType: "group", trusted: intake.trusted }),
+      auth: imessageAuth(intake.member, { handle: intake.handle, threadId: thread.id, chatType: "group", trusted: intake.trusted }, attributes),
     });
   }
 
@@ -225,7 +243,28 @@ async function createBridge(settings: ImessageSettings) {
   }
 
   // iMessage has no buttons: an approval is its numbered text, answered by typing.
-  installTypedApprovals({ adapter: compiledAdapter(bridge.channel), state, label: "iMessage", renderPrompt: (localized) => localized.fallbackText });
+  const adapter = compiledAdapter(bridge.channel);
+  installTypedApprovals({ adapter, state, label: "iMessage", renderPrompt: (localized) => localized.fallbackText });
+  const prevOpened = adapter["interaction.opened"] as ((event: unknown, ctx: { thread?: Thread | null; session?: { auth?: { current?: { attributes: Record<string, unknown> } | null } } }) => Promise<void>) | undefined;
+  adapter["interaction.opened"] = async (event: unknown, ctx: { thread?: Thread | null; session?: { auth?: { current?: { attributes: Record<string, unknown> } | null } } }) => {
+    const auth = ctx.session?.auth?.current;
+    const attrs = auth?.attributes;
+    if (ctx.thread?.id && attrs?.imessageChatType === "group" && !await isImessageGroupDeliveryAllowed(state, ctx.thread.id, auth)) {
+      return;
+    }
+    await prevOpened?.(event, ctx);
+    if (ctx.thread?.id && attrs?.imessageChatType === "group" && typeof attrs.memberId === "string") {
+      await setImessageGroupPendingApproval(state, ctx.thread.id, attrs.memberId).catch(() => undefined);
+    }
+  };
+  const prevSettled = adapter["interaction.settled"] as ((event: unknown, ctx: { thread?: Thread | null; session?: { auth?: { current?: { attributes?: Record<string, unknown> } | null } } }) => Promise<void>) | undefined;
+  adapter["interaction.settled"] = async (event: unknown, ctx: { thread?: Thread | null; session?: { auth?: { current?: { attributes?: Record<string, unknown> } | null } } }) => {
+    await prevSettled?.(event, ctx);
+    const attrs = ctx.session?.auth?.current?.attributes;
+    if (ctx.thread?.id && attrs?.imessageChatType === "group" && typeof attrs.memberId === "string") {
+      await clearImessageGroupPendingApproval(state, ctx.thread.id, attrs.memberId).catch(() => undefined);
+    }
+  };
 
   return { ...bridge, post: connection.post, state, line: settings.line, providerName: settings.provider };
 }
@@ -249,6 +288,19 @@ export async function configuredImessage() {
     if (current === entry) current = undefined;
     await bridge?.state.disconnect().catch(() => undefined);
     throw error;
+  }
+}
+
+/** Blocks dispatching a scheduled run to an iMessage group that is untrusted or under a join hold. */
+export async function assertImessageScheduledGroupAllowed(
+  threadId: string,
+  auth: { attributes: Record<string, unknown> },
+) {
+  if (auth.attributes.imessageChatType !== "group") return;
+  const active = await configuredImessage();
+  if (!active) throw new Error("imessage_not_configured");
+  if (!await isImessageGroupDeliveryAllowed(active.state, threadId, auth)) {
+    throw new Error("imessage_not_linked");
   }
 }
 

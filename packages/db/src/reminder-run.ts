@@ -4,7 +4,7 @@ import * as tables from "./schema";
 import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
-import { ensureChat, webThreadId } from "./chat";
+import { ensureChat, webThreadId, type ChatType } from "./chat";
 
 import { errorReason } from "./failure-reason";
 import { boundRow, readParts, type MessagePart, type RunAudience } from "./message-parts";
@@ -42,7 +42,7 @@ type ScheduledTarget = {
   | ({ memberId: string; userId: string } & (
     | { platform: "whatsapp"; phoneNumberId: string; waUserId: string }
     | { platform: "telegram"; telegramUserId: string }
-    | { platform: "imessage"; handle: string }
+    | { platform: "imessage"; handle: string; chatType: ChatType }
     | { platform: "slack" }
     | { platform: "web" }
   ))
@@ -93,7 +93,7 @@ async function resolveScheduledTarget(
     ? await db.query.chat
       .findFirst({
         where: { id: reminder.chatId },
-        columns: { id: true, platform: true, channelId: true, threadRootId: true, organizationId: true },
+        columns: { id: true, platform: true, chatType: true, channelId: true, threadRootId: true, organizationId: true },
       })
       .then((row) => row ?? null)
     : null;
@@ -172,13 +172,16 @@ async function resolveScheduledTarget(
       })
       .then((row) => row ?? null);
     const link = member ? member.imessageBinding : null;
-    // The task keeps the chat it was made in: a number that was unlinked, or that now writes from another chat, gets nothing.
-    if (!member || !link?.handle || link.threadId !== chat.channelId || link.line !== line) {
+    const isGroup = chat.chatType === "group";
+    // The task keeps the chat it was made in: a number that was unlinked, or a 1:1 link that now writes from another
+    // chat, gets nothing. Group iMessage tasks are always org-visible and require the creator to stay linked on the line.
+    if (!member || !link?.handle || link.line !== line || (isGroup ? reminder.visibility !== "org" : link.threadId !== chat.channelId)) {
       return { ok: false, reason: "imessage_not_linked" };
     }
     return { ok: true, target: {
       platform: "imessage", organizationId: reminder.organizationId, chatRowId: chat.id,
       threadId: chat.channelId, memberId: member.id, userId: member.userId, handle: link.handle,
+      chatType: isGroup ? "group" : "p2p",
     } };
   }
   const phoneNumberId = readWhatsappSettings()?.phoneNumberId;

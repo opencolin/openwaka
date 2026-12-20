@@ -240,7 +240,7 @@ test("interactive channels steer but each reminder queues behind running and pau
     { ...base, platform: "slack", threadId: slackThread },
     { ...base, platform: "telegram", threadId: telegramThreadId(telegramUserId), telegramUserId },
     { ...base, platform: "whatsapp", threadId: whatsappThreadId(phoneNumberId, waUserId), phoneNumberId, waUserId },
-    { ...base, platform: "imessage", threadId: "linq:meeting", handle: "+14155550101" },
+    { ...base, platform: "imessage", threadId: "linq:meeting", handle: "+14155550101", chatType: "p2p" },
   ] as const;
   for (const target of destinations) {
     const { platform, threadId } = target;

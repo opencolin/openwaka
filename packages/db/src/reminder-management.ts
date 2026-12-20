@@ -48,7 +48,7 @@ export type ChatTypeRef = { chatId: string | null; chat?: { chatType: string; pl
  */
 export function isPrivateChatTask(row: ChatTypeRef): boolean {
   if (row.chatId === null || row.chat?.platform === "web") return false;
-  return row.chat?.chatType !== "group" || row.chat.platform === "slack";
+  return row.chat?.chatType !== "group" || row.chat.platform === "slack" || row.chat.platform === "imessage";
 }
 
 type ManagedReminder = ReminderRow & ChatTypeRef;
@@ -208,6 +208,9 @@ export async function prepareReminderUpdate(
     if (!value) return { ok: false as const, error: "visibility_invalid" as const };
     if (value !== existing.visibility) {
       if (!isOwnedBy(actor, existing.createdByUserId)) return { ok: false as const, error: "forbidden" as const };
+      if (value === "personal" && existing.chat?.chatType === "group") {
+        return { ok: false as const, error: "visibility_invalid" as const };
+      }
       // Switching a team task back to personal runs under the creator's private principal; require the creator to
       // explicitly supply and confirm the instruction and always write it atomically under editReminder's lock.
       if (existing.visibility === "org" && value === "personal") {

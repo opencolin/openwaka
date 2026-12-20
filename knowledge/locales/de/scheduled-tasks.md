@@ -2,7 +2,7 @@
 id: scheduled-tasks
 title: Geplante Aufgaben und Nachfassen
 summary: Bitten Sie Waka, etwas später oder nach einem wiederkehrenden Zeitplan zu erledigen. Die Ergebnisse kommen in den Chat zurück, in dem Sie gefragt haben.
-source: 7049d1eb1c1c
+source: d9e5cf82cefe
 ---
 
 ## Überblick
@@ -11,7 +11,7 @@ Eine geplante Aufgabe weist Waka an, später eine gespeicherte Anweisung auszuf�
 
 Zeitpläne sind einmalig, wöchentlich (an gewählten Tagen oder jeden Tag), monatlich (Tag 1 bis 31; kürzere Monate nutzen ihren letzten Tag) oder alle N Minuten. Uhrzeiten richten sich nach Ihrer Zeitzone bei der Erstellung (Konto, sonst Team, sonst UTC).
 
-Eine persönliche Aufgabe (der Standard in Direktchats) ist nur für Sie sichtbar und läuft in Ihrem Namen, mit Ihren privaten Dateien und Verbindungen. Eine Team-Aufgabe (der Standard in gemeinsamen Slack-Räumen) ist für alle Mitglieder sichtbar und läuft als Team, ohne die privaten Dateien oder Verbindungen einer Person.
+Eine persönliche Aufgabe (der Standard in Direktchats) ist nur für Sie sichtbar und läuft in Ihrem Namen, mit Ihren privaten Dateien und Verbindungen. Eine Team-Aufgabe (der Standard in gemeinsamen Slack-Räumen und iMessage-Gruppen) ist für alle Mitglieder sichtbar und läuft als Team, ohne die privaten Dateien oder Verbindungen einer Person.
 
 Eine persönliche Aufgabe läuft entweder in diesem Chat und setzt die Unterhaltung fort oder jedes Mal getrennt. Ein getrennter Lauf beginnt ohne bisherigen Verlauf und sieht nur seine Anweisung, sein eigenes Aufgaben-Gedächtnis und seine letzten drei Ergebnisse. Team-Aufgaben laufen immer getrennt. Aufgaben, die auf der Seite Geplante Aufgaben der Web-App erstellt werden, sind immer persönlich und laufen jedes Mal getrennt. Sie werden an Ihren Web-Chat zugestellt oder, wenn Sie es dort auswählen, an Ihren verknüpften WhatsApp-, Telegram- oder iMessage-Chat.
 
@@ -36,6 +36,7 @@ Verfügbar im angemeldeten Web-Chat, in verknüpften WhatsApp-, Telegram- und iM
 ## Grenzen
 
 - Persönliche Slack-Aufgaben erfordern eine verifizierte Direktnachricht. Mitglieder können Team-Aufgaben in verifizierten internen Kanälen, Gruppen-Direktnachrichten und aktivierten [Slack-Connect-Kanälen](channel-slack.md) planen. Beiträge gehen standardmäßig zur Prüfung an das Mitglied, das die Aufgabe angelegt hat, in die Direktnachricht. Sind externe Anfragen und automatische Beiträge aktiviert, können externe Teilnehmer Team-Aufgaben in der Zeitzone des Workspaces planen und in diesem Kanal verwalten. Die Umstellung auf Vorschau blockiert diese Beiträge, bis ein Mitglied eine Aufgabe anlegt oder das automatische Posten wieder aufgenommen wird. Pausierte oder nicht verifizierte externe Ziele blockieren die Zustellung.
+- In einer vertrauenswürdigen iMessage-Gruppe können verknüpfte Mitglieder Team-Aufgaben planen, die an die Gruppe geliefert werden. Persönliche Aufgaben erfordern einen 1:1-Chat.
 - Beim Erstellen aus dem Chat sind bis zu 30 aktive oder pausierte Aufgaben pro Mitglied in einem Team möglich.
 - Wiederholung alle N Minuten: mindestens 10 Minuten (30 Minuten bei manchen selbst gehosteten Installationen), höchstens 31 Tage.
 - Titel bis zu 60 Zeichen, Anweisungen bis zu 2.000.
