@@ -589,7 +589,7 @@
   "remindersFieldEveryMinutesHobbyHint": "Diese Vercel-Hobby-Bereitstellung fragt alle 15 Minuten ab, daher beträgt das kürzeste Intervall {minutes} Minuten.",
   "remindersFieldTarget": "Senden an",
   "remindersTargetWhatsappP2p": "Privater WhatsApp-Chat",
-  "remindersTargetSlack": "Slack-Thread",
+  "remindersTargetSlack": "Slack-Unterhaltung",
   "connectWhatsappHint": "Senden Sie einen Verknüpfungscode von WhatsApp an die Teamnummer.",
   "membersChatAppWhatsapp": "WhatsApp verknüpft",
   "membersChatAppTelegram": "Telegram verknüpft",

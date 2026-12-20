@@ -3,7 +3,7 @@ import { getCurrentAuthEndpointContext, getCurrentDBAdapterAsyncLocalStorage } f
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db, requireRow, starterClaimHashes, tables, transaction, type Database } from "@waka/db";
 import { isPlaceholderEmail } from "@waka/db/placeholder-email";
-import type { BetterAuthOptions } from "better-auth";
+import type { BetterAuthOptions, DBAdapter } from "better-auth";
 import { APIError } from "better-auth/api";
 import { organization, type OrganizationOptions } from "better-auth/plugins";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
@@ -12,13 +12,17 @@ import { captureProductEvent } from "../analytics/product-server";
 import { hasResendKey } from "../email";
 import { setSlackAccountBlock } from "../../agent/lib/slack-member";
 
-const creationTransaction = new AsyncLocalStorage<Database>();
+const authTransaction = new AsyncLocalStorage<{ tx: Database; adapter: DBAdapter }>();
 const invalidInvitationStore = new AsyncLocalStorage<{ id: string | null }>();
 const MAX_TEAMS_PER_USER = 3;
 
 /** Return the active auth endpoint transaction when inside a transactionalOrganization wrapper, else top-level db. */
 export function currentAuthTransaction(): Database {
-  return creationTransaction.getStore() ?? db;
+  return authTransaction.getStore()?.tx ?? db;
+}
+
+export function activeAuthAdapter() {
+  return authTransaction.getStore()?.adapter;
 }
 
 /** Record an invalid pending invitation inside beforeAcceptInvitation so it is cancelled after tx rollback. */
@@ -58,6 +62,11 @@ export async function canCreateTeam(userId?: string, database: Database = db): P
   return (await database.$count(tables.member, managed)) < MAX_TEAMS_PER_USER;
 }
 
+// Coordinate with the deletion service's session lock. Deletion uses its own SQL, never these endpoints.
+export async function lockOrganization(tx: Database, organizationId: string) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`waka:delete-org:${organizationId}`}, 0))`);
+}
+
 type PendingTransactionHook = (() => Promise<void>) | { run: () => Promise<void> };
 
 /**
@@ -69,12 +78,39 @@ type PendingTransactionHook = (() => Promise<void>) | { run: () => Promise<void>
 async function runInAuthTransaction<T>(
   options: BetterAuthOptions,
   work: (tx: Database) => Promise<T>,
+  mutation?: "add" | "accept" | "role" | "remove" | "leave",
 ): Promise<T> {
   const als = await getCurrentDBAdapterAsyncLocalStorage();
   const pendingHooks: PendingTransactionHook[] = [];
   const result = await transaction(async (tx) => {
     const adapter = drizzleAdapter(tx, { provider: "pg", schema: tables })(options);
-    return creationTransaction.run(tx, () =>
+    if (mutation) {
+      const { body } = getCurrentAuthEndpointContext();
+      // Acceptance must use the stored invitation, never an organization supplied by the recipient.
+      const organizationId = mutation === "accept"
+        ? typeof body?.invitationId === "string" && (await tx.query.invitation.findFirst({
+            where: { id: body.invitationId }, columns: { organizationId: true },
+          }))?.organizationId
+        : body?.organizationId;
+      if (typeof organizationId === "string" && organizationId) {
+        await lockOrganization(tx, organizationId);
+        if (mutation !== "add" && mutation !== "accept") {
+          // Only the last-admin checks list members on these endpoints. Better Auth otherwise
+          // takes one page of members before filtering for admins, even with a dynamic seat limit.
+          const findMany = adapter.findMany;
+          adapter.findMany = async <R>(args: Parameters<typeof findMany>[0]): Promise<R[]> => {
+            const filter = args.where?.[0];
+            if (args.model === "member" && args.where?.length === 1 &&
+                filter?.field === "organizationId" && filter.value === organizationId) {
+              return await tx.query.member.findMany({ where: { organizationId, role: "admin" } }) as R[];
+            }
+            return findMany<R>(args);
+          };
+        }
+      }
+    }
+    // Direct adapter calls and Better Auth's internal getCurrentAdapter must see the same transaction.
+    return authTransaction.run({ tx, adapter }, () =>
       als.run({ adapter, pendingHooks, isTransactionActive: true }, () => work(tx)),
     );
   });
@@ -146,7 +182,7 @@ function membershipEndpoint<E extends (...args: never[]) => Promise<unknown>>(
         await tx.delete(block).where(and(eq(tables.slackAutoJoinBlock.organizationId, organizationId), eq(tables.slackAutoJoinBlock.email, email)));
       }
       return result;
-    });
+    }, change === "join" ? options?.trackInvalidInvitation ? "accept" : "add" : change);
     if (!options?.trackInvalidInvitation) return run();
     try {
       return await invalidInvitationStore.run(invalidBox, run);
@@ -177,13 +213,13 @@ export function transactionalOrganization<const O extends OrganizationOptions>(o
   const updateRole = endpoints.updateMemberRole;
   endpoints.updateMemberRole = Object.assign((...args: Parameters<typeof updateRole>) => {
     const authOptions = getCurrentAuthEndpointContext().context.options;
-    return runInAuthTransaction(authOptions, () => updateRole(...args));
+    return runInAuthTransaction(authOptions, () => updateRole(...args), "role");
   }, updateRole);
   return plugin;
 }
 
 export async function claimStarterCreditsForNewTeam(userId: string): Promise<boolean> {
-  const tx = creationTransaction.getStore();
+  const tx = authTransaction.getStore()?.tx;
   if (!tx) throw new Error("Team creation requires a transaction");
   const multiTeam = process.env.WAKA_MULTI_TEAM === "1";
   // Lock the creator row for the duration of team creation so concurrent requests serialize cleanly.
@@ -198,6 +234,9 @@ export async function claimStarterCreditsForNewTeam(userId: string): Promise<boo
     .where(eq(tables.user.id, userId))
     .for("no key update");
   if (!user) throw new APIError("UNAUTHORIZED");
+  if (!multiTeam) {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('waka:single-team', 0))`);
+  }
   if (!(await canCreateTeam(userId, tx))) {
     throw new APIError("FORBIDDEN", multiTeam
       ? { code: "USER_TEAM_LIMIT_REACHED", message: "You have reached your team creation limit" }

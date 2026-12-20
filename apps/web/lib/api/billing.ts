@@ -348,6 +348,9 @@ export async function postOrgTopUp(request: Request, orgId: string): Promise<Res
         if (prior.status === "open" && prior.hosted_invoice_url) return json({ status: "requires_action", url: prior.hosted_invoice_url });
         if (prior.status !== "draft") return json({ error: "top_up_closed" }, 409);
       }
+      if (!prior && (typeof body?.amountMicros !== "string" || !/^[1-9]\d*$/.test(body.amountMicros))) {
+        return json({ error: "invalid_top_up_amount" }, 400);
+      }
       const sub = await findCurrentSubscription(organizationId, db);
       if (sub?.status !== "active" || !sub.stripeSubscriptionId) throw new ActiveSubscriptionRequired();
       const live = await activeStripeSubscription(stripe, sub.stripeSubscriptionId, org.stripeCustomerId);

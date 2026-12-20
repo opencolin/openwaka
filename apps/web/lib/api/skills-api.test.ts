@@ -897,6 +897,11 @@ describe("importing a skill", () => {
     assert.deepEqual(fetched, ["SKILL.md", "run.sh", "SKILL.md", "run.sh"]);
     assert.equal(listed, 4);
     const calls = fetchMock.mock.callCount();
+    for (const bad of ["https://[", github + "/tree/main/%FF"]) {
+      const response = await importSkillWith(form(bad), "?dryRun=1");
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { error: "invalid_input", reason: "Use a public github.com repository or directory URL." });
+    }
     for (const bad of ["http://github.com/a/b", "https://github.com.example/a/b", "https://guest@github.com/a/b", github + "/blob/main/SKILL.md"]) {
       assert.equal((await importSkillWith(form(bad), "?dryRun=1")).status, 400);
     }

@@ -13,7 +13,7 @@ export async function blocked(f: Case, table: "mcp_server" | "reminder", writer?
 
 // The writer modifies exactly one row. An independent observer must see the request
 // queued behind this specific backend before the transaction is allowed to commit.
-export async function race<T>(f: Case, table: "mcp_server" | "reminder", update: string, args: unknown[], start: () => Promise<T>) {
+export async function race<T>(f: Case, table: "mcp_server" | "reminder", update: string, args: unknown[], start: () => Promise<T>, whileBlocked?: () => Promise<void>) {
   const writer = await f.setup.pool.connect();
   let pending: Promise<T> | undefined;
   try {
@@ -23,6 +23,7 @@ export async function race<T>(f: Case, table: "mcp_server" | "reminder", update:
     if ((await writer.query(update, args)).rowCount !== 1) throw new Error("Missing race target");
     pending = start();
     await Promise.race([blocked(f, table, pid), pending.then(() => { throw new Error("Request did not wait for writer"); })]);
+    await whileBlocked?.();
     await writer.query("COMMIT");
     return await bounded(pending, "request after commit", f.signal, 15000);
   } finally {

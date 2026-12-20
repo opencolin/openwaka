@@ -1230,6 +1230,13 @@ it("recovers a lost purchase response, reuses an open invoice, and checks the co
     method: "POST", body: JSON.stringify({ amountMicros: pack.amountMicros, priceId, idempotencyKey: key }),
   }), org.organizationId);
   assert.equal((await buy(pack.priceId, "short")).status, 400);
+  for (const amountMicros of [undefined, null, 10, "0", "1.2", " 42", "-1"]) {
+    const rejected = await postOrgTopUp(new Request(baseUrl, {
+      method: "POST", body: JSON.stringify({ amountMicros, priceId: pack.priceId, idempotencyKey }),
+    }), org.organizationId);
+    assert.equal(rejected.status, 400);
+    assert.deepEqual(await rejected.json(), { error: "invalid_top_up_amount" });
+  }
   const changed = await buy("price_retired");
   assert.equal(changed.status, 409);
   assert.deepEqual(await changed.json(), { error: "price_changed" });

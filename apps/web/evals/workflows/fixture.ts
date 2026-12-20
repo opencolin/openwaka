@@ -1,8 +1,8 @@
 import { bounded } from "../slack/observe";
 import { protocol, type Case } from "../user-cases/fixture";
 
-export async function workflow(t: Parameters<typeof protocol>[0], run: (f: Case) => Promise<void>, credit = false) {
-  if (process.env.WAKA_WORKFLOWS_EVALS !== "1") return t.skip("Requires the workflows runner");
+export async function workflow(t: Parameters<typeof protocol>[0], run: (f: Case) => Promise<void>, credit = false, suite: "workflows" | "core" = "workflows") {
+  if (process.env[`WAKA_${suite.toUpperCase()}_EVALS`] !== "1") return t.skip(`Requires the ${suite} runner`);
   await protocol(t, async f => {
     if (!/^\/waka_test_eval_[a-f0-9]+$/.test(new URL(process.env.DATABASE_URL!).pathname)) {
       throw new Error("Workflows require a disposable evaluation database");
@@ -11,7 +11,7 @@ export async function workflow(t: Parameters<typeof protocol>[0], run: (f: Case)
       await run(f);
       const { external, liveModels, transcriptions } = f.setup.userCases.counters;
       f.check(transcriptions, "no transcription", 0);
-      t.log(JSON.stringify({ workflows: { external, liveModels, transcriptions } }));
+      t.log(JSON.stringify({ [suite]: { external, liveModels, transcriptions } }));
     } finally {
       for (const gate of f.gates) gate.release();
       for (const session of f.sessions.values()) {

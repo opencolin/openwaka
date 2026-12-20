@@ -1,22 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { passingSummary, start } from "./eval-baseline-fixture.mjs";
 import baseline from "../apps/web/evals/workflows/baseline.json" with { type: "json" };
 import { baselineRunner } from "./eval-baseline-runner.mjs";
 import { plan, freshRun, childIssues, inference, checkResults } from "./run-workflows-baseline.mjs";
 
 const proof = overrides => JSON.stringify({ workflows: { external: 0, liveModels: 0, transcriptions: 0, ...overrides } });
 const offline = () => [proof()];
-const start = Date.parse("2026-01-01T00:00:00Z");
-function summary(group, ids = []) {
-  const startedAt = new Date(start).toISOString(), completedAt = new Date(start + 1000).toISOString();
-  const evals = baseline.scenarios.filter(s => s.group === group && (!ids.length || ids.includes(s.id))).map(s => ({
-    id: "workflows/" + s.id, verdict: "passed", startedAt, completedAt,
-    assertions: baseline.gates[s.id].map(key => ({ key, name: "equals [" + key + "]", severity: "gate",
-      threshold: 1, score: 1, passed: true, errored: false })),
-  }));
-  return { target: { kind: "local" }, startedAt, completedAt, totalEvals: evals.length, passed: evals.length,
-    failed: 0, skipped: 0, errored: 0, evals };
-}
+const summary = (group, ids) => passingSummary(baseline, "workflows", group, ids);
 
 test("only distinct IDs in the selected lane can schedule a run", () => {
   assert.deepEqual(plan(["--live"]), [{ group: "live", ids: [] }]);

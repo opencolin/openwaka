@@ -27,11 +27,11 @@ export function companion<T>(path: string): T {
   return createRequire(root)("tsx/cjs/api").require(path, root);
 }
 
-export async function cookieFor(actor: Actor) {
+export async function cookieFor(actor: Pick<Actor, "userId"> & Partial<Pick<Actor, "orgId">>) {
   const { getAuth } = companion<typeof import("../../lib/auth/auth")>("./lib/auth/auth.ts");
   const ctx = await (await getAuth()).$context;
   const session = await ctx.internalAdapter.createSession(actor.userId);
-  await ctx.internalAdapter.updateSession(session.token, { activeOrganizationId: actor.orgId });
+  if (actor.orgId) await ctx.internalAdapter.updateSession(session.token, { activeOrganizationId: actor.orgId });
   const { serializeSignedCookie } = createRequire(createRequire(resolve("package.json")).resolve("better-auth"))("better-call");
   return await serializeSignedCookie(ctx.authCookies.sessionToken.name, session.token, ctx.secret) as string;
 }
@@ -47,7 +47,7 @@ export class Case {
   readonly files = new Map();
   readonly ownsPath = () => false;
   readonly ownsPrompt = (prompt: string) => [...this.markers].some(key => prompt.includes(key));
-  script: (prompt: string, index: number) => string | Tool[] | Promise<string | Tool[]> = () => "Done.";
+  script: (prompt: string, index: number, data: Fields) => string | Tool[] | Promise<string | Tool[]> = () => "Done.";
   constructor(readonly t: Context, readonly setup: Setup) {
     this.signal = t.abortSignal;
     this.markers.add(this.key);
@@ -57,7 +57,7 @@ export class Case {
     const prompt = JSON.stringify(data.prompt);
     const index = this.models.push(prompt) - 1;
     if (live) return live();
-    const reply = await this.script(prompt, index);
+    const reply = await this.script(prompt, index, data);
     signal.throwIfAborted();
     return scripted(reply);
   }

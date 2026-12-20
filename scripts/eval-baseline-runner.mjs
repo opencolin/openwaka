@@ -19,7 +19,7 @@ export function childIssues(run) {
   return issues;
 }
 
-export function baselineRunner({ suite, baseline, flag, example }) {
+export function baselineRunner({ suite, baseline, flag, example, isolated = [] }) {
   const { scenarios } = baseline;
   const byId = new Map(scenarios.map(s => [s.id, s]));
   if (byId.size !== scenarios.length) throw new Error("Duplicate manifest ID");
@@ -35,6 +35,19 @@ export function baselineRunner({ suite, baseline, flag, example }) {
     return (live ? ["live"] : ["core", "credit"]).map(group => ({
       group, ids: selected.filter(id => byId.get(id).group === group),
     })).filter(item => !selected.length || item.ids.length);
+  }
+
+  // A case that needs an empty database gets its own setup/teardown. Never
+  // pass an empty selection to a lane: Eve treats it as the entire group.
+  function partition(groups) {
+    return groups.flatMap(item => {
+      if (!isolated.some(id => byId.get(id)?.group === item.group)) return [item];
+      const { group } = item;
+      const ids = item.ids.length ? item.ids : scenarios.filter(s => s.group === group).map(s => s.id);
+      const shared = ids.filter(id => !isolated.includes(id));
+      return [...(shared.length ? [{ group, ids: shared }] : []),
+        ...ids.filter(id => isolated.includes(id)).map(id => ({ group, ids: [id] }))];
+    });
   }
 
   function inference(logs, live) {
@@ -156,7 +169,7 @@ export function baselineRunner({ suite, baseline, flag, example }) {
   }
 
   async function main() {
-    const groups = plan(process.argv.slice(2)), live = groups[0].group === "live";
+    const groups = partition(plan(process.argv.slice(2))), live = groups[0].group === "live";
     const env = {};
     for (const key of ["PATH", "HOME", "USER", "TMPDIR", "PNPM_HOME", "COREPACK_HOME", "CI"])
       if (process.env[key] !== undefined) env[key] = process.env[key];
@@ -187,5 +200,5 @@ export function baselineRunner({ suite, baseline, flag, example }) {
       catch (error) { console.error(group.group, error.message); process.exitCode = 1; }
     }
   }
-  return { plan, inference, checkResults, main };
+  return { plan, partition, inference, checkResults, main };
 }

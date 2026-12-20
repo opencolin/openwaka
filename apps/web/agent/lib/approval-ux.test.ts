@@ -403,6 +403,24 @@ describe("approval-ux channel card rendering", () => {
     );
   });
 
+  it("renders Slack DM previews as mrkdwn before and after approval without pinging recipients", () => {
+    const prompt = "Send a Slack DM to Alice?\nRecipient: Alice (@alex)\n_From Kim via Waka_\n\n" +
+      "**Weekly sales**\n- [Report](https://example.test/sales)\n- Done <!here> <@U123456789>";
+    const parts = { controls: { text: "Approve", blocks: [
+      { type: "container", child_blocks: [{ type: "rich_text" }, { type: "actions", elements: [] }] },
+    ] } };
+    for (const status of ["open", "settled"]) {
+      const { controls } = localizeSlackApprovalCard({ interaction: {
+        status, call: { name: "send_slack_dm" }, request: { kind: "approval", prompt },
+      } }, parts);
+      const blocks = JSON.stringify(controls.blocks);
+      assert.match(blocks, /"type":"mrkdwn"/);
+      assert.ok(blocks.includes("Recipient: Alice (@alex)") && blocks.includes("_From Kim via Waka_"));
+      assert.ok(blocks.includes("*Weekly sales*") && blocks.includes("• <https://example.test/sales|Report>"));
+      assert.doesNotMatch(blocks, /\*\*|<!here>|<@U123456789>|<@alex>/);
+    }
+  });
+
   it("localizes Slack approval cards while preserving Eve action_id and value", () => {
     const defaultParts = {
       controls: {

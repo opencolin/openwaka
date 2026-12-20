@@ -116,6 +116,16 @@ test("workspace path resolution preserves Eve attachment and skill paths", () =>
   assert.equal(workspacePath("$HOME/.agents/skills/a/SKILL.md", "/member/workspace"), "$HOME/.agents/skills/a/SKILL.md");
 });
 
+test("home aliases reject parent components before sandbox expansion", () => {
+  for (const directory of ["/workspace", "/team/workspace", "/member/workspace"]) {
+    for (const home of ["~", "$HOME"]) {
+      assert.throws(() => workspacePath(home + "/drafts/../notes", directory), /workspace is unavailable/);
+      assert.equal(workspacePath(home + "/drafts/..notes", directory), home + "/drafts/..notes");
+    }
+    assert.equal(workspacePath("drafts/../notes", directory), directory + "/notes");
+  }
+});
+
 test("scratch paths resolve drafts and managed skills but exclude every stored space", () => {
   assert.equal(workspacePath("drafts/report.py", SCRATCH_WORKSPACE), "/tmp/waka-scratch/drafts/report.py");
   for (const path of ["/workspace/.eve/skills/docx/reference.md", "$HOME/.agents/skills/xlsx/SKILL.md", "$EVE_SKILLS_DIR/pdf/forms.md"]) {

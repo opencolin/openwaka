@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, afterEach, before, test, type TestContext } from "node:test";
-import { hydrateSlackThreadCache, readSlackThreadCache, readWakaSlackPost, recordWakaSlackPost } from "../../agent/lib/slack-thread-cache";
+import { hydrateSlackThreadCache, muteSlackThread, slackThreadActivity, readSlackThreadCache, readWakaSlackPost, recordWakaSlackPost } from "../../agent/lib/slack-thread-cache";
 import { GET as install } from "../../app/api/orgs/[orgId]/channels/slack/install/route";
 import { GET as channels, PATCH as patchChannels } from "../../app/api/orgs/[orgId]/channels/slack/channels/route";
 import { DELETE, GET, PATCH } from "../../app/api/orgs/[orgId]/channels/slack/route";
@@ -289,6 +289,8 @@ test("Slack disconnect deletes the row and clears the cache before attempting to
   await hydrateSlackThreadCache(connection.id, "CONE", ts, [{ ts, text: "hello" }], true);
   await recordWakaSlackPost(connection.id, "CONE", ts, ts);
   assert.ok(await readWakaSlackPost(connection.id, "CONE", ts));
+  assert.ok(await muteSlackThread(connection.id, "CONE", ts, ts));
+  assert.equal(await slackThreadActivity(connection, "CONE", ts), "muted");
   let countAtUninstall = -1;
   let tokenAtUninstall: string | null | undefined;
   fetch.mock.mockImplementation(async () => {
@@ -300,6 +302,8 @@ test("Slack disconnect deletes the row and clears the cache before attempting to
   assert.equal(countAtUninstall, 0);
   assert.equal(await readSlackThreadCache(connection.id, "CONE", ts), null);
   assert.equal(await readWakaSlackPost(connection.id, "CONE", ts), null);
+  assert.equal(await slackThreadActivity(connection, "CONE", ts), null);
+  assert.equal(await muteSlackThread(connection.id, "CONE", ts, ts), false);
   assert.equal(await db.$count(tables.slackChannelPolicy, eq(tables.slackChannelPolicy.organizationId, orgId)), 0);
   assert.equal(tokenAtUninstall, null);
   assert.equal(response.status, 200);

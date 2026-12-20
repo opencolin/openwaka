@@ -74,12 +74,13 @@ export async function trackSlackReply(auth: SlackAgentSessionAuth, thread: strin
 }
 
 export async function currentSlackReply(connectionId: string, thread: string) {
-  const [row] = await db.execute<{ value: string }>(sql`
-    SELECT value FROM chat_state_cache WHERE key_prefix = ${SLACK_ACTIVE_PREFIX}
+  // A standalone DM command has its own timestamp. Only that case supplies a DM channel without a root.
+  const [row] = await db.execute<{ value: string; root: string }>(sql`
+    SELECT value, split_part(cache_key, ':', 3) AS root FROM chat_state_cache WHERE key_prefix = ${SLACK_ACTIVE_PREFIX}
       AND starts_with(cache_key, ${`${connectionId}:${thread}:`}) AND expires_at > now()
     ORDER BY updated_at DESC LIMIT 1
   `, "objects");
-  return row ? JSON.parse(row.value) as { sessionId: string; turnId: string; userId: string } : null;
+  return row ? { ...JSON.parse(row.value) as { sessionId: string; turnId: string; userId: string }, threadTs: row.root } : null;
 }
 
 export async function postSlackStoppedNote(botToken: string, event: SlackAgentSessionStoppedEvent, locale: Locale) {

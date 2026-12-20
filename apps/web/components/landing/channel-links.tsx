@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { WakaMark } from "@/components/waka-mark";
 import { LanguageLinks } from "@/components/landing/language-links";
-import { LEGAL_ENTITY } from "@/components/landing/legal-content";
+import { LEGAL_ADDRESS, LEGAL_ENTITY } from "@/components/landing/legal-content";
 import { getLandingMessages } from "@/components/landing/messages";
 import { LANDING_FRAME as FRAME, MUTED } from "@/components/landing/palette";
 import { PRODUCT_SECTIONS } from "@/components/landing/product-copy";
@@ -125,8 +125,8 @@ export async function LandingFooter({ locale, path, locales = LOCALES }: { local
         </Link>
         <span className={`flex flex-wrap items-center gap-6 ${MUTED}`}>
           <a href={AISA_URL} className="underline-offset-4 transition-colors hover:text-[#111111] hover:underline">{home.byAisa}</a>
-          {/* Registered legal entity behind openwaka.com (matches /terms, /privacy, and Meta business verification). */}
-          <span>{`© ${LEGAL_ENTITY}`}</span>
+          {/* Registered legal entity and address behind openwaka.com (matches /terms, /privacy, and business verification). */}
+          <span>{`© ${LEGAL_ENTITY} · ${LEGAL_ADDRESS}`}</span>
           <LanguageLinks locale={locale} hrefs={Object.fromEntries(locales.map((value) => [value, localePath(path, value)]))} />
           <Link href="/login" className="transition-colors hover:text-[#111111]">{home.signIn}</Link>
         </span>
