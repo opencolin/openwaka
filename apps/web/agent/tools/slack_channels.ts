@@ -2,7 +2,8 @@ import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 
 import { joinedSlackChannels } from "../../lib/slack-joined-channels";
-import { internalSlackMember, liveInternalSlackChat, turnChatAudience } from "../lib/chat-audience";
+import { slackConnectionForTeam } from "../../lib/slack-connection";
+import { chatAudience, slackReadAccess, turnChatAudience } from "../lib/chat-audience";
 import { slackChannelHasMember, SLACK_VERIFICATION_MS } from "../lib/slack-channel-meta";
 
 const listChannels = defineTool({
@@ -14,9 +15,13 @@ const listChannels = defineTool({
     limit: z.number().int().min(1).max(100).optional(),
   }).strict(),
   async execute({ query, limit = 50 }, ctx) {
-    const chat = await liveInternalSlackChat(ctx.session.auth);
-    if (!chat) throw new Error("Channel discovery requires a verified internal Slack chat.");
-    const { connection: { botToken }, slackUserId } = chat;
+    const { auth } = ctx.session;
+    const member = (await slackReadAccess(auth, await chatAudience(auth)))?.member;
+    if (!member) throw new Error("Channel discovery requires a verified internal Slack chat.");
+    const connection = await slackConnectionForTeam(member.teamId, true);
+    if (connection?.organizationId !== member.orgId) throw new Error("This Slack workspace is no longer connected.");
+    const { botToken } = connection;
+    const { slackUserId } = member;
     const deadline = AbortSignal.any([ctx.abortSignal, AbortSignal.timeout(SLACK_VERIFICATION_MS)]);
     const joined = await joinedSlackChannels(botToken, deadline, true);
     const needle = query?.toLowerCase();
@@ -39,6 +44,6 @@ const listChannels = defineTool({
 
 export default defineDynamic(async ctx => {
   const auth = ctx.session.auth;
-  if (auth.current?.authenticator !== "waka-slack" || auth.current.attributes.scheduledOccurrenceId) return null;
-  return internalSlackMember(auth, await turnChatAudience(ctx)) ? { list_slack_channels: listChannels } : null;
+  if (auth.current?.authenticator !== "waka-slack") return null;
+  return (await slackReadAccess(auth, await turnChatAudience(ctx)))?.member ? { list_slack_channels: listChannels } : null;
 });

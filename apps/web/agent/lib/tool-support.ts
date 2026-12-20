@@ -73,11 +73,17 @@ export async function requireMember(auth: MemberAuth) {
         if (attrs.scheduledRecipientMemberId || attrs.scheduledVisibility !== "org" || auth.current.principalId !== scope.orgId) {
           throw new Error("slack_member_unavailable");
         }
-      } else if (attrs.scheduledRecipientMemberId && recipient !== attrs.scheduledRecipientMemberId) throw new Error("slack_member_unavailable");
+      } else if ((attrs.scheduledVisibility === "org" || attrs.scheduledRecipientMemberId) && recipient !== attrs.scheduledRecipientMemberId) {
+        // A member-bound team task must never fall back to installation-only access.
+        throw new Error("slack_member_unavailable");
+      }
       return scope;
     }
     if (auth.current?.authenticator === "waka-web") {
-      await verifyWebScheduledRun(scope, attrs.scheduledSegmentId, attrs.threadId);
+      const { segment } = await verifyWebScheduledRun(scope, attrs.scheduledSegmentId, attrs.threadId);
+      if (attrs.webRecipientUserId !== undefined && attrs.webRecipientUserId !== segment.turn.createdByUserId) {
+        throw new Error("This scheduled run has no verified web recipient.");
+      }
       return scope;
     }
     if (auth.current?.authenticator === "waka-telegram") {

@@ -44,7 +44,14 @@ async function slackRoom(auth: MemberAuth, signal: AbortSignal): Promise<ChatAud
     if (!threadTs && (!room.isMember || room.archived || room.isGroupDm)) return unknown;
     await requireMember(auth);
     const recipient = identity.memberId ?? attrs.scheduledRecipientMemberId;
-    if (recipient === undefined && attrs.scheduledVisibility === "org" && room.audience === "external") {
+    if (recipient === undefined && attrs.scheduledVisibility === "org") {
+      // Installation-bound tasks have no member to authorize workspace discovery.
+      if (room.audience === "public" || room.audience === "private") {
+        const audience = await verifiedSlackAudience(room.audience, botToken, team, channelId, verified, signal);
+        return { audience, room: [team, channelId], teamAllowed: teamAudience(audience),
+          personalAccountsOnly: !connection.allowTeamAccountsInChannels };
+      }
+      if (room.audience !== "external") return unknown;
       const policy = await resolveSlackChannelPolicy(identity.orgId, team, channelId);
       return { audience: "external", room: [team, channelId], policy, personalAccountsOnly: !connection.allowTeamAccountsInChannels,
         teamAllowed: policy.enabled && policy.workspaceAllowExternal && policy.allowExternalPrompt };
@@ -93,6 +100,8 @@ export function principalCacheKey(principal: NonNullable<MemberAuth["current"]>)
     attrs.threadId ?? null,
     attrs.slackExternalSender ?? null,
     attrs.scheduledOccurrenceId ?? null,
+    attrs.scheduledSegmentId ?? null,
+    attrs.scheduledReminderId ?? null,
     attrs.scheduledVisibility ?? null,
     attrs.scheduledRecipientMemberId ?? null,
   ]);
@@ -217,6 +226,30 @@ export function internalSlackMember(auth: MemberAuth, room: ChatAudience) {
       current.attributes.scheduledSegmentId || isExternalSlackSender(auth) || !scope?.userId || !scope.memberId ||
       typeof sender !== "string" || !sender || !room.room || !teamAudience(room.audience)) return null;
   return { orgId: scope.orgId, userId: scope.userId, slackUserId: sender, teamId: room.room[0] };
+}
+
+// Only read tools may reuse the recipient verified by slackRoom. Interactive writes still require the sender.
+export async function slackReadAccess(auth: MemberAuth, room: ChatAudience) {
+  const attrs = auth.current?.attributes;
+  if (!attrs?.scheduledOccurrenceId) return { member: internalSlackMember(auth, room) };
+  const scope = memberScope(auth);
+  if (auth.current?.authenticator !== "waka-slack" || !scope || !room.room || !teamAudience(room.audience)) return null;
+  try {
+    await requireScheduledSlackAudience(auth, room);
+  } catch {
+    return null;
+  }
+  const recipient = room.recipient;
+  if (!recipient) return { member: null };
+  if (scope.userId === null) {
+    if (typeof attrs.scheduledReminderId !== "string") return { member: null };
+    const task = await db.query.reminder.findFirst({
+      where: { id: attrs.scheduledReminderId, organizationId: scope.orgId, visibility: "org", createdByUserId: recipient.userId },
+      columns: { id: true },
+    });
+    if (!task) return { member: null };
+  }
+  return { member: { orgId: scope.orgId, userId: recipient.userId, slackUserId: recipient.slackUserId, teamId: room.room[0] } };
 }
 
 export async function liveInternalSlackChat(auth: MemberAuth) {

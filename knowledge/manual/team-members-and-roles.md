@@ -18,7 +18,7 @@ A team is the group of people who share one Waka: its skills, team files, team c
 - Admin: manages the team. Admins invite and remove people, change roles, edit team settings, connect Slack, manage team skills, team connected accounts and custom MCP servers, and, when billing is on, change the plan and buy credits.
 - Member: uses Waka in web chat and in the chat apps they link, sees the member list and the team settings, adds their own private connected accounts, and manages their own scheduled tasks.
 
-The creator is an admin. Every team needs at least one. In verified internal chats, ask Waka for your role, the admins’ names and emails, or a colleague’s email or Slack ID.
+The creator is an admin. Every team needs at least one. In verified internal chats, ask Waka for your role, the admins’ names and emails, or a colleague’s email or Slack ID. Scheduled tasks in those chats can look up colleagues too.
 
 Search by name, email or Slack handle. Waka can also find full members of the connected Slack workspace who have never used Waka. Results may be incomplete in large workspaces. A match tells you nothing about channel membership. Lookup is unavailable in Slack Connect, guest and unverified chats.
 

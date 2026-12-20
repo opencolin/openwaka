@@ -2,7 +2,7 @@
 id: scheduled-tasks
 title: Tarefas agendadas e follow-ups
 summary: Agende lembretes ou relatórios recorrentes. Os resultados voltam ao chat por padrão. No Slack, você pode escolher um canal para novas publicações.
-source: 7402efbfb31a
+source: 87662c09c3e8
 ---
 
 ## O que faz
@@ -11,11 +11,11 @@ A Waka pode executar uma instrução salva mais tarde, como um lembrete ou um re
 
 Os agendamentos podem ser únicos, semanais (em dias escolhidos ou todo dia), mensais (do dia 1 ao 31; meses mais curtos usam o último dia) ou a cada N minutos. Os horários seguem o seu fuso horário no momento da criação (o da conta; se não houver, o da equipe; se não houver, UTC).
 
-Uma tarefa pessoal (o padrão em chats diretos) fica visível só para você e roda em seu nome, com seus arquivos e conexões privados. Uma tarefa da equipe (o padrão em salas compartilhadas do Slack) fica visível para todos os membros e roda em nome da equipe, sem os arquivos ou conexões privados de ninguém.
+Tarefas pessoais são o padrão em conversas diretas. Só você as vê e elas podem usar seus arquivos e contas privados. Tarefas da equipe são o padrão nas conversas compartilhadas do Slack. Todos os membros podem vê-las e elas só usam recursos da equipe. Em conversas internas verificadas, podem consultar colegas e [atualizar Docs da equipe](online-docs.md).
 
-Uma tarefa pessoal roda neste chat, continuando a conversa, ou separadamente a cada vez. Uma execução separada começa do zero e só vê a instrução, a memória da própria tarefa e os três últimos resultados. As tarefas da equipe sempre rodam separadamente. As tarefas criadas na página "Tarefas agendadas" do app web são sempre pessoais e rodam separadamente a cada vez, enviando os resultados para o seu chat na web ou, se você escolher ali, para o seu chat vinculado do WhatsApp, do Telegram ou do iMessage.
+Uma tarefa pessoal pode continuar a conversa ou rodar separadamente. As da equipe sempre rodam separadamente. Uma execução separada começa com a instrução, a memória da tarefa e os três últimos resultados. Tarefas criadas na página de agendamentos são pessoais e rodam separadamente. O resultado vai para o chat na web ou para o WhatsApp, Telegram ou iMessage vinculado que você escolher.
 
-Quando seu pedido depende de algo que ainda não está pronto, como um relatório que ainda está sendo preparado ou a resposta de alguém, a Waka agenda o próprio follow-up e avisa quando vai ser.
+No Slack interno, as tarefas podem [resumir mensagens e arquivos de canais](channel-slack.md). Se faltar um relatório ou uma resposta, a Waka pode agendar uma nova consulta e avisar quando.
 
 ## Disponibilidade e pré-requisitos
 

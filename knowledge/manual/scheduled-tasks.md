@@ -17,11 +17,11 @@ Results return to the chat, Slack thread or DM by default. In Slack, try “Post
 
 Schedules are one-off, weekly (chosen days, or every day), monthly (day 1 to 31; shorter months use their last day) or every N minutes. Times use your time zone at creation (account, else team, else UTC).
 
-A personal task (the default in direct chats) is visible only to you and runs as you, with your private files and connections. A team task (the default in shared Slack rooms) is visible to every member and runs as the team, without anyone's private files or connections.
+Personal tasks are private and can use your files and accounts. Team tasks are visible to all members and use only team resources. In verified internal chats they can look up colleagues and [update team Docs](online-docs.md).
 
-A personal task runs either in this chat, continuing the conversation, or separately each time. A separate run starts fresh and sees only its instruction, its own task memory and its last three outcomes. Team tasks always run separately. Tasks created on the Scheduled tasks page of the web app are always personal and run separately each time, delivering to your web chat, or to your linked WhatsApp, Telegram or iMessage chat if you choose it there.
+Direct chats default to personal tasks, shared Slack rooms to team tasks. Personal tasks can continue the chat or run separately. Team tasks always run separately. Separate runs start with the instruction, task memory and last three outcomes. Tasks created on the web page are personal and separate. Results go to web chat or your linked WhatsApp, Telegram or iMessage.
 
-When your request depends on something not ready yet, such as a report that is still being prepared or a reply from someone, Waka schedules its own follow-up and tells you when.
+Internal Slack tasks can [summarize channel messages and files](channel-slack.md). If a result is pending, Waka can schedule a follow-up and tell you when.
 
 ## Availability and prerequisites
 

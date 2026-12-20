@@ -6,7 +6,7 @@ import { z } from "zod";
 import { readImportBytes, SkillImportTooLarge } from "../../lib/api/skill-import-body";
 import { slackHistoryLimits } from "../../lib/slack-config";
 import { slackConnectionForTeam } from "../../lib/slack-connection";
-import { chatAudience } from "./chat-audience";
+import { chatAudience, slackReadAccess } from "./chat-audience";
 import { resolveSlackChannelTarget } from "./slack-post";
 import { slackThreadTarget } from "./slack-auth";
 import { claimSlackHistoryRead, compactSlackMessage, type CachedSlackMessage } from "./slack-thread-cache";
@@ -211,8 +211,9 @@ export async function loadTopLevelSlackChannelContext(source: Source & { trigger
 
 export function currentSlackChannel(current: MemberAuth["current"], includeDirect = false) {
   if (current?.authenticator !== "waka-slack" || !memberScope({ current })) return null;
-  const { slackTeamId, slackThreadId, scheduledOccurrenceId, scheduledSegmentId } = current.attributes;
-  if (scheduledOccurrenceId || scheduledSegmentId || typeof slackTeamId !== "string" || !slackTeamId.trim() ||
+  const { slackTeamId, scheduledOccurrenceId, scheduledSegmentId } = current.attributes;
+  const slackThreadId = scheduledOccurrenceId ? current.attributes.threadId : current.attributes.slackThreadId;
+  if (!!scheduledOccurrenceId !== !!scheduledSegmentId || typeof slackTeamId !== "string" || !slackTeamId.trim() ||
       typeof slackThreadId !== "string") return null;
   try {
     const { channelId } = slackThreadTarget(slackThreadId);
@@ -234,8 +235,12 @@ async function channelSource(
     if (!target.ok) return { error: target.error, message: target.message };
     channelId = target.channelId;
     if (channelId !== channel.channelId) label = target.channelName ? "#" + target.channelName : `<#${channelId}>`;
-  } else if (!isExternalSlackSender({ current }) && (await chatAudience({ current })).isGroupDm) {
-    return { error: "channel_required", message: "Specify a joined Slack channel. Group DMs cannot be read." };
+  } else if (!isExternalSlackSender({ current })) {
+    const room = await chatAudience({ current });
+    if (room.isGroupDm) return { error: "channel_required", message: "Specify a joined Slack channel. Group DMs cannot be read." };
+    if (current?.attributes.scheduledOccurrenceId && !await slackReadAccess({ current }, room)) {
+      return { error: "Slack channel access is no longer available." };
+    }
   }
   // Target resolution may take several Slack calls. Recheck membership or external access and installation ownership afterwards.
   const scope = await requireMember({ current }).catch(() => null);

@@ -25,7 +25,7 @@ Shared with the whole team:
 - Team files, skills, accounts, tasks and memory.
 - Every Doc starts team-only, including during Slack review. Anyone with the link can read it after the creator or an admin makes it public, including via the approval button in Slack.
 - Members lists names, emails, roles, join dates and link status for WhatsApp, Telegram and iMessage, never numbers or usernames.
-- In verified internal chats, the [directory](team-members-and-roles.md) can show colleagues’ names, emails and Slack IDs, including full Slack workspace members who haven’t joined Waka.
+- In verified internal chats and tasks, the [directory](team-members-and-roles.md) shows names, emails and Slack IDs, even for full Slack members who haven’t joined Waka.
 
 ## Availability and prerequisites
 
@@ -53,7 +53,7 @@ Ad measurement is optional. With consent, Waka can link sign-up, new subscriptio
 - After removal, exit, or account deletion, teams keep your lowercase email to block Slack auto-join until readmission or team deletion.
 - If your account received starter credits, Waka keeps an irreversible marker of your verified email or sign-in after account deletion, only to stop repeat starter-credit claims, not the email or sign-in ID itself.
 - Admins cannot open your private files, accounts, memory or chats.
-- Ask privately in a DM. Joined Slack channel history can appear in another internal chat. History never grants approval.
+- Slack channel history can appear in another internal chat or scheduled report. History never grants approval.
 - The AI sees Slack sender names. It sees profile emails only in one-to-one DMs and verified internal chats.
 - Slack channels never use personal memory. Enabled [Slack Connect channels](channel-slack.md) can use team resources, including reading and updating team memory.
 - Scheduled team tasks run as the team and never access personal files or accounts.

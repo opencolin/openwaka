@@ -2,7 +2,7 @@
 id: team-members-and-roles
 title: Membros da equipe e funções
 summary: Como consultar o e-mail ou ID do Slack de colegas, entrar numa equipe, convidar ou remover pessoas, gerenciar funções e trocar de equipe.
-source: c907952d94bc
+source: 3a63e18e515e
 ---
 
 ## O que faz
@@ -12,7 +12,7 @@ Uma equipe é o grupo de pessoas que compartilha uma Waka: as habilidades, os ar
 - Admin: gerencia a equipe. Admins convidam e removem pessoas, mudam funções, editam as configurações da equipe, conectam o Slack, gerenciam as habilidades da equipe, as contas conectadas da equipe e os servidores MCP personalizados e, quando a cobrança está ativada, mudam o plano e compram créditos.
 - Membro: usa a Waka no chat na web e nos apps de mensagem que vinculou, vê a lista de membros e as configurações da equipe, adiciona as próprias contas conectadas privadas e gerencia as próprias tarefas agendadas.
 
-Quem cria a equipe é admin. A equipe precisa de pelo menos um. Em conversas internas verificadas, pergunte à Waka sua função, os nomes e e-mails dos admins ou o e-mail ou ID do Slack de um colega.
+Quem cria a equipe é admin. Toda equipe precisa de pelo menos um. Em conversas internas verificadas, pergunte à Waka sua função, os nomes e e-mails dos admins ou o e-mail ou ID do Slack de um colega. Tarefas agendadas nessas conversas também podem consultar colegas.
 
 Busque por nome, e-mail ou nome de usuário do Slack. A busca inclui membros plenos do workspace conectado que nunca usaram a Waka. Em workspaces grandes, pode ser parcial. Ela não indica quem participa de um canal e fica indisponível no Slack Connect e em conversas com convidados ou participantes não verificados.
 

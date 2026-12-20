@@ -27,7 +27,7 @@ The Slack audience limits in [Channels](channels.md#chats) apply to the tools be
 | Tool | What it does | Available |
 | --- | --- | --- |
 | `manual` | Lists shipped manual topics or reads up to three by ID. Both actions report capabilities verified for the current audience. Account, server and skill names are hidden in externally shared rooms, rooms containing guests and rooms whose membership cannot be verified. Internal Slack rooms see team connections only. A failed lookup is marked unavailable. | Interactive chats. |
-| [`list_team_members`](../apps/web/agent/tools/team_members.ts) | Searches names, real email addresses, Slack handles and IDs. [Directory results](../apps/web/agent/lib/team-directory.ts) distinguish team members from other full Slack workspace members. Team members come first (50 results by default, 100 maximum). | Current members in verified internal chats only. Both discovery and execution check membership and audience. |
+| [`list_team_members`](../apps/web/agent/tools/team_members.ts) | Searches names, real email addresses, Slack handles and IDs. [Directory results](../apps/web/agent/lib/team-directory.ts) distinguish team members from other full Slack workspace members. Team members come first (50 results by default, 100 maximum). | Verified internal chats and scheduled runs. Discovery and execution check the member or scheduled recipient and audience. |
 | `search_files` | Recursively finds filenames or matching lines in one authorized team, member or read-only linked-member workspace. Answers already present in the conversation come directly from chat history. | Vercel sessions with workspace mounts. |
 | `bash` | Runs a shell command in the session sandbox, starting in the working directory below. | Every chat and scheduled run. |
 | `read_file`, `write_file`, `edit_file` | Read, write and edit files in the sandbox. Relative paths resolve from the working directory. `read_file` also opens images and PDFs. | Every chat and scheduled run. |
@@ -38,16 +38,16 @@ The Slack audience limits in [Channels](channels.md#chats) apply to the tools be
 | `list_scheduled_tasks` | Lists this chat's tasks and the member's own console tasks. External requesters see team-owned tasks in their current channel. | Same as `schedule_task`. |
 | `update_scheduled_task` | Changes, pauses or resumes a task, including its context mode. In interactive Slack chats, `slackChannel` can [move a team task](scheduled-tasks.md#destination) to top-level posts with approval. Permissions follow task ownership. In a scheduled run of the recipient's own personal one-off task, only moves that task later, up to 7 days after it was created, without approval. | Same, and scheduled runs of a personal one-off task. |
 | `cancel_scheduled_task` | Cancels a task for good. Checks the id first: an unknown or unmanageable task is refused without a prompt; otherwise the approval names the task and its next run. In a scheduled run of the recipient's own personal task, cancels only that task, without approval. | Same, and scheduled runs of a personal task. |
-| `publish_doc` | Publishes inline Markdown or a workspace `.md` file as a new team-only Doc or a new version of an existing Doc (`docId` + `expectedVersion`), with GFM, Shiki code cards, Mermaid diagrams/charts, optional local static PNG/JPEG/WebP images (`assets/*`) and downloadable file attachments (max 16 files, 10 MiB total). Updating a publicly shared Doc waits for the requester’s approval. By default in external or unverified Slack rooms, only creating a new Doc is allowed and [DM approval](channels.md#replies-files-and-approvals) makes it public. | Member chats and authorized external requests. Existing-Doc updates require team access and publication rights. |
-| `list_docs` | Lists and searches published Docs in the current team by title substring. | Interactive chats with team access. |
-| `read_doc` | Retrieves a published Doc's exact Markdown source, local images and attachments into a unique workspace draft directory for editing. | Interactive chats with team access. |
+| `publish_doc` | Publishes inline Markdown or a workspace `.md` file as a new team-only Doc or a new version of an existing Doc (`docId` + `expectedVersion`), with GFM, Shiki code cards, Mermaid diagrams/charts, optional local static PNG/JPEG/WebP images (`assets/*`) and downloadable file attachments (max 16 files, 10 MiB total). Updating a publicly shared Doc waits for the requester’s approval. By default in external or unverified Slack rooms, only creating a new Doc is allowed and [DM approval](channels.md#replies-files-and-approvals) makes it public. | Member chats, authorized external requests and internal scheduled runs. Public updates require interactive approval. |
+| `list_docs` | Lists and searches published Docs in the current team by title substring. | Chats and internal scheduled runs with team access. |
+| `read_doc` | Retrieves a published Doc's exact Markdown source, local images and attachments into a unique workspace draft directory for editing. | Chats and internal scheduled runs with team access. |
 | [`delete_doc`](../apps/web/agent/tools/docs.ts) | Permanently deletes a Doc by `docId` after the requester confirms. The prompt names the Doc and warns when the public link will stop working. Missing or unauthorized targets are refused before approval. | The creator or a team admin in a direct chat or verified internal Slack room. Never in Slack Connect, review turns, scheduled runs or subagents. |
-| `export_doc_pdf` | Exports a published Doc from the current team by link, ID or matching title. Sends a PDF file in WhatsApp, Telegram, iMessage and Slack, or a download link in web chat. | Interactive chats with team access and direct delivery. |
+| `export_doc_pdf` | Exports a published Doc from the current team by link, ID or matching title. Sends a PDF file in WhatsApp, Telegram, iMessage and Slack, or a download link in web chat. | Chats and internal scheduled runs with team access and direct delivery. |
 | [`slack_channel_settings`](../apps/web/agent/tools/slack_channel_settings.ts) | Lists the external Slack channels Waka has joined with each one's reply and new-post mode, and other joined channels by name (the modes do not apply to them) (`preview` or `auto`) from [Slack Connect permissions](channels.md). | Team admins in a direct web or Slack chat, when Slack is connected and the `slack-external-permissions` flag is on. |
 | `update_slack_channel_settings` | Changes one external channel's reply and/or new-post mode after the admin approves a card showing the change. The approval binds the installation, workspace and channel ID across session restarts. After a rename, both the permission check and the change still target the original channel. A replacement channel with the old name needs fresh approval. Internal channels are refused before any card. Never changes who may ask Waka in the channel. The review card's **Post and stop asking here** button does the same for both modes in one tap, for admins. | Same as `slack_channel_settings`. |
 | [`post_to_slack_channel`](../apps/web/agent/tools/slack_post.ts) | Sends an explicitly requested [new post](channels.md#thread-behavior) to a joined channel or queues a private preview. Ordinary replies stay in their thread. | Interactive Slack members with team access, or authorized outside participants in their current channel with automatic new posts. |
-| [`list_slack_channels`](../apps/web/agent/tools/slack_channels.ts) | Finds [joined channels](channels.md#thread-behavior) by name, checking membership before showing private or shared channels. | Interactive Slack members in verified internal chats, including DMs. |
-| [`read_slack_channel_history`](../apps/web/agent/tools/slack_channel_history.ts) | Reads earlier messages or a thread in the current or a [specified joined channel](channels.md#thread-behavior). | Interactive Slack channels. Only verified internal members in internal chats can specify another channel. DMs require a channel. |
+| [`list_slack_channels`](../apps/web/agent/tools/slack_channels.ts) | Finds [joined channels](channels.md#thread-behavior) by name, checking membership before showing private or shared channels. | Verified internal Slack chats and runs with a verified member creator. |
+| [`read_slack_channel_history`](../apps/web/agent/tools/slack_channel_history.ts) | Reads earlier messages or a thread in the current or a [specified joined channel](channels.md#thread-behavior). | Interactive Slack channels and verified internal Slack runs. Naming a channel requires an internal chat and a verified member or task creator. DMs require a channel. |
 | [`read_slack_channel_file`](../apps/web/agent/tools/slack_channel_history.ts) | Checks a file's share in the selected channel before downloading it to the sandbox for `read_file` or `bash`. | Same as channel history. |
 | [`send_slack_dm`](../apps/web/agent/tools/slack_dm.ts) | Requests approval for a direct message to one full member of the same workspace, including the requester. | Interactive Slack members in verified internal chats, including DMs. |
 | `no_reply` | Ends a turn without posting. Used when a conditional scheduled run finds nothing to report, or when a Slack reply that reached Waka without a mention is not meant for it. | Scheduled runs and unmentioned [Slack follow-ups](channels.md#thread-behavior), including those that steer a running turn. |
@@ -77,6 +77,43 @@ Notes:
 - [Conversation budgets](../apps/web/agent/lib/aisa-budget.ts) use the existing `chat_state_cache`, keyed by organization, member, user and Eve session. A grant lasts seven days. Spend includes earlier interactive batches and is retained for seven days after the last update. A row lock serializes reservations before dispatch. Settlement replaces the reservation with the reported charge or the quote for an unknown outcome. The quote exposes the cap, spent, reserved and remaining USD. The next batch over the remaining budget needs approval, even below the default limits. Unknown retries and further paid lookups after two uncapped unknown batches are blocked. [Scheduled tasks](scheduled-tasks.md) use their own independent per-run policy.
 - For general web research, the AIsa skill uses the catalog operations `web.search` for search and `web.markdown` for reading a known public URL. The same schema, quote and run tools apply.
 
+## Tool × Context Availability Matrix
+
+This is the availability reference for [agent tools](../apps/web/agent/tools). The [matrix test](../apps/web/agent/lib/scheduled-tools.test.ts) evaluates every tool file in Web chat, a Slack DM, an internal channel, an enabled Slack Connect channel and both run types. It checks the exact tool names, MCP connections and memory grants. The table assumes configured services, current membership and verified audiences. A dash means unavailable. Scheduled columns describe internal destinations. No scheduled run can approve an action.
+
+| Tool | Internal chat (Web, DM, channel) | External Slack Connect room | Personal scheduled run | Team scheduled run |
+| --- | --- | --- | --- | --- |
+| `bash`, `read_file`, `write_file`, `edit_file`, `web_fetch` | Yes | Yes | Yes | Yes |
+| `send_file` | Current chat | Review or automatic | Web, Slack, Telegram | Web, Slack, Telegram |
+| `save_attachment` | WhatsApp only | — | — | — |
+| `search_files` | Mounted spaces | Enabled team space | Member and team | Team only |
+| `manual`, `ask_question` | Yes | Yes | — | — |
+| `connect_chat_app` | Web or Slack DM | — | — | — |
+| `list_team_members` | Yes | — | Yes | Yes |
+| `list_docs`, `read_doc`, `publish_doc` | Yes | Team access | Member rights | Team rights and [creator checks](scheduled-tasks.md#how-a-run-executes) |
+| `export_doc_pdf` | Yes | Automatic replies | Yes | Yes |
+| `delete_doc` | Creator or admin, with approval | — | — | — |
+| `schedule_task`, `list_scheduled_tasks` | Yes | Allowed tasks | — | — |
+| `update_scheduled_task`, `cancel_scheduled_task` | Yes | Allowed tasks | Own task, move one-offs only | — |
+| `read_slack_channel_history`, `read_slack_channel_file` | Joined channels | Current channel only | Named channel | Target channel, others with verified creator |
+| `list_slack_channels` | Slack | — | Verified Slack member | Verified Slack creator |
+| `post_to_slack_channel` | Slack | Members, or current channel with automatic posts | — | — |
+| `send_slack_dm` | Slack with approval | — | — | — |
+| `slack_channel_settings`, `update_slack_channel_settings` | Admin in Web or Slack DM, feature enabled | — | — | — |
+| `no_reply` | Unmentioned Slack follow-up | Unmentioned Slack follow-up | Yes | Yes |
+| `report_problem` | — | — | Yes | Yes |
+| `aisa_search`, `aisa_get_schema`, `aisa_quote`, `aisa_run` | Yes | Yes | Within run budget | Within run budget |
+| `aisa_set_budget` | With approval | Member approval | — | — |
+| `connector_search_actions`, `connector_list_actions`, `connector_get_action`, `connector_execute_action` | Eligible accounts | External-enabled team accounts | Permitted actions | Team accounts only |
+| `connector_execute_batch` | With approval | With approval | — | — |
+| `connector_connect`, `connector_disconnect` | Supported chats | — | — | — |
+| Custom MCP | Ready servers | External-enabled servers | Read-only | Read-only |
+| [Memory](#conversation-memory) | By audience | Team and channel | Read team and personal, write task in task mode | Read team, write task only |
+
+- The table describes usable actions. Eve also registers `save_attachment` outside WhatsApp, `send_file` on runs without file delivery, and `connector_connect` and `connector_execute_batch` on runs. Execution still checks the channel, sign-in and approval rules.
+- [Slack reads](channels.md#thread-behavior) require a Slack session. DMs and group DMs are never history or file sources. Scheduled Slack Connect and unverified rooms have no channel reads, directory or Doc tools. Interactive Slack review can stage a new Doc even without access to existing Docs.
+- [Sandbox mounts](#files-and-sandbox), [external access](channels.md#slack-connect-permissions) and [memory scopes](#conversation-memory) apply independently. Team runs never inherit personal files or accounts.
+
 ## Skills
 
 Skills are procedures the model loads with `eve__skill` when a request matches. Eve lists each skill's name and description on every turn. The following skills are registered in [`agent/skills/`](../apps/web/agent/skills):
@@ -99,7 +136,7 @@ Setup and permissions are in [integrations.md](integrations.md).
 
 ## Scheduled tasks
 
-A due task starts a turn in its chat with the task's saved instruction. [`schedules/reminders.ts`](../apps/web/agent/schedules/reminders.ts) polls for due slots; [`lib/scheduled-run.ts`](../apps/web/agent/lib/scheduled-run.ts) re-checks the recipient (the member is still linked, the channel is still configured) and starts the turn. A personal task in conversation mode shares that chat's Eve session (queued behind any active turn) so it keeps conversation context; a task-mode run (every org-visible task, and personal tasks set to run separately) gets an isolated session with its task memory and recent run outcomes. The run posts only its closing text, or nothing after `no_reply`. A web chat result is added to the chat history; a WhatsApp result that Meta rejects because the 24-hour window is closed is held and sent after a notice template (see [Delivery](scheduled-tasks.md#delivery)). A personal task runs in the creator's member space; an org-visible task runs as the team. See [scheduled-tasks.md](scheduled-tasks.md).
+A due task starts a turn in its chat with the task's saved instruction. [`schedules/reminders.ts`](../apps/web/agent/schedules/reminders.ts) polls for due slots; [`lib/scheduled-run.ts`](../apps/web/agent/lib/scheduled-run.ts) re-checks the recipient (the member is still linked, the channel is still configured) and starts the turn. A personal task in conversation mode shares that chat's Eve session (queued behind any active turn) so it keeps conversation context; a task-mode run (every org-visible task, and personal tasks set to run separately) gets an isolated session with its task memory and recent run outcomes. A run can deliver files and Doc PDFs. It posts its closing text unless it calls `no_reply`. A web chat result is added to the chat history; a WhatsApp result that Meta rejects because the 24-hour window is closed is held and sent after a notice template (see [Delivery](scheduled-tasks.md#delivery)). A personal task runs in the creator's member space; an org-visible task runs as the team. See [scheduled-tasks.md](scheduled-tasks.md).
 
 ## Files and sandbox
 

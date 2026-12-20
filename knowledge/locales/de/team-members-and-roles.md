@@ -2,7 +2,7 @@
 id: team-members-and-roles
 title: Teammitglieder und Rollen
 summary: So finden Sie E-Mail-Adressen und Slack-IDs, treten Teams bei, laden Personen ein, entfernen Mitglieder, verwalten Rollen und wechseln Teams.
-source: c907952d94bc
+source: 3a63e18e515e
 ---
 
 ## Überblick
@@ -12,7 +12,7 @@ Ein Team teilt sich Wakas Skills, Team-Dateien, Verbindungen und Team-Gedächtni
 - Admins verwalten Mitglieder, Einladungen, Rollen, Einstellungen, Slack, Team-Skills, Teamkonten und eigene MCP-Server. Bei aktiver Abrechnung ändern sie den Tarif und laden Guthaben auf.
 - Mitglieder nutzen Waka im Web und in verknüpften Chat-Apps. Sie sehen Mitglieder und Einstellungen und verwalten eigene Konten und geplante Aufgaben.
 
-Wer das Team erstellt, wird Admin. Jedes Team braucht mindestens einen Admin. In verifizierten internen Chats nennt Waka Ihre Rolle, Namen und E-Mail-Adressen der Admins sowie E-Mail-Adressen oder Slack-IDs von Kollegen.
+Wer das Team erstellt, wird Admin. Jedes Team braucht mindestens einen Admin. In verifizierten internen Chats nennt Waka Ihre Rolle, Namen und E-Mail-Adressen der Admins sowie die E-Mail-Adresse oder Slack-ID eines Kollegen. Auch geplante Aufgaben in diesen Chats können Kollegen suchen.
 
 Suchen Sie nach Namen, E-Mail-Adresse oder Slack-Benutzernamen. Auch Vollmitglieder des verbundenen Slack-Workspaces ohne bisherige Waka-Nutzung sind auffindbar. In großen Workspaces können Ergebnisse fehlen. Die Suche zeigt keine Kanalmitgliedschaften. In Slack Connect und in Chats mit Gästen oder ungeprüften Teilnehmern ist sie gesperrt.
 

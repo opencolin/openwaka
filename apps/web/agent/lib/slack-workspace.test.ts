@@ -11,6 +11,7 @@ import historyTools from "../tools/slack_channel_history";
 import channelTools from "../tools/slack_channels";
 import dmTools from "../tools/slack_dm";
 import { readSlackChannelFile } from "./slack-channel-history";
+import { scheduledToolsContext } from "./scheduled-tools-fixture";
 import { slackWorkspace } from "./slack-room-fixture";
 import { readWakaSlackPost } from "./slack-thread-cache";
 import { memberAuth } from "./whatsapp-auth";
@@ -204,7 +205,7 @@ for (const mode of ["external", "guest", "unavailable", "participant"] as const)
   assert.equal((await restricted.read_slack_channel_history.execute({}, f.ctx)).count, 1);
 });
 
-test("scheduled runs and other chat apps have no Slack workspace tools", async t => {
+test("incomplete scheduled identities and other chat apps have no Slack workspace tools", async t => {
   const f = await setup(t);
   const current = f.ctx.session.auth.current;
   Object.assign(current.attributes, { scheduledOccurrenceId: "occurrence" });
@@ -212,6 +213,94 @@ test("scheduled runs and other chat apps have no Slack workspace tools", async t
   Object.assign(current.attributes, { scheduledOccurrenceId: undefined });
   Object.assign(current, { authenticator: "waka-web" });
   assert.deepEqual(await f.tools(), {});
+});
+
+for (const visibility of ["org", "personal"] as const) test(visibility + " Slack runs check the creator before listing or reading joined channels", async t => {
+  const dm = visibility === "personal";
+  const f = await setup(t, dm ? "DDM" : "CROOM");
+  const { ctx, task } = await scheduledToolsContext(f, dm ? "DDM:123.456" : "CROOM:123.456", visibility);
+  Object.assign(f.ctx, ctx);
+  const tools = await f.tools();
+  assert.deepEqual(Object.keys(tools).sort(), ["list_slack_channels", "read_slack_channel_file", "read_slack_channel_history"]);
+  const { list_slack_channels: list, read_slack_channel_history: history, read_slack_channel_file: file } = tools;
+  const writeFiles = t.mock.fn(async () => {});
+  const download = (channel?: string) => file.execute({ fileId: f.file.id, channel }, { ...ctx, getSandbox: async () => ({ writeFiles }) });
+  f.file.groups.push("CROOM");
+  if (dm) {
+    assert.equal((await history.execute({}, ctx)).error, "channel_required");
+    assert.equal((await download()).error, "channel_required");
+  } else {
+    assert.equal((await history.execute({}, ctx)).count, 1);
+    assert.equal((await download()).filename, "report.txt");
+  }
+  assert.equal((await list.execute({}, ctx)).totalReturned, 3);
+  assert.equal((await history.execute({ channel: "#plan" }, ctx)).count, 1);
+  assert.equal((await download("#plan")).filename, "report.txt");
+  assert.equal((await history.execute({ channel: "CSHARED" }, ctx)).count, 1);
+  f.joined.clear();
+  assert.equal((await list.execute({}, ctx)).totalReturned, 1);
+  f.joined.add("CUNKNOWN");
+  for (const channel of ["#plan", "CSHARED", "CERROR", "CUNKNOWN", "DOTHER", "CGROUP"]) {
+    assert.ok((await history.execute({ channel }, ctx)).error);
+    assert.ok((await download(channel)).error);
+  }
+  if (!dm) {
+    await db.update(tables.reminder).set({ createdByUserId: null }).where(eq(tables.reminder.id, task.id));
+    assert.equal((await f.tools()).list_slack_channels, undefined);
+    await assert.rejects(list.execute({}, ctx), /verified/);
+    assert.ok((await history.execute({ channel: "#sales" }, ctx)).error);
+  }
+  assert.equal(writeFiles.mock.callCount(), dm ? 1 : 2);
+  assert.equal(f.all("conversations.history").length, dm ? 2 : 3);
+});
+
+test("a top-level private channel task rechecks the creator before reading its destination", async t => {
+  const f = await setup(t);
+  f.joined.add("GOTHER");
+  f.users.set("USENDER", { id: "USENDER", team_id: f.team, is_restricted: false });
+  const { ctx } = await scheduledToolsContext(f, "GOTHER");
+  Object.assign(f.ctx, ctx);
+  const { read_slack_channel_history: history } = await f.tools();
+  assert.equal((await history.execute({}, ctx)).count, 1);
+  const attrs = ctx.session.auth.current.attributes;
+  Object.assign(attrs, { scheduledRecipientMemberId: undefined });
+  assert.ok((await history.execute({}, ctx)).error);
+  Object.assign(attrs, { scheduledRecipientMemberId: f.memberId });
+  f.joined.delete("GOTHER");
+  assert.ok((await history.execute({}, ctx)).error);
+  assert.equal(f.all("conversations.history").length, 1);
+});
+
+test("an installation-bound internal task reads only its current channel and loses access on audience changes", async t => {
+  const f = await setup(t);
+  const { ctx } = await scheduledToolsContext(f, "CROOM:123.456", "org", true);
+  Object.assign(f.ctx, ctx);
+  const tools = await f.tools();
+  assert.deepEqual(Object.keys(tools).sort(), ["read_slack_channel_file", "read_slack_channel_history"]);
+  const { read_slack_channel_history: history, read_slack_channel_file: file } = tools;
+  f.file.groups.push("CROOM");
+  const files = { ...ctx, getSandbox: async () => ({ writeFiles: async () => {} }) };
+  assert.equal((await history.execute({}, ctx)).count, 1);
+  assert.equal((await file.execute({ fileId: f.file.id }, files)).filename, "report.txt");
+  for (const tool of [history, file]) {
+    const input = { channel: "CPUBLIC", ...(tool === file && { fileId: f.file.id }) };
+    assert.equal(tool.inputSchema.safeParse(input).success, false);
+    assert.ok((await tool.execute(input, files)).error);
+  }
+  await db.insert(tables.slackChannelPolicy).values({
+    organizationId: f.orgId, slackTeamId: f.team, slackChannelId: "CROOM", allowExternalPrompt: true, threadReplyMode: "auto", newPostsMode: "auto",
+  });
+  for (const flag of ["external", "guest", "unavailable"] as const) {
+    f.room[flag] = true;
+    ctx.turn.id = randomUUID();
+    assert.deepEqual(await f.tools(), {});
+    assert.ok((await history.execute({}, ctx)).error);
+    assert.ok((await file.execute({ fileId: f.file.id }, files)).error);
+    f.room[flag] = false;
+  }
+  assert.equal(f.all("conversations.history").length, 1);
+  assert.equal(f.all("files.info").length, 1);
+  assert.equal(f.all("conversations.list").length, 0);
 });
 
 type Workspace = Awaited<ReturnType<typeof setup>>;

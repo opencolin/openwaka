@@ -2,7 +2,7 @@
 id: online-docs
 title: Online-Docs
 summary: Waka kann formatierte Online-Docs mit Diagrammen, Codeblöcken, Bildern, Anhängen zum Download, Versionsverlauf und PDF-Export veröffentlichen, finden, aktualisieren und löschen.
-source: 33a20bf6f61b
+source: fac2ad68c187
 ---
 
 ## Überblick
@@ -13,7 +13,7 @@ Waka kann auch bestehende Team-Docs nach Titel finden, eine veröffentlichte Ver
 
 ## Verfügbarkeit und Voraussetzungen
 
-Veröffentlichen und Exportieren funktionieren in jeder Chat-App, für ein angemeldetes oder verknüpftes Teammitglied. Geplante Team-Aufgaben laufen als das Team und nicht als Mitglied, können also nicht veröffentlichen.
+Angemeldete oder verknüpfte Mitglieder können in jeder Chat-App Docs veröffentlichen und exportieren. In verifizierten internen Chats können Team-Aufgaben Docs suchen und lesen, PDFs exportieren und Docs nur für das Team veröffentlichen. Sie dürfen interne Docs ohne persönlichen Eigentümer aktualisieren. Bei Docs von Mitgliedern muss die Person, die die Aufgabe erstellt hat, noch im Team sein und das Doc selbst erstellt haben oder Admin sein. Geplante Aufgaben können keine öffentlichen Docs aktualisieren.
 
 Ein neues Doc ist nur für Teammitglieder sichtbar. Alle anderen werden gebeten, sich mit einem Teamkonto anzumelden. Die erstellende Person oder ein Team-Admin kann das öffentliche Teilen einschalten. Dann kann jede Person mit dem Link es ohne Anmeldung lesen und herunterladen, auch spätere Versionen. Das Ausschalten des öffentlichen Teilens blockiert neue Besuche, bereits heruntergeladene Kopien lassen sich aber nicht zurückrufen.
 

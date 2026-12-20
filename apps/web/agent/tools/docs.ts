@@ -44,6 +44,7 @@ import { reminderChatOf } from "../lib/identity";
 import { hasSlackReview, stageSlackDoc } from "../lib/slack-external-review";
 import { currentTelegramLink } from "../lib/telegram-auth";
 import { sameInteractiveRequester, type MemberAuth, isExternalSlackSender, memberScope, needsUserApproval, parseToolInput, requireMember, WRITE_UNKNOWN } from "../lib/tool-support";
+import { verifyScheduledRun } from "../lib/whatsapp-auth";
 import { CHAT_FILE_LIMIT, sandboxFilePath } from "../lib/whatsapp-files";
 import { shellQuote, workspaceDirectory } from "../lib/workspace";
 
@@ -280,15 +281,30 @@ async function readBoundedWorkspaceFile(
 
 class StoredSourceVerificationError extends Error {}
 
-async function docReader(session: ToolContext["session"]) {
+async function docActor(session: ToolContext["session"], action: "read" | "create" | "update" | "export" = "read") {
+  const current = session.auth.current;
+  const attrs = current?.attributes;
+  const scheduled = !!attrs?.scheduledOccurrenceId;
+  // Interactive Slack can stage a new Doc for review without access to existing Docs.
+  if (action === "create" && current?.authenticator === "waka-slack" && !scheduled) {
+    const { orgId, userId } = await requireMember(session.auth);
+    return userId ? { organizationId: orgId, userId } : teamDocPublisher(orgId);
+  }
   const audience = await requireTeamAudience(session.auth);
   const { orgId, userId } = await requireMember(session.auth);
-  if (audience === "external" && isExternalSlackSender(session.auth)) return teamDocPublisher(orgId);
-  if (!userId) throw new Error("A current workspace member is required.");
-  if (audience !== "external" && await hasSlackReview(session, session.turn?.id)) {
+  if ((scheduled && !teamAudience(audience)) ||
+      ((audience !== "external" || action !== "read") && await hasSlackReview(session, session.turn?.id))) {
     throw new Error("Team resources are unavailable in this chat.");
   }
-  return { organizationId: orgId, userId };
+  if (userId) return { organizationId: orgId, userId };
+  if (audience === "external" && isExternalSlackSender(session.auth)) return teamDocPublisher(orgId);
+  if (!scheduled || !attrs) throw new Error("A current workspace member is required.");
+  if (action === "create") return teamDocPublisher(orgId);
+  const { scheduledReminderId: reminderId, scheduledOccurrenceId: occurrenceId, scheduledSegmentId: segmentId } = attrs;
+  if (typeof reminderId !== "string" || typeof occurrenceId !== "string" || typeof segmentId !== "string") {
+    throw new Error("The scheduled task is unavailable.");
+  }
+  return teamDocPublisher(orgId, { reminderId, occurrenceId, segmentId });
 }
 
 export function listDocsTool(origin = authBaseURL()) {
@@ -303,7 +319,7 @@ export function listDocsTool(origin = authBaseURL()) {
       })
       .strict(),
     async execute(args, ctx) {
-      const reader = await docReader(ctx.session);
+      const reader = await docActor(ctx.session);
       const publicOrigin = docsPublicOrigin();
       const result = await listDocs(reader, args);
       return {
@@ -333,7 +349,7 @@ export function readDocTool(blobs: () => BlobStore = workspaceBlobStore, origin 
       })
       .strict(),
     async execute({ docId, version }, ctx) {
-      const reader = await docReader(ctx.session);
+      const reader = await docActor(ctx.session);
       const publicOrigin = docsPublicOrigin();
       const found = await readDocSource({
         docId,
@@ -404,30 +420,15 @@ export function publishDocTool(blobs: () => BlobStore = workspaceBlobStore, orig
           return "not-applicable";
         }
         try {
-          await requireTeamAudience(session.auth);
-          const { orgId, userId } = await requireMember(session.auth);
-          if (!userId && !isExternalSlackSender(session.auth)) return { type: "denied", reason: "A current workspace member is required." };
-          if (await hasSlackReview(session, session.turn?.id)) {
-            return { type: "denied", reason: "Team resources are unavailable in this chat." };
+          const actor = await docActor(session, "update");
+          const { doc, canManage, currentVersion } = await readDoc({ ...actor, docId: args.docId });
+          if (doc.visibility === "public" && session.auth.current?.attributes.scheduledOccurrenceId) {
+            return needsUserApproval(session.auth);
           }
-          const doc = await db.query.doc
-            .findFirst({
-              where: { id: args.docId, organizationId: orgId },
-              columns: { id: true, title: true, visibility: true, createdByUserId: true },
-            })
-            .then((row) => row ?? null);
-          if (!doc) {
-            return { type: "denied", reason: "The document could not be found in this team." };
-          }
-          const member = userId ? await db.query.member
-            .findFirst({ where: { organizationId: orgId, userId }, columns: { role: true } }) : null;
-          if ((userId && !member) || (member?.role !== "admin" && doc.createdByUserId !== userId)) {
+          if (!canManage) {
             return { type: "denied", reason: "Only the document creator or a workspace admin can update this document." };
           }
-          const latest = await db.query.docVersion
-            .findFirst({ where: { docId: doc.id }, orderBy: { number: "desc" }, columns: { number: true } })
-            .then((row) => row ?? null);
-          if (!latest || latest.number !== args.expectedVersion) {
+          if (currentVersion !== args.expectedVersion) {
             return {
               type: "denied",
               reason: "This document has a newer version. Read the latest version with read_doc and reconcile your edits before publishing.",
@@ -436,6 +437,7 @@ export function publishDocTool(blobs: () => BlobStore = workspaceBlobStore, orig
           if (doc.visibility !== "public") {
             return "not-applicable";
           }
+          const { userId } = actor;
           const user = userId ? await db.query.user
             .findFirst({ where: { id: userId }, columns: { locale: true } })
             .catch(() => null) : null;
@@ -473,17 +475,8 @@ export function publishDocTool(blobs: () => BlobStore = workspaceBlobStore, orig
       const updating = args.docId !== undefined;
       const interactiveSlack = current?.authenticator === "waka-slack" && !current.attributes.scheduledOccurrenceId;
 
-      if (updating || !interactiveSlack) {
-        await requireTeamAudience(auth);
-      }
-      const { orgId, userId } = await requireMember(auth);
-      if (!userId && !isExternalSlackSender(auth)) throw new Error("A current workspace member is required.");
-
-      if (updating) {
-        if (await hasSlackReview(ctx.session, turn?.id)) {
-          throw new Error("Team resources are unavailable in this chat.");
-        }
-      }
+      const actor = await docActor(ctx.session, updating ? "update" : "create");
+      const { organizationId: orgId, userId } = actor;
 
       const review =
         !updating &&
@@ -496,7 +489,6 @@ export function publishDocTool(blobs: () => BlobStore = workspaceBlobStore, orig
       const validationError = validatePublishArgs(args);
       if (validationError) throw new Error(validationError);
 
-      const actor = userId ? { organizationId: orgId, userId } : teamDocPublisher(orgId);
       const publicOrigin = docsPublicOrigin();
       const store = blobs();
 
@@ -635,7 +627,7 @@ export function publishDocTool(blobs: () => BlobStore = workspaceBlobStore, orig
           docId: updating ? args.docId : undefined,
           createId: updating ? undefined : targetDocId,
           expectedVersion: updating ? args.expectedVersion : undefined,
-          expectedVisibility: updating && !ctx.approval ? "team" : undefined,
+          expectedVisibility: updating && (!ctx.approval || current?.attributes.scheduledOccurrenceId) ? "team" : undefined,
           bytes,
           source: Buffer.from(markdown),
           assets,
@@ -786,10 +778,7 @@ export function exportDocPdfTool(blobs: () => BlobStore = workspaceBlobStore, pd
     availableInSubagents: false,
     async execute({ doc, version }, ctx) {
       const auth = ctx.session.auth.current;
-      const reader = await docReader(ctx.session);
-      if (await hasSlackReview(ctx.session, ctx.session.turn?.id)) {
-        throw new Error("Team resources are unavailable in this chat.");
-      }
+      const reader = await docActor(ctx.session, "export");
 
       let docId: string;
       if (/^\/(?:p|docs)\//.test(doc) || /^https?:\/\//i.test(doc)) {
@@ -813,9 +802,16 @@ export function exportDocPdfTool(blobs: () => BlobStore = workspaceBlobStore, pd
           (typeof telegramChatId !== "string" || telegramChatId !== auth.attributes.telegramUserId)) {
         throw new Error("Your Telegram account is no longer linked to this chat.");
       }
+      if (auth?.authenticator === "waka-web" && reader.userId === null) {
+        const { webRecipientUserId, webThreadId } = auth.attributes;
+        if (!webRecipientUserId || typeof webRecipientUserId !== "string" || !webThreadId ||
+            webThreadId !== auth.attributes.threadId || webThreadId !== ctx.channel?.metadata.threadId) {
+          throw new Error("Web chat has no verified file recipient.");
+        }
+      }
       const found = await pdf({ docId, ...reader, version, blobs: blobs() }, ctx.abortSignal);
       const filename = `${found.doc.title.replace(/[/\\]/g, "_")}-v${found.version.number}.pdf`;
-      const selection = found.member ? { version: found.version.number } : { snapshot: found.version.sourceSha256 };
+      const selection = found.member || auth?.attributes.scheduledOccurrenceId ? { version: found.version.number } : { snapshot: found.version.sourceSha256 };
       const url = new URL(`/api/docs/${encodeURIComponent(found.doc.id)}/pdf`, origin);
       url.search = new URLSearchParams("version" in selection
         ? { version: String(selection.version) } : { snapshot: selection.snapshot }).toString();
@@ -827,15 +823,26 @@ export function exportDocPdfTool(blobs: () => BlobStore = workspaceBlobStore, pd
         }
         if (found.bytes.byteLength > CHAT_FILE_LIMIT) throw new Error("The file exceeds the 25 MB WhatsApp limit.");
         const { deliverWhatsappFile } = await import("../channels/whatsapp");
+        const { scheduledSegmentId, waUserId } = auth.attributes;
+        const recipient = reader.userId === null && typeof scheduledSegmentId === "string" && typeof waUserId === "string"
+          ? await verifyScheduledRun({ orgId: reader.organizationId, userId: null, memberId: null }, scheduledSegmentId, waUserId, threadId)
+          : await requireMember(ctx.session.auth);
         await deliverWhatsappFile(threadId, {
           filename, data: Buffer.from(found.bytes), mimeType: "application/pdf",
-        }, await requireMember(ctx.session.auth), ctx.abortSignal);
+        }, recipient, ctx.abortSignal);
       } else if (auth?.authenticator === "waka-imessage") {
         if (found.bytes.byteLength > CHAT_FILE_LIMIT) throw new Error("The file exceeds the 25 MB iMessage limit.");
-        const { deliverImessageFile } = await import("../channels/imessage");
-        await deliverImessageFile(ctx.channel?.metadata.threadId, {
-          filename, data: Buffer.from(found.bytes), mimeType: "application/pdf",
-        }, auth, ctx.abortSignal);
+        const { deliverImessage, deliverImessageFile } = await import("../channels/imessage");
+        const file = { filename, data: Buffer.from(found.bytes), mimeType: "application/pdf" };
+        const threadId = ctx.channel?.metadata.threadId;
+        if (auth.attributes.scheduledOccurrenceId) {
+          if (typeof threadId !== "string" || threadId !== auth.attributes.imessageThreadId) throw new Error("iMessage chat is unavailable.");
+          await requireMember(ctx.session.auth);
+          ctx.abortSignal.throwIfAborted();
+          await deliverImessage(threadId, { files: [file], markdown: "" });
+        } else {
+          await deliverImessageFile(threadId, file, auth, ctx.abortSignal);
+        }
       } else if (auth?.authenticator === "waka-telegram" && typeof telegramChatId === "string") {
         if (!await currentTelegramLink(auth, telegramChatId)) throw new Error("Your Telegram account is no longer linked to this chat.");
         await sendTelegramDocument(telegramChatId, filename, found.bytes, ctx.abortSignal);
@@ -857,9 +864,12 @@ export function docTools(allowDelete = false) {
 
 export default defineDynamic(async (ctx) => {
   const external = isExternalSlackSender(ctx.session.auth);
-  if (!external && !memberScope(ctx.session.auth)?.userId) return null;
   const auth = ctx.session.auth.current;
+  const scope = memberScope(ctx.session.auth);
+  const teamRun = scope?.userId === null && !!auth?.attributes.scheduledOccurrenceId;
+  if (!external && !scope?.userId && !teamRun) return null;
   const room = await turnChatAudience(ctx);
+  if (teamRun && (!teamAudience(room.audience) || !await requireMember(ctx.session.auth).catch(() => null))) return null;
   if (room.teamAllowed && room.audience === "external") {
     return {
       list_docs: listDocsTool(), read_doc: readDocTool(),

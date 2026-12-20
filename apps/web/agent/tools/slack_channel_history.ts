@@ -1,6 +1,6 @@
 import { defineDynamic, defineTool } from "eve/tools";
 
-import { internalSlackMember, turnChatAudience } from "../lib/chat-audience";
+import { slackReadAccess, turnChatAudience } from "../lib/chat-audience";
 import {
   currentSlackChannel, historyLimits, joinedFileInput, joinedHistoryInput, readCurrentSlackChannelFile,
   readCurrentSlackChannelHistory, readSlackChannelFile, readSlackChannelHistory, slackChannelFileInput, slackHistoryInput,
@@ -35,6 +35,8 @@ export default defineDynamic(async ctx => {
   const auth = ctx.session.auth;
   const channel = currentSlackChannel(auth.current, true);
   if (!channel) return null;
-  if (internalSlackMember(auth, await turnChatAudience(ctx))) return historyTools(true);
+  const access = await slackReadAccess(auth, await turnChatAudience(ctx));
+  if (!access) return null;
+  if (access.member) return historyTools(true);
   return channel.channelId.startsWith("D") ? null : historyTools(false);
 });

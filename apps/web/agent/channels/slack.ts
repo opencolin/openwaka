@@ -266,16 +266,24 @@ export const uploadDocPdf: SlackRenderHandler<"call.settled"> = async (event, ct
   const principal = ctx.session.auth.current;
   const attrs = principal?.attributes;
   const target = slackDeliveryTarget(attrs, ctx.channel.slack);
-  if ((!userId && !isExternalSlackSender(ctx.session.auth)) || principal?.authenticator !== "waka-slack" || !target ||
-      attrs?.slackTeamId !== ctx.channel.state.installationTeamId ||
-      slackNeedsReview(await chatAudience({ current: principal }), !!attrs?.scheduledOccurrenceId)) return next();
+  if (principal?.authenticator !== "waka-slack" || !target || attrs?.slackTeamId !== ctx.channel.state.installationTeamId) return next();
+  const canDeliver = async () => {
+    const room = await chatAudience({ current: principal });
+    if (attrs?.scheduledOccurrenceId) {
+      return teamAudience(room.audience) && !await requireScheduledSlackAudience({ current: principal }, room) &&
+        !await isExternalSlackTurn(orgId, ctx.session.id, ctx.session.turn.id);
+    }
+    return !!(userId || isExternalSlackSender(ctx.session.auth)) && !slackNeedsReview(room);
+  };
+  if (!await canDeliver()) return next();
   const { bytes } = await exportDocPdf({
     docId: file.docId, ...(userId ? { organizationId: orgId, userId } : teamDocReader(orgId)), version: file.version, snapshot: file.snapshot, blobs: workspaceBlobStore(),
   });
+  if (attrs?.scheduledOccurrenceId && !await canDeliver()) return next();
   try {
     await ctx.channel.slack.uploadFiles([{ filename: file.filename, data: Buffer.from(bytes), mimeType: "application/pdf" }]);
   } catch {
-    if (!slackNeedsReview(await chatAudience({ current: principal }), !!attrs?.scheduledOccurrenceId)) {
+    if (await canDeliver()) {
       await postCompletedSlackReply(ctx.channel, linkifySlackMarkdown(downloadLink(file)));
     }
   }

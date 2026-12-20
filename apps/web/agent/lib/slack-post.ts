@@ -1,7 +1,7 @@
 import { resolveSlackChannelPolicy } from "../../lib/slack-channel-policy";
 import { slackConnectionForTeam } from "../../lib/slack-connection";
 import { joinedSlackChannels } from "../../lib/slack-joined-channels";
-import { chatAudience, internalSlackMember } from "./chat-audience";
+import { chatAudience, slackReadAccess } from "./chat-audience";
 import { readSlackRoom, slackChannelHasMember, SLACK_VERIFICATION_MS, verifiedSlackAudience } from "./slack-channel-meta";
 import { postSlackChannelMessage, reviewSlackPost } from "./slack-external-review";
 import { deliverFinalReply } from "./final-reply";
@@ -35,9 +35,9 @@ export function resolveSlackPostTarget(auth: MemberAuth, channel?: string, signa
 export async function resolveSlackChannelTarget(auth: MemberAuth, action: "read" | "post", channel?: string, signal?: AbortSignal) {
   const scope = memberScope(auth);
   const source = await chatAudience(auth);
-  const slackUserId = auth.current?.attributes.slackUserId;
-  const allowed = action === "read" ? internalSlackMember(auth, source) : canPostToSlack(auth, source);
-  if (!scope || !allowed || !source.room || typeof slackUserId !== "string" || !slackUserId) {
+  const slackUserId = action === "read" ? (await slackReadAccess(auth, source))?.member?.slackUserId
+    : canPostToSlack(auth, source) && auth.current?.attributes.slackUserId;
+  if (!scope || !source.room || typeof slackUserId !== "string" || !slackUserId) {
     return denied("not_allowed", action === "read" ? "You can only read the current channel here." : "Posting is unavailable in this chat.");
   }
   const [teamId, current] = source.room;
@@ -68,7 +68,7 @@ export async function resolveSlackChannelTarget(auth: MemberAuth, action: "read"
   if (external && channelId !== current) return currentOnly;
   const room = await readSlackRoom(botToken, channelId, deadline);
   if (room.isGroupDm) return action === "read" ? readChannelsOnly : channelsOnly;
-  if (!room.isMember) return missing;
+  if (!room.isMember || (auth.current?.attributes.scheduledOccurrenceId && room.audience === "unknown")) return missing;
   const audience = action === "read" ? room.audience : await verifiedSlackAudience(room.audience, botToken, teamId, channelId, [botUserId, slackUserId], deadline);
   if (channelId !== current && audience !== "public" && !await slackChannelHasMember(botToken, channelId, slackUserId, deadline)) return missing;
   if (action === "post" && room.archived) return denied("channel_archived", "Choose an active Slack channel.");

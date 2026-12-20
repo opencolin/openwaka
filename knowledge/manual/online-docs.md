@@ -19,7 +19,7 @@ Waka can also find existing team Docs by title, load a published version into a 
 
 ## Availability and prerequisites
 
-Publishing and exporting work in every chat app, for a signed-in or linked team member. Team scheduled tasks run as the team rather than a member, so they cannot publish.
+Signed-in or linked members can publish and export in every chat app. In verified internal chats, team tasks can find and read Docs, export PDFs and publish team-only Docs. They can update a team-only Doc with no individual owner. For a member’s Doc, the task creator must still belong to the team and either own the Doc or be an admin. No scheduled task can update a publicly shared Doc.
 
 A new Doc is visible to team members only; anyone else is asked to sign in with a team account. Its creator or a team admin can turn on public sharing, so anyone with the link can read and download it without signing in, including later versions. Turning public sharing off blocks new visits, but copies already downloaded cannot be recalled.
 
