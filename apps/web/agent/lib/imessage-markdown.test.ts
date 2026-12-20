@@ -55,6 +55,25 @@ describe("expandImessageMarkdownLinks", () => {
       expandImessageMarkdownLinks("[**Book now**](https://example.com/book)"),
       "**Book now** (https://example.com/book)",
     );
+    assert.equal(
+      expandImessageMarkdownLinks("[https://example.com/other](https://example.com)"),
+      "https://example.com/other (https://example.com)",
+    );
+    assert.equal(
+      expandImessageMarkdownLinks("[Report](<https://example.com/my report.pdf>)"),
+      "Report (https://example.com/my%20report.pdf)",
+    );
+  });
+
+  it("does not let escaped or unmatched backticks swallow prose links", () => {
+    assert.equal(
+      expandImessageMarkdownLinks("Use \\` here and [book](https://example.com/book) then `code`."),
+      "Use \\` here and book (https://example.com/book) then `code`.",
+    );
+    assert.equal(
+      expandImessageMarkdownLinks("Unmatched ` tick and [book](https://example.com/book)\n\nNext `code` paragraph."),
+      "Unmatched ` tick and book (https://example.com/book)\n\nNext `code` paragraph.",
+    );
   });
 
   it("leaves code spans, fenced code blocks, images, and non-URL links untouched", () => {

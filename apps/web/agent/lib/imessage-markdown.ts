@@ -4,6 +4,11 @@ const EXPANDABLE_SCHEME_RE = /^(?:https?:\/\/|mailto:)/i;
 function findClosingBackticks(text: string, start: number, tickLen: number): number {
   let i = start;
   while (i < text.length) {
+    if (text[i] === "\n") {
+      let j = i + 1;
+      while (j < text.length && (text[j] === " " || text[j] === "\t" || text[j] === "\r")) j += 1;
+      if (text[j] === "\n") return -1;
+    }
     if (text[i] === "`") {
       let run = 0;
       while (i + run < text.length && text[i + run] === "`") run += 1;
@@ -136,10 +141,10 @@ function isEscaped(text: string, index: number): boolean {
 }
 
 function formatExpandedLink(label: string, url: string, insideParens: boolean): string {
-  const displayUrl = /^mailto:/i.test(url) ? url.slice("mailto:".length) : url;
+  const displayUrl = (/^mailto:/i.test(url) ? url.slice("mailto:".length) : url).replace(/\s/g, encodeURIComponent);
   const plainLabel = label.replace(/[*_~`]/g, "").trim();
   if (!plainLabel) return displayUrl;
-  if (plainLabel === displayUrl || plainLabel.includes(displayUrl)) return label;
+  if (plainLabel === displayUrl) return label;
   const bareUrl = displayUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "").toLowerCase();
   const bareLabel = plainLabel.replace(/^https?:\/\//i, "").replace(/\/$/, "").toLowerCase();
   if (bareUrl === bareLabel) return displayUrl;
@@ -178,7 +183,7 @@ export function expandImessageMarkdownLinks(markdown: string): string {
 
     const ch = markdown[i]!;
 
-    if (ch === "`") {
+    if (ch === "`" && !isEscaped(markdown, i)) {
       let run = 0;
       while (i + run < markdown.length && markdown[i + run] === "`") run += 1;
       const close = findClosingBackticks(markdown, i + run, run);
