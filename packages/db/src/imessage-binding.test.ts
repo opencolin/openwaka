@@ -19,6 +19,7 @@ import {
   startImessageBinding,
 } from "./imessage-binding.ts";
 import { collectOrgMemoryKeys, deleteOrganizationDatabaseRecords, loadOrgDeletionSnapshot } from "./deletion.ts";
+import { ensureChat } from "./chat.ts";
 
 const LINE = `+1202555${String(Date.now()).slice(-4)}`;
 const KEY_PREFIX = imessageKeyPrefix(LINE);
@@ -290,8 +291,11 @@ describe("imessage binding", () => {
     assert.equal(await imessageGroupAccess(group, shop.organizationId, { guest: true }), false);
 
     assert.deepEqual(await imessageGroupThreadsOf(shop.organizationId), [group]);
+    // A group Waka has departed has no binding any more, but its chat row still names it.
+    const departed = `linq:${randomUUID()}`;
+    await ensureChat({ organizationId: shop.organizationId, platform: "imessage", channelId: departed, chatType: "group", threadRootId: shop.memberId });
     const snapshot = await loadOrgDeletionSnapshot(shop.organizationId);
-    assert.deepEqual(snapshot?.imessageGroupThreadIds, [group]);
+    assert.deepEqual(snapshot?.imessageGroupThreadIds, [group, departed]);
     const memoryKeys = collectOrgMemoryKeys({
       orgId: shop.organizationId, memberIds: [], slackTeamIds: [], slackChannelIds: [], reminders: [], chats: [],
       imessageGroupThreadIds: [group],

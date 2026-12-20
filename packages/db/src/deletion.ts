@@ -386,7 +386,11 @@ export async function loadOrgDeletionSnapshot(
     members: members.map((m) => ({ id: m.id, userId: m.userId, role: m.role, email: m.user.email })),
     slackConnection: slackConn,
     slackCacheChannelIds: [...new Set(slackCacheChannelIds)],
-    imessageGroupThreadIds: await imessageGroupThreadsOf(orgId, db),
+    // Bound groups, plus groups Waka has since left: their binding is gone but their chat row and notes remain.
+    imessageGroupThreadIds: [...new Set([
+      ...await imessageGroupThreadsOf(orgId, db),
+      ...chats.filter((c) => c.platform === "imessage" && c.chatType === "group").map((c) => c.channelId),
+    ])],
     chats,
     reminders,
     waUserIds: [...new Set(waBindings.map((b) => b.waUserId).filter((id): id is string => Boolean(id)))],
