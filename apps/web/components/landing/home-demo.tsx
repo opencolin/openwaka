@@ -174,7 +174,7 @@ export function HomeDemo({ copy, names, locale }: { copy: Copy; locale: Locale; 
           ) : null}
         </span>
       </div>
-      <div className="grid min-w-0">
+      <div className="min-w-0">
         {DEMO_APPS.map((id) => (
           <div
             key={id}
@@ -183,7 +183,7 @@ export function HomeDemo({ copy, names, locale }: { copy: Copy; locale: Locale; 
             aria-labelledby={`demo-tab-${id}`}
             aria-hidden={id === app ? undefined : true}
             inert={id !== app}
-            className={`col-start-1 row-start-1 min-w-0 ${id === app ? "" : "invisible"}`}
+            className={`min-w-0 ${id === app ? "" : "hidden"}`}
           >
             {skin(id)}
           </div>

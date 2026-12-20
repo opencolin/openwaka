@@ -57,7 +57,7 @@ export function SlackSkin({ copy, scene, live, shown, pick, locale }: SkinProps<
             scene={scene}
             live={live}
             shown={shown}
-            className="gap-4 px-4 py-5 sm:px-5"
+            className="gap-4 px-4 py-4 sm:px-5"
             // Replies hang under the thread's first message, as in an open thread.
             item={(_, index) => (index > 0 ? "ml-[18px] border-l-2 border-[#E8E8E8] pl-3 sm:ml-[46px]" : "")}
             render={(message, index, s, answered) => (

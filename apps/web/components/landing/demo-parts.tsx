@@ -38,12 +38,12 @@ export function SceneStack({
   render: (message: DemoMessage, index: number, scene: DemoScene, answered: boolean) => React.ReactNode;
 }) {
   return (
-    <div className="grid min-w-0">
+    <div className="min-w-0">
       {scenes.map((s, sceneIndex) => {
         const active = sceneIndex === scene;
         const playing = active && live;
         return (
-          <ol key={s.chat} aria-hidden={active ? undefined : true} className={`col-start-1 row-start-1 m-0 flex min-w-0 list-none flex-col p-0 ${className} ${active ? "" : "invisible"}`}>
+          <ol key={s.chat} aria-hidden={active ? undefined : true} className={`m-0 flex min-w-0 list-none flex-col p-0 ${className} ${active ? "" : "hidden"}`}>
             {s.messages.map((message, index) => {
               const visible = !playing || shown.has(index);
               return (

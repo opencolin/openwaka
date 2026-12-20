@@ -38,7 +38,7 @@ export function WhatsappSkin({ copy, scene, live, shown, pick }: SkinProps<Demo[
             scene={scene}
             live={live}
             shown={shown}
-            className="gap-2 px-3 py-5 sm:px-12"
+            className="gap-2 px-3 py-4 sm:px-12"
             render={(message) => <WhatsappMessage message={message} />}
           />
         </div>
@@ -104,7 +104,7 @@ export function TelegramSkin({ copy, scene, live, shown, pick }: SkinProps<Demo[
             scene={scene}
             live={live}
             shown={shown}
-            className="gap-2 px-3 py-5 sm:px-12"
+            className="gap-2 px-3 py-4 sm:px-12"
             render={(message) => <TelegramMessage message={message} />}
           />
         </div>

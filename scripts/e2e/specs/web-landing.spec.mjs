@@ -109,7 +109,7 @@ test("web: the homepage plays the workspace demo, switches comparisons and shows
   await t.screenshot(page, "landing-zh", { caption: "首页 · 中文 · 桌面：首屏、工作台示意、集成、轮换大标题、群里协作、像同事的三点、对比、上手、安全、聊天应用、常见问题、结尾" });
 
   // The app demo: one window with a tab per app, Slack first. It replays once on screen: Mia's @mention starts a thread,
-  // Waka replies in it and Leo follows up there without a mention. The height never changes, across scenes and apps.
+  // Waka replies in it and Leo follows up there without a mention. Each app and scene fits its own messages cleanly.
   const demo = page.locator("#what");
   await demo.scrollIntoViewIfNeeded();
   const tabs = demo.getByRole("tablist", { name: "选择聊天应用查看演示" });
@@ -117,7 +117,6 @@ test("web: the homepage plays the workspace demo, switches comparisons and shows
   t.assert.equal(await tabs.getByRole("tab", { name: "Slack" }).getAttribute("aria-selected"), "true");
   const figure = demo.getByRole("figure");
   await figure.waitFor();
-  const height = await figure.evaluate((el) => el.getBoundingClientRect().height);
   const played = (panel, text) => page.waitForFunction(([panel, text]) => [...document.querySelectorAll(`#demo-panel-${panel} ol:not([aria-hidden]) li`)].some((li) => li.textContent.includes(text) && !li.classList.contains("invisible")), [panel, text], { timeout: 20_000 });
   await played("slack", "哪条投得最久");
   await t.screenshot(page, "landing-zh-demo-slack", { caption: "示意 · Slack：Mia @Waka 开出线程，Waka 在线程里回复表格，Leo 不用 @ 直接追问", locator: figure });
@@ -127,7 +126,6 @@ test("web: the homepage plays the workspace demo, switches comparisons and shows
   await played("slack", "邮件已发出");
   // Once the result arrives, the approval card is the answered card, as Eve updates it in Slack.
   t.assert.ok(await demo.locator("#demo-panel-slack ol:not([aria-hidden])").getByText("已批准（@Mia）").isVisible(), "the card shows who answered");
-  t.assert.equal(await figure.evaluate((el) => el.getBoundingClientRect().height), height, "the demo keeps one height");
   // Arrow keys move between the tabs; each re-skins the window as that app and starts at its first chat.
   await tabs.getByRole("tab", { name: "Slack" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -137,7 +135,7 @@ test("web: the homepage plays the workspace demo, switches comparisons and shows
   await tabs.getByRole("tab", { name: "Telegram" }).click();
   await played("telegram", "坎皮纳斯");
   await t.screenshot(page, "landing-zh-demo-telegram", { caption: "示意 · Telegram：蓝绿背景，表格作为附件发回", locator: figure });
-  t.assert.equal(await figure.evaluate((el) => el.getBoundingClientRect().height), height, "every app keeps the same height");
+  t.assert.ok((await figure.evaluate((el) => el.getBoundingClientRect().height)) > 200, "demo remains visible");
   await demo.getByRole("button", { name: "暂停演示" }).click();
   await demo.getByRole("button", { name: "播放演示" }).waitFor();
   // A chat-app card opens the demo on its tab.
