@@ -123,7 +123,62 @@ export async function purgeImessageChatState(db: Database, memberIds: readonly s
       WHERE key_prefix LIKE 'imessage:%'
         AND (strpos(cache_key, ${threadId}) > 0 OR right(cache_key, ${suffix.length}) = ${suffix})
     `);
-    await db.execute(sql`DELETE FROM chat_state_lists WHERE key_prefix LIKE 'imessage:%' AND strpos(list_key, ${threadId}) > 0`);
+    await db.execute(sql`DELETE FROM chat_state_lists WHERE key_prefix LIKE 'imessage:%' AND right(list_key, ${threadId.length}) = ${threadId}`);
+    await db.execute(sql`DELETE FROM chat_state_locks WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
+    await db.execute(sql`DELETE FROM chat_state_queues WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
+    await db.execute(sql`DELETE FROM chat_state_subscriptions WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
+  }
+}
+
+/** Chat SDK cache key of a group chat's team binding, written by the iMessage channel under the line's key prefix. */
+export const imessageGroupOrgCacheKey = (threadId: string) => `imessage-group-org:${threadId}`;
+
+/**
+ * Whether a group chat is still bound to this team. With `guest`, also whether the team still has a member linked
+ * to iMessage, so an unlinked participant's access ends with the team's last link.
+ */
+export async function imessageGroupAccess(
+  threadId: string,
+  organizationId: string,
+  options: { guest?: boolean } = {},
+  db: Database = database,
+): Promise<boolean> {
+  if (!threadId || !organizationId) return false;
+  const [bound] = await db.execute<{ cache_key: string }>(sql`
+    SELECT cache_key FROM chat_state_cache
+    WHERE key_prefix LIKE 'imessage:%' AND cache_key = ${imessageGroupOrgCacheKey(threadId)}
+      AND value = ${JSON.stringify(organizationId)} AND (expires_at IS NULL OR expires_at > now())
+    LIMIT 1
+  `, "objects");
+  if (!bound) return false;
+  if (!options.guest) return true;
+  const [linked] = await db.execute<{ id: string }>(sql`
+    SELECT m.id FROM imessage_binding b JOIN member m ON m.id = b."memberId"
+    WHERE m."organizationId" = ${organizationId} AND b.handle IS NOT NULL
+    LIMIT 1
+  `, "objects");
+  return Boolean(linked);
+}
+
+/** The group chats bound to a team, as provider thread IDs. */
+export async function imessageGroupThreadsOf(organizationId: string, db: Database = database): Promise<string[]> {
+  const prefix = imessageGroupOrgCacheKey("");
+  const rows = await db.execute<{ cache_key: string }>(sql`
+    SELECT cache_key FROM chat_state_cache
+    WHERE key_prefix LIKE 'imessage:%' AND left(cache_key, ${prefix.length}) = ${prefix} AND value = ${JSON.stringify(organizationId)}
+  `, "objects");
+  return [...new Set(rows.map((row) => row.cache_key.slice(prefix.length)).filter(Boolean))];
+}
+
+/** Removes the Chat SDK state of these group chats: the team binding, policy, introduction, sent-message markers and queues. */
+export async function purgeImessageGroupState(db: Database, threadIds: readonly string[]): Promise<void> {
+  for (const threadId of threadIds) {
+    await db.execute(sql`
+      DELETE FROM chat_state_cache
+      WHERE key_prefix LIKE 'imessage:%' AND left(cache_key, 15) = 'imessage-group-'
+        AND (right(cache_key, ${threadId.length}) = ${threadId} OR strpos(cache_key, ${`${threadId}:`}) > 0)
+    `);
+    await db.execute(sql`DELETE FROM chat_state_lists WHERE key_prefix LIKE 'imessage:%' AND right(list_key, ${threadId.length}) = ${threadId}`);
     await db.execute(sql`DELETE FROM chat_state_locks WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
     await db.execute(sql`DELETE FROM chat_state_queues WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);
     await db.execute(sql`DELETE FROM chat_state_subscriptions WHERE key_prefix LIKE 'imessage:%' AND thread_id = ${threadId}`);

@@ -56,7 +56,9 @@ export function traceDimensions(caller?: Caller | null) {
   if (channel) {
     fields["waka.channel"] = channel;
     const thread = attrs.slackThreadId ?? attrs.threadId;
-    fields["waka.chat_type"] = channel === "slack" && !(typeof thread === "string" && thread.startsWith("D")) ? "group" : "p2p";
+    const group = channel === "slack" ? !(typeof thread === "string" && thread.startsWith("D"))
+      : channel === "imessage" && attrs.imessageChatType === "group";
+    fields["waka.chat_type"] = group ? "group" : "p2p";
   }
   for (const [key, value] of Object.entries({ org_id: attrs.orgId, user_id: attrs.userId || attrs.memberId, member_id: attrs.memberId })) {
     if (typeof value === "string" && value) fields["waka." + key] = value;

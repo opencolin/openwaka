@@ -3,7 +3,7 @@ import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 
 import { CHARGE_ROW_ID_PREFIX, UNATTRIBUTED_CHARGE_CHANNEL, webThreadId } from "./chat";
 import { poolSlots } from "./pool-slots";
-import { purgeImessageChatState } from "./imessage-binding";
+import { imessageGroupThreadsOf, purgeImessageChatState, purgeImessageGroupState } from "./imessage-binding";
 import { db as database, transaction, type Database } from "./client";
 import type { ObjectStore } from "./object-store";
 import * as tables from "./schema";
@@ -230,6 +230,7 @@ export function collectOrgMemoryKeys(
     memberIds: readonly string[];
     slackTeamIds: readonly string[];
     slackChannelIds: readonly string[];
+    imessageGroupThreadIds?: readonly string[];
     reminders: readonly { id: string; visibility: string; chatId: string | null }[];
     chats: readonly { id: string; platform: string; channelId: string }[];
   },
@@ -251,6 +252,11 @@ export function collectOrgMemoryKeys(
     for (const channelId of slackChannels) {
       keys.add(resolveKey("channel", [orgId, "slack", teamId, channelId]));
     }
+  }
+  // Both partitions of a group's notes: with team access, and group-only (see memory-scope.ts in the agent).
+  for (const threadId of input.imessageGroupThreadIds ?? []) {
+    keys.add(resolveKey("channel", [orgId, "imessage", "group", threadId]));
+    keys.add(resolveKey("channel", [orgId, "imessage", "group-external", threadId]));
   }
   const chatById = new Map(input.chats.map((c) => [c.id, c]));
   const whatsappChats = input.chats.filter((c) => c.platform === "whatsapp");
@@ -305,6 +311,7 @@ type OrgDeletionSnapshot = {
   members: Array<{ id: string; userId: string; role: string; email: string }>;
   slackConnection: { id: string; slackTeamId: string; botTokenSealed: string } | null;
   slackCacheChannelIds: string[];
+  imessageGroupThreadIds: string[];
   chats: Array<{ id: string; platform: string; channelId: string; chatType: string; threadRootId: string }>;
   reminders: Array<{ id: string; visibility: string; chatId: string | null }>;
   waUserIds: string[];
@@ -379,6 +386,7 @@ export async function loadOrgDeletionSnapshot(
     members: members.map((m) => ({ id: m.id, userId: m.userId, role: m.role, email: m.user.email })),
     slackConnection: slackConn,
     slackCacheChannelIds: [...new Set(slackCacheChannelIds)],
+    imessageGroupThreadIds: await imessageGroupThreadsOf(orgId, db),
     chats,
     reminders,
     waUserIds: [...new Set(waBindings.map((b) => b.waUserId).filter((id): id is string => Boolean(id)))],
@@ -446,7 +454,7 @@ async function deleteChatStateForMembers(
 
 /**
  * Delete an organization's database rows atomically:
- * - clears `chat_state_*` for its members and WhatsApp links
+ * - clears `chat_state_*` for its members, WhatsApp links and iMessage groups
  * - clears `session.activeOrganizationId` references
  * - deletes the `organization` row (cascading members, chats, messages, reminders, docs, connections -> `connector_revocation` trigger, mcp_servers, slack_connection, subscriptions, credit_grants)
  * - deletes `@slack.invalid` placeholder users that have no remaining membership in any other organization
@@ -462,6 +470,7 @@ export async function deleteOrganizationDatabaseRecords(
   return transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`waka:delete-org-tx:${orgId}`}, 0))`);
     await deleteChatStateForMembers(tx, { memberIds: input.memberIds, waUserIds: input.waUserIds });
+    await purgeImessageGroupState(tx, await imessageGroupThreadsOf(orgId, tx));
     await tx.execute(sql`DELETE FROM chat_state_locks WHERE key_prefix = 'credit-turn-hold' AND thread_id = ${orgId}`);
     await tx
       .update(tables.session)

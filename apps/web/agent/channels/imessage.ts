@@ -153,6 +153,7 @@ async function createBridge(settings: ImessageSettings) {
       store: state,
       dmThreadId: thread.id,
       memberId: intake.member.memberId,
+      organizationId: intake.member.organizationId,
       text: message.text,
       hasPendingApproval: Object.keys(attributes).length > 0,
     });
@@ -270,6 +271,11 @@ export async function deliverImessage(threadId: string, message: string | Postab
 export async function deliverImessageFile(threadId: unknown, file: FileUpload, auth: { attributes: Record<string, unknown> } | null | undefined, signal: AbortSignal) {
   if (auth?.attributes.scheduledOccurrenceId || typeof threadId !== "string" || threadId !== auth?.attributes.imessageThreadId ||
       !await currentImessageLink(auth)) {
+    throw new Error("There is no active iMessage chat to send this file to.");
+  }
+  // A participant may have joined a trusted group, or its trust may have been revoked, while the turn ran.
+  const active = await configuredImessage();
+  if (!active || !await isImessageGroupDeliveryAllowed(active.state, threadId, auth)) {
     throw new Error("There is no active iMessage chat to send this file to.");
   }
   signal.throwIfAborted();

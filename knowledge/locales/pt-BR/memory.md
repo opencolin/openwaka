@@ -2,7 +2,7 @@
 id: memory
 title: O que a Waka lembra
 summary: A Waka guarda fatos curtos e duradouros nas memórias da equipe, pessoal, de canal e de tarefa, e quais delas valem depende do chat.
-source: beb3795903d2
+source: ab7e62c6017c
 ---
 
 ## O que faz
@@ -11,7 +11,7 @@ A Waka guarda fatos curtos e duradouros para você não precisar repeti-los, e o
 
 - Equipe: fatos que valem para a equipe toda, como responsáveis e convenções.
 - Pessoal: suas preferências, compartilhadas entre os seus chats individuais com a Waka.
-- Canal: contexto de um canal do Slack ou de uma DM em grupo.
+- Canal: contexto de um canal do Slack ou de uma DM em grupo, ou de um grupo do iMessage.
 - Tarefa: anotações que uma tarefa agendada guarda entre uma execução e outra, quando ela roda separadamente a cada vez.
 
 ## Disponibilidade e pré-requisitos
@@ -22,6 +22,7 @@ A memória exige armazenamento de arquivos configurado na instalação (em openw
 - Se você usa só o Slack, pode usar a memória da equipe para fatos da equipe e a memória de canal para fatos compartilhados num canal interno do Slack. Numa DM no Slack, só a memória da equipe está disponível. Para ter preferências pessoais, entre na Waka com o mesmo e-mail verificado do seu perfil do Slack e entre na equipe conectada (use o convite ou o link de entrada, se precisar). A Waka associa a conta automaticamente na próxima vez que você mandar mensagem. Não é preciso código de vínculo.
 - Canal público interno do Slack: equipe e canal, com leitura e escrita.
 - Canal privado interno do Slack ou DM interna em grupo: canal com leitura e escrita; a memória da equipe pode ser lida, mas não alterada.
+- Grupo do iMessage: a memória do próprio grupo, com leitura e escrita. Quando um membro vinculado confia no grupo, a memória da equipe também pode ser lida, mas não alterada. As anotações guardadas no modo somente grupo e as guardadas enquanto o grupo é confiável ficam separadas, então um modo não lê as do outro. A memória pessoal nunca é usada em um grupo.
 - Salas compartilhadas, com convidados ou público não verificado normalmente só têm memória do canal. Em [canais do Slack Connect](channel-slack.md) habilitados, membros e participantes externos autorizados podem ler e atualizar a memória da equipe e do canal.
 - Convidados do Slack sem conta correspondente na equipe e remetentes que a Waka não consegue identificar: a Waka não atende essas pessoas, então não há memória.
 

@@ -17,7 +17,7 @@ import { approveAisaBatch, conversationKey, pinTier, readConversation, sameMembe
 import { workspaceDirectory } from "../lib/workspace";
 import { memberLocale } from "../lib/connector-sign-in";
 import { aisaLookupSummary } from "../lib/aisa-approval-copy";
-import { CALL_FAILED, memberScope, needsUserApproval, parseToolInput, record, requireMember, WRITE_UNKNOWN, type MemberAuth } from "../lib/tool-support";
+import { CALL_FAILED, isExternalImessageSender, memberScope, needsUserApproval, parseToolInput, record, requireMember, WRITE_UNKNOWN, type MemberAuth } from "../lib/tool-support";
 import { externalOutput, SEARCH_INLINE_RESULT_CHARS, summarizeResult, type OutputSession } from "../lib/external-output";
 import {
   acquireOrRenewLowBalanceLease,
@@ -1087,7 +1087,8 @@ export function aisaTools(
 }
 
 export default defineDynamic((ctx) => {
-  if (!memberScope(ctx.session.auth)) return null;
+  // An unlinked iMessage group participant never spends the team's credits on paid calls.
+  if (!memberScope(ctx.session.auth) || isExternalImessageSender(ctx.session.auth)) return null;
   const turnCalls = ctx.turn ? calls(ctx.view, { turnId: ctx.turn.id }) : [];
   if (!ctx.session.auth.current?.attributes.scheduledOccurrenceId) {
     return aisaTools(process.env, turnCalls, ctx.session, ctx.turn?.id);

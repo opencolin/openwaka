@@ -13,9 +13,12 @@ import {
   consumeImessageBindCode,
   deleteImessageBinding,
   imessageBindingView,
+  imessageGroupAccess,
+  imessageGroupThreadsOf,
   imessageMemberOf,
   startImessageBinding,
 } from "./imessage-binding.ts";
+import { collectOrgMemoryKeys, deleteOrganizationDatabaseRecords, loadOrgDeletionSnapshot } from "./deletion.ts";
 
 const LINE = `+1202555${String(Date.now()).slice(-4)}`;
 const KEY_PREFIX = imessageKeyPrefix(LINE);
@@ -262,6 +265,46 @@ describe("imessage binding", () => {
     assert.deepEqual(left.map((row) => row.cache_key), [keys[2], keys[3]].sort());
     const threads = await db.execute<{ thread_id: string }>(sql`SELECT thread_id FROM chat_state_subscriptions WHERE key_prefix = ${KEY_PREFIX}`, "objects");
     assert.deepEqual(threads.map((row) => row.thread_id), [other.threadId]);
+  });
+
+  it("serves a group only while it is bound to the team, an unlinked participant only while the team has a link, and removes the group with the team", async () => {
+    const shop = await member();
+    const other = await member();
+    const group = `linq:${randomUUID()}`;
+    const kept = `linq:${randomUUID()}`;
+    const seed = (key: string, value: unknown) =>
+      db.execute(sql`INSERT INTO chat_state_cache (key_prefix, cache_key, value) VALUES (${KEY_PREFIX}, ${key}, ${JSON.stringify(value)})`);
+    await seed(`imessage-group-org:${group}`, shop.organizationId);
+    await seed(`imessage-group-policy:${group}`, { orgId: shop.organizationId, trusted: true });
+    await seed(`imessage-group-bot-msg:${group}:m1`, 1);
+    await seed(`imessage-group-org:${kept}`, other.organizationId);
+
+    assert.equal(await imessageGroupAccess(group, shop.organizationId), true);
+    assert.equal(await imessageGroupAccess(group, other.organizationId), false);
+    assert.equal(await imessageGroupAccess(`linq:${randomUUID()}`, shop.organizationId), false);
+    // No member of the team is linked: nobody could have bound the group, so a guest is not served.
+    assert.equal(await imessageGroupAccess(group, shop.organizationId, { guest: true }), false);
+    assert.equal((await send((await startImessageBinding(shop.memberId)).code, sender())).status, "linked");
+    assert.equal(await imessageGroupAccess(group, shop.organizationId, { guest: true }), true);
+    assert.equal(await deleteImessageBinding(shop.memberId), true);
+    assert.equal(await imessageGroupAccess(group, shop.organizationId, { guest: true }), false);
+
+    assert.deepEqual(await imessageGroupThreadsOf(shop.organizationId), [group]);
+    const snapshot = await loadOrgDeletionSnapshot(shop.organizationId);
+    assert.deepEqual(snapshot?.imessageGroupThreadIds, [group]);
+    const memoryKeys = collectOrgMemoryKeys({
+      orgId: shop.organizationId, memberIds: [], slackTeamIds: [], slackChannelIds: [], reminders: [], chats: [],
+      imessageGroupThreadIds: [group],
+    }, (slot, scope) => `${slot}:${scope.join("/")}`);
+    assert.ok(memoryKeys.includes(`channel:${shop.organizationId}/imessage/group/${group}`));
+    assert.ok(memoryKeys.includes(`channel:${shop.organizationId}/imessage/group-external/${group}`));
+
+    await deleteOrganizationDatabaseRecords(shop.organizationId, { memberIds: [shop.memberId], waUserIds: [], slackPlaceholderUserIds: [] });
+    const left = await db.execute<{ cache_key: string }>(sql`
+      SELECT cache_key FROM chat_state_cache WHERE key_prefix = ${KEY_PREFIX} AND cache_key LIKE 'imessage-group-%'
+    `, "objects");
+    assert.deepEqual(left.map((row) => row.cache_key), [`imessage-group-org:${kept}`]);
+    assert.equal(await imessageGroupAccess(group, shop.organizationId), false);
   });
 
 });

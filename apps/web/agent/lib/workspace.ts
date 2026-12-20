@@ -215,7 +215,10 @@ export async function workspaceDirectory(ctx: {
   abortSignal?: AbortSignal;
 }): Promise<string> {
   const auth = ctx.session.auth;
-  if (!process.env.VERCEL && auth.current?.authenticator !== "waka-slack") return "/workspace";
+  // A shared chat needs the audience check everywhere: an iMessage group may include people outside the team.
+  const sharedChat = auth.current?.authenticator === "waka-slack" ||
+    (auth.current?.authenticator === "waka-imessage" && auth.current.attributes?.imessageChatType === "group");
+  if (!process.env.VERCEL && !sharedChat) return "/workspace";
   await requireMember(auth);
   const { audience, teamAllowed } = await chatAudience(auth);
   const identity = workspaceIdentity(auth, audience);

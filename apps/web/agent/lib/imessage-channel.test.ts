@@ -231,7 +231,18 @@ describe("imessage channel", { concurrency: 1 }, () => {
     await deliver(signed(received(groupChatId, handle, "See you at 5pm", { isGroup: true })));
     assert.equal(turns.length, 0);
 
-    // Addressing Waka wakes a shared group session scoped to the team.
+    // A new group starts in group-only mode: people outside the team may already be in it.
+    await deliver(signed(received(groupChatId, handle, "Hey Waka, summarize our notes", { isGroup: true })));
+    assert.equal(turns.length, 1);
+    assert.equal(turns[0]!.address, JSON.stringify([`linq:${groupChatId}`, orgId, "group", "external"]));
+    assert.equal(turns[0]!.options.auth?.attributes.imessageGroupTrusted, "false");
+    turns.length = 0;
+
+    // Once a linked member trusts the group, addressing Waka wakes a shared group session scoped to the team.
+    sent.length = 0;
+    await deliver(signed(received(groupChatId, handle, "Waka, trust this group", { isGroup: true })));
+    assert.equal(turns.length, 0);
+    assert.match(sent[0]!.body.message?.parts?.[0]?.value ?? "", /now trusted/i);
     await deliver(signed(received(groupChatId, handle, "Hey Waka, summarize our notes", { isGroup: true })));
     assert.equal(turns.length, 1);
     assert.equal(turns[0]!.address, JSON.stringify([`linq:${groupChatId}`, orgId, "group"]));

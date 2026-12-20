@@ -22,7 +22,7 @@ import {
 } from "./imessage-group";
 import { memoryGrants } from "./memory-scope";
 import { isExternalImessageSender, memberScope, needsUserApproval } from "./tool-support";
-import { sandboxSpace } from "./workspace";
+import { sandboxSpace, workspaceDirectory } from "./workspace";
 
 const MEMBER = {
   memberId: "mem-1",
@@ -154,14 +154,28 @@ describe("imessage group helpers", () => {
       { orgId: "org-1", userId: null, memberId: null },
       "external",
       false,
-      ["group", "linq:group-1"],
+      ["group-external", "linq:group-1"],
       false,
       false,
       "imessage",
     );
     assert.equal(outsiderMemory.personal, undefined);
     assert.equal(outsiderMemory.organization, undefined);
-    assert.deepEqual(outsiderMemory.channel, { scope: ["org-1", "imessage", "group", "linq:group-1"], writable: true });
+    assert.deepEqual(outsiderMemory.channel, { scope: ["org-1", "imessage", "group-external", "linq:group-1"], writable: true });
+    assert.notDeepEqual(outsiderMemory.channel, groupMemory.channel);
+
+    // Off Vercel, a group participant without a live team binding is refused instead of getting the shared /workspace.
+    const vercel = process.env.VERCEL;
+    delete process.env.VERCEL;
+    try {
+      await assert.rejects(
+        () => workspaceDirectory({ session: { auth: { current: externalGroupAuth } } } as never),
+        /External iMessage group access is no longer available/,
+      );
+      assert.equal(await workspaceDirectory({ session: { auth: { current: directAuth } } } as never), "/workspace");
+    } finally {
+      if (vercel !== undefined) process.env.VERCEL = vercel;
+    }
 
     const groupApproval = needsUserApproval({ current: groupAuth });
     assert.equal(typeof groupApproval, "object");
@@ -270,6 +284,7 @@ describe("imessage group helpers", () => {
     const line = "+14155550100";
     const groupThreadId = "linq:group-handoff";
     const dmThreadId = "linq:dm-1";
+    await store.set(`imessage-group-org:${groupThreadId}`, "org-1");
 
     await writeImessageGroupPolicy(store, groupThreadId, {
       orgId: "org-1",
@@ -293,6 +308,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: "SHARE",
     });
     assert.deepEqual(posted, {
@@ -308,6 +324,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: `SHARE ${h1.code}`,
     });
     assert.equal(retried.kind, "post_to_group");
@@ -340,6 +357,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: "NO",
       hasPendingApproval: true,
     });
@@ -349,6 +367,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: "SHARE",
     });
     assert.equal(held.kind, "reply");
@@ -367,6 +386,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: `CONFIRM SHARE ${h2.code}`,
     });
     assert.equal(reHeld.kind, "reply");
@@ -376,6 +396,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: `CONFIRM SHARE ${h2.code}: Updated summary for everyone.`,
     });
     assert.deepEqual(confirmed, {
@@ -389,6 +410,8 @@ describe("imessage group helpers", () => {
     await clearImessageGroupHandoff(store, dmThreadId, h2.id);
 
     // Multi-group ambiguity protection: two pending handoffs require an explicit code.
+    await store.set("imessage-group-org:linq:group-a", "org-1");
+    await store.set("imessage-group-org:linq:group-b", "org-1");
     const gA = await createImessageGroupHandoff({
       store,
       groupThreadId: "linq:group-a",
@@ -409,6 +432,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: "SHARE",
     });
     assert.equal(ambiguous.kind, "reply");
@@ -418,6 +442,7 @@ describe("imessage group helpers", () => {
       store,
       dmThreadId,
       memberId: "mem-1",
+      organizationId: "org-1",
       text: `SHARE ${gA.code}`,
     });
     assert.equal(targeted.kind, "post_to_group");
@@ -426,5 +451,53 @@ describe("imessage group helpers", () => {
       assert.equal(targeted.groupText, "Draft A");
     }
     assert.notEqual(gA.code, gB.code);
+  });
+
+  it("keeps a join that precedes the team binding from creating a policy without a team", async () => {
+    const store = memoryStore();
+    const action = await handleImessageLifecycleEvent({
+      line: "+14155550100",
+      store,
+      event: { event_type: "participant.added", data: { chat_id: "group-prebind", participant: { handle: "+14155550888", is_me: false } } },
+    });
+    assert.deepEqual(action, { kind: "noop" });
+    assert.equal(await readImessageGroupPolicy(store, "linq:group-prebind"), null);
+  });
+
+  it("refuses a 1:1 share once the member changed team or the group is bound to another team", async () => {
+    const dmThreadId = "linq:dm-1";
+    for (const change of ["member", "group"] as const) {
+      const store = memoryStore();
+      const groupThreadId = `linq:group-rebound-${change}`;
+      await store.set(`imessage-group-org:${groupThreadId}`, "org-1");
+      const handoff = await createImessageGroupHandoff({ store, groupThreadId, dmThreadId, orgId: "org-1", memberId: "mem-1", draft: "Team numbers." });
+      if (change === "group") await store.set(`imessage-group-org:${groupThreadId}`, "org-2");
+      const reply = await handleImessageDmHandoffReply({
+        store, dmThreadId, memberId: "mem-1", organizationId: change === "member" ? "org-2" : "org-1", text: `SHARE ${handoff.code}`,
+      });
+      assert.equal(reply.kind, "reply");
+      assert.match((reply as { dmText: string }).dmText, /Nothing was posted/);
+      // The request is gone: a retry finds nothing to post.
+      assert.deepEqual(
+        await handleImessageDmHandoffReply({ store, dmThreadId, memberId: "mem-1", organizationId: "org-1", text: `SHARE ${handoff.code}` }),
+        { kind: "none" },
+      );
+    }
+  });
+
+  it("blocks a file sent mid-turn with team access once the group is no longer trusted", async () => {
+    const store = memoryStore();
+    const threadId = "linq:group-file";
+    const trusted = imessageAuth(MEMBER, { handle: "+14155550101", threadId, chatType: "group", trusted: true });
+    const groupOnly = imessageAuth(MEMBER, { handle: "+14155550101", threadId, chatType: "group", trusted: false });
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-1", trusted: true, trustedByMemberId: "mem-1", trustedAt: new Date().toISOString(), joinVersion: 0, pendingJoinHold: null,
+    });
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, trusted), true);
+    await writeImessageGroupPolicy(store, threadId, {
+      orgId: "org-1", trusted: false, trustedByMemberId: null, trustedAt: null, joinVersion: 0, pendingJoinHold: null,
+    });
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, trusted), false);
+    assert.equal(await isImessageGroupDeliveryAllowed(store, threadId, groupOnly), true);
   });
 });

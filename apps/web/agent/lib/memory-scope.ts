@@ -77,6 +77,11 @@ export function hasMemoryStorage() {
   return !!(readS3IntegrationEnv(process.env).WAKA_S3_BUCKET_NAME || (!process.env.VERCEL && process.env.WAKA_LOCAL_BLOB_DIR?.trim()));
 }
 
+// A group's notes are kept apart by mode, so nothing written with team access is read in group-only mode, and
+// nothing an unlinked participant writes is read with team access. deletion.ts in @waka/db removes both.
+const IMESSAGE_TRUSTED_ROOM = "group";
+const IMESSAGE_GROUP_ONLY_ROOM = "group-external";
+
 async function authorizedGrants(auth: MemberAuth, signal: AbortSignal, fresh = false): Promise<Grants> {
   const principal = auth.current;
   const identity = memberScope(auth);
@@ -92,7 +97,7 @@ async function authorizedGrants(auth: MemberAuth, signal: AbortSignal, fresh = f
   if (isExternalImessageSender(auth)) {
     const threadId = attrs.imessageThreadId;
     return typeof threadId === "string" && threadId
-      ? memoryGrants(identity, "external", false, ["group", threadId], false, false, "imessage")
+      ? memoryGrants(identity, "external", false, [IMESSAGE_GROUP_ONLY_ROOM, threadId], false, false, "imessage")
       : {};
   }
   if (!memberId && (!scheduled || principal.principalType !== "service" || principal.principalId !== orgId)) return {};
@@ -140,7 +145,7 @@ async function authorizedGrants(auth: MemberAuth, signal: AbortSignal, fresh = f
         identity,
         trusted ? "private" : "external",
         scheduled,
-        ["group", attrs.imessageThreadId],
+        [trusted ? IMESSAGE_TRUSTED_ROOM : IMESSAGE_GROUP_ONLY_ROOM, attrs.imessageThreadId],
         isolated,
         trusted,
         "imessage",

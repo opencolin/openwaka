@@ -798,6 +798,7 @@ async function executeOrganizationDeletion(orgId: string): Promise<{ deleted: bo
         memberIds: snapshot.members.map((m) => m.id),
         slackTeamIds: snapshot.slackConnection ? [snapshot.slackConnection.slackTeamId] : [],
         slackChannelIds: snapshot.slackCacheChannelIds,
+        imessageGroupThreadIds: snapshot.imessageGroupThreadIds,
         reminders: snapshot.reminders,
         chats: snapshot.chats,
       }, resolveMemoryKey);

@@ -1,4 +1,4 @@
-import { db, imessageMemberOf, type ImessageMember } from "@waka/db";
+import { db, imessageGroupAccess, imessageMemberOf, type ImessageMember } from "@waka/db";
 
 import { memberAuth } from "./whatsapp-auth";
 
@@ -23,7 +23,7 @@ export function imessageAuth(
 }
 
 /**
- * Service principal for an unlinked (external) participant addressing Bob in an iMessage group
+ * Service principal for an unlinked (external) participant addressing Waka in an iMessage group
  * bound to a team. Never receives team memory, team files, team connectors, or personal data.
  */
 export function imessageExternalAuth(orgId: string, chat: { handle: string; threadId: string }) {
@@ -54,11 +54,14 @@ export async function currentImessageLink(auth: { attributes: Record<string, unk
     typeof attrs.imessageThreadId === "string" &&
     attrs.imessageThreadId.length > 0
   ) {
-    return true;
+    // An unlinked participant acts for the team the group is bound to: that binding and the team must still exist.
+    return imessageGroupAccess(attrs.imessageThreadId, attrs.orgId, { guest: true });
   }
   const member = await imessageMemberOf(attrs.imessageHandle);
   if (!member || member.memberId !== attrs.memberId || member.organizationId !== attrs.orgId) return false;
-  if (attrs.imessageChatType === "group") return true;
+  if (attrs.imessageChatType === "group") {
+    return typeof attrs.imessageThreadId === "string" && imessageGroupAccess(attrs.imessageThreadId, member.organizationId);
+  }
   return member.threadId === attrs.imessageThreadId;
 }
 

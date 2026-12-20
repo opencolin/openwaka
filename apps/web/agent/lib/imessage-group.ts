@@ -1,4 +1,4 @@
-import { imessageMemberOf, normalizeImessageHandle, type ImessageMember } from "@waka/db";
+import { imessageGroupOrgCacheKey, imessageMemberOf, normalizeImessageHandle, type ImessageMember } from "@waka/db";
 import { randomUUID } from "node:crypto";
 
 /** Minimal key-value store backed by Chat SDK's Postgres state adapter. */
@@ -53,7 +53,7 @@ const HANDOFF_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_PENDING_HANDOFFS = 10;
 const WAKA_ADDRESS_PATTERN = /(?:^|[\s,;:(\["'@])waka(?:$|[\s,;:)\]?!."'])/i;
 
-const groupOrgKey = (threadId: string) => `imessage-group-org:${threadId}`;
+const groupOrgKey = imessageGroupOrgCacheKey;
 const groupPolicyKey = (threadId: string) => `imessage-group-policy:${threadId}`;
 const groupIntroKey = (threadId: string) => `imessage-group-intro:${threadId}`;
 const botMessageKey = (threadId: string, messageId: string) => `imessage-group-bot-msg:${threadId}:${messageId}`;
@@ -239,14 +239,20 @@ export async function imessageGroupIntake(input: {
 
   let policy = await readImessageGroupPolicy(input.store, input.threadId);
   if (!policy) {
+    // A new group starts in group-only mode: people who are not on the team may already be in it.
     policy = {
       orgId: member.organizationId,
-      trusted: true,
-      trustedByMemberId: member.memberId,
-      trustedAt: new Date().toISOString(),
+      trusted: false,
+      trustedByMemberId: null,
+      trustedAt: null,
       joinVersion: 0,
       pendingJoinHold: null,
     };
+    await writeImessageGroupPolicy(input.store, input.threadId, policy);
+  } else if (policy.orgId !== member.organizationId) {
+    // A participant joined before the group was bound to a team, or the group was bound again after Waka left:
+    // nothing granted under the earlier policy carries over.
+    policy = { ...policy, orgId: member.organizationId, trusted: false, trustedByMemberId: null, trustedAt: null };
     await writeImessageGroupPolicy(input.store, input.threadId, policy);
   }
 
@@ -376,9 +382,11 @@ export async function handleImessageLifecycleEvent(input: {
     if (joined.length === 0) return { kind: "noop" };
 
     const existing = await readImessageGroupPolicy(input.store, threadId);
-    const boundOrg = existing?.orgId ?? (await input.store.get<string>(groupOrgKey(threadId)));
+    const boundOrg = existing?.orgId || (await input.store.get<string>(groupOrgKey(threadId)));
+    // No team owns this group yet, so there is nothing to pause; the first linked member binds it in group-only mode.
+    if (!boundOrg) return { kind: "noop" };
     const next: ImessageGroupPolicy = {
-      orgId: boundOrg ?? "",
+      orgId: boundOrg,
       trusted: existing?.trusted ?? false,
       trustedByMemberId: existing?.trustedByMemberId ?? null,
       trustedAt: existing?.trustedAt ?? null,
@@ -468,6 +476,8 @@ export async function handleImessageDmHandoffReply(input: {
   store: ImessageGroupStore;
   dmThreadId: string;
   memberId: string;
+  /** The team the member's iMessage link belongs to now. */
+  organizationId: string;
   text: string;
   hasPendingApproval?: boolean;
 }): Promise<ImessageDmHandoffReply> {
@@ -512,6 +522,13 @@ export async function handleImessageDmHandoffReply(input: {
   if (ttlMs <= 0) {
     await clearImessageGroupHandoff(input.store, input.dmThreadId, target.id, target.code);
     return { kind: "none" };
+  }
+
+  // The member may have moved to another team, or the group may have been rebound, since the request was made.
+  if (target.orgId !== input.organizationId ||
+      (await input.store.get<string>(groupOrgKey(target.groupThreadId))) !== target.orgId) {
+    await clearImessageGroupHandoff(input.store, input.dmThreadId, target.id, target.code);
+    return { kind: "reply", dmText: `Share ${target.code} is no longer available because that group is not connected to your team. Nothing was posted.` };
   }
 
   const policy = await readImessageGroupPolicy(input.store, target.groupThreadId);

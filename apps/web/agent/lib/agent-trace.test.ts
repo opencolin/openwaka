@@ -54,6 +54,7 @@ test("only internal IDs and the actual delivery channel enter trace dimensions",
       "waka.channel": channel, "waka.trigger": "scheduled", "waka.chat_type": channel === "slack" ? "group" : "p2p" });
   }
   assert.equal(traceDimensions({ authenticator: "waka-slack", attributes: { slackThreadId: "D1" } })?.["waka.chat_type"], "p2p");
+  assert.equal(traceDimensions({ authenticator: "waka-imessage", attributes: { imessageChatType: "group" } })?.["waka.chat_type"], "group");
 });
 
 test("scrub sensitive links in text and JSON while preserving ordinary URLs", () => {

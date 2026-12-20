@@ -69,8 +69,7 @@ export async function requireMember(auth: MemberAuth) {
     return scope;
   }
   if (isExternalImessageSender(auth)) {
-    const attrs = auth.current?.attributes;
-    if (typeof attrs?.imessageThreadId !== "string" || !attrs.imessageThreadId) {
+    if (!await currentImessageLink(auth.current)) {
       throw new Error("External iMessage group access is no longer available.");
     }
     return scope;

@@ -2,7 +2,7 @@
 id: memory
 title: Was Waka sich merkt
 summary: Waka behält kurze, dauerhafte Fakten im Team-, persönlichen, Kanal- und Aufgaben-Gedächtnis. Welche gelten, hängt vom Chat ab.
-source: beb3795903d2
+source: ab7e62c6017c
 ---
 
 ## Überblick
@@ -11,7 +11,7 @@ Waka behält kurze, dauerhafte Fakten, damit Sie sie nicht wiederholen müssen, 
 
 - Team: teamweite Fakten, etwa Zuständigkeiten und Konventionen.
 - Persönlich: Ihre eigenen Vorlieben, die in Ihren Eins-zu-eins-Chats mit Waka gelten.
-- Kanal: Kontext für einen Slack-Kanal oder eine Gruppen-Direktnachricht.
+- Kanal: Kontext für einen Slack-Kanal oder eine Gruppen-Direktnachricht oder für eine iMessage-Gruppe.
 - Aufgabe: Notizen, die eine geplante Aufgabe zwischen ihren Läufen behält, wenn sie jedes Mal getrennt läuft.
 
 ## Verfügbarkeit und Voraussetzungen
@@ -22,6 +22,7 @@ Das Gedächtnis braucht eingerichteten Dateispeicher in der Installation (auf op
 - Nutzen Sie nur Slack, können Sie das Team-Gedächtnis für Team-Fakten und das Kanal-Gedächtnis für Fakten nutzen, die in einem internen Slack-Kanal geteilt werden. In einer Slack-Direktnachricht steht nur das Team-Gedächtnis zur Verfügung. Für persönliche Vorlieben melden Sie sich mit derselben verifizierten E-Mail-Adresse wie in Ihrem Slack-Profil bei Waka an und treten dem verbundenen Team bei (nutzen Sie bei Bedarf dessen Einladung oder Einladungslink). Waka ordnet das Konto automatisch zu, sobald Sie ihm das nächste Mal schreiben. Ein Verknüpfungscode ist nicht nötig.
 - Interner öffentlicher Slack-Kanal: Team und Kanal, jeweils lesen und schreiben.
 - Interner privater Slack-Kanal oder Gruppen-Direktnachricht: Kanal lesen und schreiben. Das Team-Gedächtnis kann gelesen, aber nicht geändert werden.
+- iMessage-Gruppe: das eigene Gedächtnis der Gruppe, lesen und schreiben. Sobald ein verknüpftes Mitglied der Gruppe vertraut, kann auch das Team-Gedächtnis gelesen, aber nicht geändert werden. Notizen aus dem Nur-Gruppen-Modus und Notizen aus der Zeit, in der der Gruppe vertraut wird, werden getrennt gespeichert, sodass kein Modus die des anderen liest. Das persönliche Gedächtnis wird in einer Gruppe nie genutzt.
 - Geteilte Slack-Räume, Räume mit Gästen und nicht verifizierte Räume haben normalerweise nur das Kanal-Gedächtnis. In aktivierten [Slack-Connect-Kanälen](channel-slack.md) können Mitglieder und berechtigte externe Teilnehmer sowohl das Team- als auch das Kanal-Gedächtnis lesen und aktualisieren.
 - Slack-Gäste ohne passendes Teamkonto und Absender, die Waka nicht identifizieren kann: Waka bedient sie nicht, daher gibt es kein Gedächtnis.
 
