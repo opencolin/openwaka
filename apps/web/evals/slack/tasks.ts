@@ -20,7 +20,7 @@ export async function seedTask(f: Fixture, channel: string, root: string, title:
   return { id, key, chatId, title, mode, visibility, channel, root };
 }
 
-export async function dispatchTask(f: Fixture, task: Awaited<ReturnType<typeof seedTask>>, age = 1) {
+export async function dispatchTask(f: Fixture, task: { id: string; key: string; chatId: string; title: string; mode: string; visibility: string }, age = 1) {
   if (!f.t.target.capabilities.devRoutes) throw new Error("A local Eve schedule dispatcher is required");
   const due = new Date((Math.floor(Date.now() / 60_000) - age) * 60_000);
   await f.sql('UPDATE reminder SET "nextRunAt"=$1::timestamp,"localStart"=CASE WHEN kind=\'once\' THEN $1::timestamp END,status=\'active\' WHERE id=$2', due.toISOString(), task.id);

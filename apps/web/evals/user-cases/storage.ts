@@ -17,11 +17,12 @@ export async function seedDoc(f: Case, actor: Actor, text: string, options: { do
 
 type Handler = (req: Request, args: { params: Promise<Record<string, string>> }) => Promise<Response>;
 export function route(path: string, params: Record<string, string>, cookie: string, options: {
-  method?: string; query?: string; body?: BodyInit; headers?: Record<string, string> } = {}) {
+  publicReader?: boolean; method?: string; query?: string; body?: BodyInit; headers?: Record<string, string> } = {}) {
   const { method = "GET", query = "", body, headers } = options;
   const handlers = companion<Record<string, Handler>>("./app/api/" + path + "/route.ts");
   const url = "/api/" + path.replace(/\[([^\]]+)\]/g, (_, key) => encodeURIComponent(params[key])) + query;
-  const request = new Request(new URL(url, process.env.BETTER_AUTH_URL), { method, headers: { cookie, ...headers }, body });
+  const target = new URL(url, options.publicReader ? process.env.WAKA_DOCS_PUBLIC_ORIGIN : process.env.BETTER_AUTH_URL);
+  const request = new Request(target, { method, headers: { cookie, host: target.host, ...headers }, body });
   return handlers[method](request, { params: Promise.resolve(params) });
 }
 

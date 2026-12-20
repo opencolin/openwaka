@@ -31,7 +31,7 @@ export function verificationApi(signal?: AbortSignal): SlackTransportOptions | u
   } };
 }
 
-export async function readSlackRoom(botToken: string, channelId: string, signal?: AbortSignal): Promise<{ audience: SlackAudience; peer?: string; channelName?: string }> {
+export async function readSlackRoom(botToken: string, channelId: string, signal?: AbortSignal): Promise<{ audience: SlackAudience; peer?: string; channelName?: string; isMember?: boolean; archived?: boolean; isGroupDm?: boolean }> {
   let reason = "invalid_response";
   try {
     const response = await callSlackApi({ botToken, api: verificationApi(signal), operation: "conversations.info", body: { channel: channelId } });
@@ -41,6 +41,9 @@ export async function readSlackRoom(botToken: string, channelId: string, signal?
       const channelName = rawName ? rawName.slice(0, 80) : undefined;
       return {
         audience: slackAudience(info, channelId),
+        isMember: info.id === channelId && info.is_member === true && info.is_im !== true,
+        archived: info.is_archived === true,
+        isGroupDm: info.is_mpim === true,
         peer: typeof info.user === "string" ? info.user : undefined,
         ...(channelName ? { channelName } : {}),
       };
@@ -58,12 +61,10 @@ function sanitizedSlackError(error: unknown, fallback = "invalid_response"): str
   return typeof error === "string" && /^[a-z0-9_]+$/i.test(error) ? error : fallback;
 }
 
-// A workspace channel can include restricted guests. Verify each listener before granting team access.
-async function internalListeners(token: string, team: string, channel: string, verified: string[], signal: AbortSignal) {
+async function channelMembers(token: string, channel: string, signal: AbortSignal) {
   const listeners = new Set<string>();
   const api = verificationApi(signal);
   let pages = 0;
-  const known = new Set([...verified, "USLACKBOT"]);
   let cursor = "";
   const seen = new Set<string>();
   do {
@@ -78,7 +79,7 @@ async function internalListeners(token: string, team: string, channel: string, v
     }
     for (const id of page.members) {
       if (typeof id !== "string") return false;
-      if (!known.has(id)) listeners.add(id);
+      listeners.add(id);
     }
     const next = record(page.response_metadata)?.next_cursor ?? "";
     if (typeof next !== "string" || seen.has(next)) return false;
@@ -86,9 +87,26 @@ async function internalListeners(token: string, team: string, channel: string, v
     cursor = next;
   } while (cursor);
 
+  return { listeners, pages };
+}
+
+export async function slackChannelHasMember(token: string, channel: string, user: string, signal: AbortSignal) {
+  const result = await channelMembers(token, channel, signal).catch(() => null);
+  return !!result && result.listeners.has(user);
+}
+
+// A workspace channel can include restricted guests. Verify each listener before granting team access.
+async function internalListeners(token: string, team: string, channel: string, verified: string[], signal: AbortSignal) {
+  const members = await channelMembers(token, channel, signal);
+  if (!members) return false;
+  const { listeners } = members;
+  for (const id of [...verified, "USLACKBOT"]) listeners.delete(id);
+  let pages = members.pages;
+  let cursor = "";
+  const seen = new Set<string>();
+  const api = verificationApi(signal);
   // Read directory pages, not one profile per listener. Stop when every listener
   // is accounted for; missing profiles, incomplete pages and lookup errors stay hidden.
-  seen.clear();
   while (listeners.size) {
     signal.throwIfAborted();
     if (++pages > MAX_VERIFICATION_PAGES) return false;

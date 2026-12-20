@@ -152,8 +152,19 @@ export async function startFakeConnector({ memberData = false, slack = false } =
     origin: `http://127.0.0.1:${port}`,
     env: { ...FAKE_CONNECTOR_ENV, OOMOL_CONNECTOR_BASE_URL: `http://127.0.0.1:${port}` },
     attempts, revokes, overrides, revocationHolds,
+    callbackGrant(requestId) {
+      const request = state.requests.get(requestId);
+      const grant = state.accounts.get(request?.connectedAccountId);
+      if (request?.status !== "connected" || !grant || grant.userId !== request.externalUserId ||
+          grant.providerConfigId !== request.providerConfigId) return;
+      return { id: request.connectedAccountId, subject: grant.userId, config: grant.providerConfigId,
+        project: request.projectId, provider: grant.service };
+    },
     get linkCount() { return state.requests.size; },
     addActions(actions) { state.catalog.push(...actions); },
+    accountLookup() {
+      state.catalog.push(ACTIONS.find(action => action.actionId === "attio.get_account"));
+    },
     everydayReads() {
       services.push({ ...DETAIL, service: "calendar", displayName: "Calendar", searchAliases: ["calendar"] });
       state.catalog.push({ service: "calendar", actionId: "calendar.list_events", operationType: "read",

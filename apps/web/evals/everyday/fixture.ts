@@ -20,15 +20,15 @@ export async function everyday(t: Parameters<typeof protocol>[0], run: (f: Case)
 }
 
 type Slack = Awaited<ReturnType<Case["slack"]>>;
-export async function room(f: Case, run: (s: Slack) => Promise<void>) {
+export async function room(f: Case, run: (s: Slack) => Promise<void>, prefix = "") {
   const s = await f.slack();
   try {
     await run(s);
     await until("Slack renderer drain", async () => !(await s.active()).length, s.signal);
     const writes = s.calls.filter(c => c.ok && /^(chat\.(post|update|startStream|appendStream|stopStream)|callback)/.test(c.op));
-    f.check(bareIds(writes.map(c => c.fields)), "no bare Slack identifiers", []);
-    f.check(s.errors, "recognized Slack responses", []);
-    f.check(s.models.some(m => m.live), "scripted Slack only", false);
+    f.check(bareIds(writes.map(c => c.fields)), prefix + "no bare Slack identifiers", []);
+    f.check(s.errors, prefix + "recognized Slack responses", []);
+    f.check(s.models.some(m => m.live), prefix + "scripted Slack only", false);
   } finally {
     for (const gate of s.gates) gate.release();
     try {
@@ -44,9 +44,9 @@ export async function room(f: Case, run: (s: Slack) => Promise<void>) {
 }
 
 // Unlike Web.park, a refusal or schema rejection is also a valid boundary.
-export async function turn(web: Web, tools: Tool[][], label: string, files: Record<string, unknown>[] = []) {
+export async function turn(web: Web, tools: Tool[][] | Case["script"], label: string, files: Record<string, unknown>[] = []) {
   const f = web.f, start = f.models.length;
-  f.script = (_, i) => tools[i - start] ?? "Done.";
+  f.script = typeof tools === "function" ? tools : (_, i) => tools[i - start] ?? "Done.";
   const result = await web.send(label + " " + f.key, {}, files);
   f.check(result.status, label + " accepted", 200);
   const { webThreadId } = await import("@waka/db");

@@ -9,6 +9,7 @@ Every turn runs as one member of one team, or as the team for a team-wide schedu
 - run shell commands and read and write files in its sandbox;
 - read public web pages ([`web_fetch`](../apps/web/agent/tools/web_fetch.ts), Eve's fetch with public-destination checks on every redirect);
 - use the team's connected apps (OOMOL connectors) and the custom MCP servers an admin added;
+- list accessible [joined Slack channels](channels.md#thread-behavior), read authorized messages and attachments, post requested channel updates and send approved teammate DMs,
 - send files to the current chat, create team-only Docs and make new Docs public with [external Slack review](channels.md#replies-files-and-approvals) approval, and create and manage scheduled tasks;
 - call AIsa data tools, when the deployment sets `AISA_API_KEY`.
 
@@ -22,6 +23,7 @@ In [Slack Connect channels](channels.md#slack-connect-permissions) that accept e
 
 | Action | Rule | Code |
 | --- | --- | --- |
+| Slack DM | Every send, including to yourself. Only the requester can approve. The card binds the sender, recipient, installation and message. Delivery checks the live source audience and active full-member recipient again. | [slack_dm.ts](../apps/web/agent/tools/slack_dm.ts) |
 | Connector action | Always for `destructive`. For `write`, when the catalog operation sends, posts, publishes, broadcasts, notifies, invites, shares, requests payment or issues a fiscal document such as a Brazilian NF-e, NFS-e, NFC-e or CT-e. Calendar and meeting writes also ask when nested inputs include participants or enable notifications. | [connectors.ts](../apps/web/agent/tools/connectors.ts) |
 | Custom MCP tool | Every tool, unless its server marks it read-only and not destructive | [mcp.ts](../apps/web/agent/connections/mcp.ts) |
 | Paid AIsa batch | Over `WAKA_AISA_TURN_USD_LIMIT` per turn (default $0.30), or over the remaining [approved budget](agent.md#tools). Setting a conversation budget always requires the requester’s approval. | [aisa.ts](../apps/web/agent/tools/aisa.ts) |
@@ -33,6 +35,8 @@ In [Slack Connect channels](channels.md#slack-connect-permissions) that accept e
 Single connector actions resolve the account and scope before opening an approval. Ambiguous matches require a choice. Both action and disconnect approvals pin the local account and its provider authorization. A reconnect requires fresh approval even when the account keeps its name and local record. Disconnect checks the grant again against the snapshot used for conditional deletion.
 
 The connector checks the [outgoing action patterns](../apps/web/agent/lib/connector-approval.ts) before dispatch. Reads and other writes, such as saving a draft (including a draft invoice), updating a CRM field or creating a private calendar hold, run directly. Single and batch previews refuse inputs containing raw encoded payloads, headers or credential fields. The tool asks for explicit destination and content fields before it can request approval. The [instructions](../apps/web/agent/instructions.md) also tell the model to clarify ambiguous recipients and show a whole batch before sending. For 2–20 outgoing actions on one connected account, `connector_execute_batch` shows the count and a separate line for each target in one native approval. Email approvals distinguish sending an existing draft from saving one. They reserve room for all routing details and consent controls, then show the full supplied body if it fits or a marked preview if space is limited. The requesting member selects which items to send or declines everything. Approval binds those positions to the original list and account and can be consumed once. Unchecked items are returned to the model as declined. Changing the list or connected account requires a fresh review. If a target list cannot fit on a channel’s card even with short content excerpts, the tool stops before opening the approval. Results identify each item. An expired or missing authorization stops the batch and leaves subsequent selected items unstarted. Independent item errors allow the batch to continue. Scheduled runs cannot approve a batch.
+
+[Slack channel reads](channels.md#thread-behavior) treat messages and attachments as untrusted data. Even when team resources are enabled in Slack Connect, external participants and external, guest or unverified rooms have only the current-channel schemas. Discovery, cross-channel reads and teammate DMs require a verified internal chat at execution. A summary requested in a channel may be visible to everyone there.
 
 ## Untrusted content
 

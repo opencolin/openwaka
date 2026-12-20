@@ -7,7 +7,7 @@ import { hreflang, localePath, publicPageMetadata } from "@/i18n/metadata";
 import { validateDocImageBytes } from "@/lib/docs-renderer/image-meta";
 import { applicationUrl, dubApplication, showPartnerProgram } from "@/lib/partner-program";
 import { EXPERTS_PATH, INFO_PATHS, PLAYBOOKS_PATH, PRICING_PATH, PRODUCT_OVERVIEW, SLACK_PATH, SOLUTION_PAGES, solutionHref } from "@/lib/landing-path";
-import { getInfoDocument, LEGAL_ENTITY, SUPPORT_EMAIL } from "@/components/landing/legal-content";
+import { getInfoDocument, LEGAL_ADDRESS, LEGAL_ENTITY, SUPPORT_EMAIL } from "@/components/landing/legal-content";
 import { SLACK_BOT_SCOPES } from "@/lib/slack-app-manifest";
 import { LOCALES, type Locale } from "@/lib/locale";
 import { SITE_ORIGIN, siteOrigin } from "@/lib/site";
@@ -251,10 +251,17 @@ describe("legal and support pages", () => {
       assert.ok(terms.includes(SUPPORT_EMAIL), `${locale} terms name support email`);
       assert.ok(support.includes(SUPPORT_EMAIL), `${locale} support page names support email`);
       assert.ok(privacy.includes(LEGAL_ENTITY), `${locale} privacy policy names legal entity`);
+      assert.ok(privacy.includes(LEGAL_ADDRESS), `${locale} privacy policy names registered address`);
+      assert.ok(!privacy.includes("AIPAY INC"), `${locale} privacy policy does not use legacy uppercase entity spelling`);
       assert.ok(terms.includes(LEGAL_ENTITY), `${locale} terms name legal entity`);
+      assert.ok(!terms.includes("AIPAY INC"), `${locale} terms do not use legacy uppercase entity spelling`);
     }
 
     const footerSource = readFileSync(new URL("../components/landing/channel-links.tsx", import.meta.url), "utf8");
-    assert.match(footerSource, /<span>\{`© \$\{LEGAL_ENTITY\}`\}<\/span>/, "public landing footer renders the legal entity copyright notice");
+    assert.match(
+      footerSource,
+      /<span>\{`© \$\{LEGAL_ENTITY\} · \$\{LEGAL_ADDRESS\}`\}<\/span>/,
+      "public landing footer renders the legal entity copyright and registered address",
+    );
   });
 });

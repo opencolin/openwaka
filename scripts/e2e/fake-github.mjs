@@ -38,6 +38,7 @@ export async function startFakeGithub() {
     origin,
     env: { WAKA_E2E_GITHUB_ORIGIN: origin },
     downloads,
+    registered(url) { return responses.has(url.host + url.pathname + url.search); },
     /** Register a public repository ref (HEAD is the default branch). files maps repository paths to contents. */
     repo(owner, repo, ref, files) {
       archives.set(`${owner}/${repo}/${ref}`, githubArchive(repo, ref, files));

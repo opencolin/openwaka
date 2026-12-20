@@ -160,9 +160,11 @@ export class Fixture extends SlackApi {
   traces(call: Model) {
     return (this.setup.slack.telemetry as Trace[]).filter(row => row.sessionId === call.active.sessionId && row.turnId === call.active.turnId);
   }
+  dispatchLabel?: string;
   async send(payload: Fields, retry = false) {
     const result = await dispatch(this.t, this.setup.slack.tasks, signed(payload), retry);
-    await this.t.require(result.status, equals(200));
+    if (this.dispatchLabel) this.check(result.status, this.dispatchLabel + " signed admission", 200);
+    else await this.t.require(result.status, equals(200));
     return result;
   }
   async message(text: string, { actor = "alice", channel = this.rooms.room, thread, follow, files, ts = this.ts() }: Options = {}) {

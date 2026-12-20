@@ -35,9 +35,10 @@ export default defineEval<typeof config>({
         f.check(!requestedSandbox && !!denied.error, file.name + " refused before sandbox access");
       }
       f.check(f.downloads, "only the shared native file wrote bytes", [{ id: valid.id, hash: digest(Buffer.from("allowed")) }]);
-      f.script = () => "Direct messages do not have channel history.";
+      const start = f.models.length;
+      f.script = (_, i) => i === start ? [{ toolName: "read_slack_channel_file", input: { fileId: valid.id } }] : "Which channel?";
       const dm = await f.turn("Read that channel file", { channel: f.rooms.dm });
-      f.check(!dm.call.tools.some(tool => tool.startsWith("read_slack_channel_")), "no channel history or file tool in DM");
+      f.check(dm.calls.at(-1)?.input.includes("channel_required") && f.downloads.length === 1, "DM requires an explicit source channel");
     });
   },
 });

@@ -78,7 +78,7 @@ On deployments with email codes enabled, a signed-in user with a legacy `@whatsa
 
 ### One team per deployment
 
-A deployment hosts one team unless `WAKA_MULTI_TEAM=1`. Hosting more than one team needs a commercial license from AIPAY INC. (dba AIsa) under [LICENSE](../LICENSE) condition 1a. [team-limit.ts](../apps/web/lib/auth/team-limit.ts)
+A deployment hosts one team unless `WAKA_MULTI_TEAM=1`. Hosting more than one team needs a commercial license from AIPay, Inc. (dba AIsa) under [LICENSE](../LICENSE) condition 1a. [team-limit.ts](../apps/web/lib/auth/team-limit.ts)
 
 | | One team (default) | Several teams (`WAKA_MULTI_TEAM=1`) |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ A deployment hosts one team unless `WAKA_MULTI_TEAM=1`. Hosting more than one te
 
 With several teams enabled, an account can create a team while it administers fewer than three teams. Joining as a regular member uses no slot. Leaving an admin role or deleting a team frees its slot. Concurrent creations by the same account serialize on its user row until the team and its admin membership commit.
 
-Better Auth's `beforeCreateOrganization` hook in [auth.ts](../apps/web/lib/auth/auth.ts) enforces the limit for every creation path. `/api/me/context` returns `canCreateTeam`, which the console uses to choose between creating a team (named on `/onboarding/org`, or `Default` for a deep link) and showing the invitation notice. Teams that already exist keep working when a deployment turns the variable off; only new teams are refused. Two sign-ups at the same moment on an empty deployment can both create a team.
+Better Auth's `beforeCreateOrganization` hook in [auth.ts](../apps/web/lib/auth/auth.ts) enforces the limit for every creation path. `/api/me/context` returns `canCreateTeam`, which the console uses to choose between creating a team (named on `/onboarding/org`, or `Default` for a deep link) and showing the invitation notice. Teams that already exist keep working when a deployment turns the variable off; only new teams are refused. In single-team mode, a deployment-wide transaction lock protects the check so only one concurrent creator can claim the first team.
 
 ### Sign-up and post-sign-in flow
 
@@ -143,7 +143,7 @@ There are two roles, `admin` and `member` (the UI shows "Admin" and "Member"). B
 | Register the Telegram webhook (first admin visit to Chat apps) | no | yes |
 | Connect or disconnect the team's Slack workspace | no | yes |
 
-Better Auth refuses to let the last admin leave, be removed or be demoted, so a team always keeps an admin.
+Better Auth refuses to let the last admin leave, be removed or be demoted. [Membership transactions](../apps/web/lib/auth/team-limit.ts) take the same team lock as account and team deletion before reading roles. These checks query all admins directly, including on teams with more than 100 total members.
 
 ## Members page
 
@@ -155,7 +155,9 @@ Better Auth refuses to let the last admin leave, be removed or be demoted, so a 
 
 ## Invitations and join links
 
-Each team can trigger 50 invitation emails per rolling 24 hours, including resends and delivery attempts that fail. At the limit, email requests return `429 invite_daily_limit`. The team join link remains available.
+Invitations require an inbox address. Slack and WhatsApp placeholder addresses are rejected. Each team can trigger 50 invitation emails per rolling 24 hours, including resends and delivery attempts that fail. At the limit, email requests return `429 invite_daily_limit`. The team join link remains available.
+
+[Invitation writes](../apps/web/lib/auth/auth.ts) take the team lock before checking for an unexpired pending invitation to the same address and counting email attempts. Resending extends the existing invitation. Delivery happens after commit. With email disabled, duplicate checks still apply. Link joins and invitation acceptances use the same lock for the seat limit. If the last seat goes to another person, the losing invitation stays pending. Repeating a successful link join returns `joined: false` without a second notice.
 
 | | Invitation link | Join link |
 | --- | --- | --- |

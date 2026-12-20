@@ -1,7 +1,7 @@
 import { transaction, db as database, requireRow, type Database, type Where, whereSql } from "./client";
 import * as tables from "./schema";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   docSourceFingerprint,
   DOC_SOURCE_MAX_BYTES,
@@ -37,8 +37,10 @@ export function teamDocReader(organizationId: string) {
 
 // Only server code can issue this publication grant. It carries no member or sharing privileges.
 const teamPublish = Symbol("teamDocPublisher");
-export function teamDocPublisher(organizationId: string) {
-  return { ...teamDocReader(organizationId), [teamPublish]: true } as const;
+const teamTask = Symbol("teamTask");
+type ScheduledEdit = { reminderId: string; occurrenceId: string; segmentId: string };
+export function teamDocPublisher(organizationId: string, run?: ScheduledEdit) {
+  return { ...teamDocReader(organizationId), [teamPublish]: true, [teamTask]: run } as const;
 }
 type Publisher = DocActor | ReturnType<typeof teamDocPublisher>;
 
@@ -50,14 +52,33 @@ export const DOC_MAX_BYTES = 20 * 1024 * 1024;
 async function authority(actor: Publisher, db: Database = database) {
   if (actor.userId === null) {
     if (!actor[teamPublish]) throw new DocError("not_found");
+    const run = actor[teamTask];
+    if (run) {
+      // Bind the creator to this assistant segment. Recheck task and role under the Doc lock at commit.
+      const { reminder, reminderOccurrence: occurrence, message, member } = tables;
+      const [task] = await db.select({ creator: reminder.createdByUserId }).from(reminder)
+        .innerJoin(occurrence, eq(occurrence.reminderId, reminder.id))
+        .innerJoin(message, eq(message.turnId, occurrence.messageId))
+        .where(and(
+          eq(reminder.id, run.reminderId), eq(reminder.organizationId, actor.organizationId), eq(reminder.visibility, "org"),
+          eq(occurrence.id, run.occurrenceId), eq(occurrence.status, "executed"),
+          eq(message.id, run.segmentId), eq(message.organizationId, actor.organizationId), eq(message.role, "assistant"),
+        )).for("share");
+      if (!task) throw new DocError("forbidden");
+      const [creator] = task.creator ? await db.select({ userId: member.userId, role: member.role }).from(member).where(and(
+        eq(member.organizationId, actor.organizationId), eq(member.userId, task.creator),
+      )).for("share") : [];
+      return { owner: creator?.userId ?? null, admin: creator?.role === "admin", scheduled: true };
+    }
     return { owner: null, admin: false };
   }
   const own = await db.query.member.findFirst({ where: { organizationId: actor.organizationId, userId: actor.userId } }).then((row) => row ?? null);
   if (!own) throw new DocError("not_found");
   return { owner: own.userId, admin: own.role === "admin" };
 }
-function mayManage(auth: Awaited<ReturnType<typeof authority>>, creator: string | null) {
-  return auth.admin || auth.owner === creator;
+function mayManage(auth: Awaited<ReturnType<typeof authority>>, doc: { createdByUserId: string | null; visibility: string }) {
+  if (auth.scheduled && doc.visibility !== "team") return false;
+  return auth.admin || auth.owner === doc.createdByUserId || !!(auth.scheduled && doc.createdByUserId === null);
 }
 function prefix(org: string, id: string) { return `${org}/docs/${id}/`; }
 function key(org: string, id: string, version: string) { return `${prefix(org, id)}${version}/index.html`; }
@@ -119,7 +140,7 @@ async function authorizeDocEdit(actor: Publisher, docId: string) {
   const auth = await authority(actor);
   const doc = await database.query.doc.findFirst({ where: { id: docId, organizationId: actor.organizationId } }).then((row) => row ?? null);
   if (!doc) throw new DocError("not_found");
-  if (!mayManage(auth, doc.createdByUserId)) throw new DocError("forbidden");
+  if (!mayManage(auth, doc)) throw new DocError("forbidden");
   return doc;
 }
 async function lockDoc(tx: Database, actor: Publisher, id: string) {
@@ -129,10 +150,15 @@ async function lockDoc(tx: Database, actor: Publisher, id: string) {
   return doc;
 }
 
-async function managed(tx: Database, actor: Publisher, id: string) {
+async function lockedEdit(tx: Database, actor: Publisher, id: string) {
   const doc = await lockDoc(tx, actor, id);
-  if (!mayManage(await authority(actor, tx), doc.createdByUserId)) throw new DocError("forbidden");
-  return doc;
+  const auth = await authority(actor, tx);
+  if (!mayManage(auth, doc)) throw new DocError("forbidden");
+  return { doc, editor: auth.scheduled && doc.createdByUserId === null ? null : auth.owner };
+}
+
+async function managed(tx: Database, actor: DocActor, id: string) {
+  return (await lockedEdit(tx, actor, id)).doc;
 }
 
 /** Upload immutable bytes before committing metadata; unknown commits are never blindly replayed. */
@@ -174,8 +200,8 @@ async function publishValidatedDoc(input: PublicationInput, meta: { size: number
   try {
     for (const asset of uploads) await objects.put(versionPrefix + asset.path, asset.bytes, { metadata: { sha256: sha256Hex(asset.bytes) } });
     const result = await transaction(async tx => {
-      const doc = updating ? await managed(tx, input.actor, id)
-        : await tx
+      const edit = updating ? await lockedEdit(tx, input.actor, id) : undefined;
+      const doc = edit ? edit.doc : await tx
           .insert(tables.doc)
           .values({
             id,
@@ -197,7 +223,7 @@ async function publishValidatedDoc(input: PublicationInput, meta: { size: number
           docId: id,
           number: (latest?.number ?? 0) + 1,
           ...meta,
-          createdByUserId: input.actor.userId,
+          createdByUserId: edit ? edit.editor : input.actor.userId,
         })
         .returning()
         .then(([row]) => requireRow(row));
@@ -242,11 +268,11 @@ export async function listDocs(actor: Publisher | ReturnType<typeof teamDocReade
     database.selectDistinct({ id: tables.doc.createdByUserId, name: tables.user.name }).from(tables.doc).leftJoin(tables.user, eq(tables.doc.createdByUserId, tables.user.id)).where(eq(tables.doc.organizationId, actor.organizationId)),
   ]);
   if (ordered) { const positions = new Map(ordered.map((d, i) => [d.id, i])); rows.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!); }
-  return { items: rows.slice(0, limit).map(({ versions, creator, ...doc }) => ({ ...doc, creatorName: creator?.name ?? null, canManage: !!auth && mayManage(auth, doc.createdByUserId), version: versions[0] ?? null })),
+  return { items: rows.slice(0, limit).map(({ versions, creator, ...doc }) => ({ ...doc, creatorName: creator?.name ?? null, canManage: !!auth && mayManage(auth, doc), version: versions[0] ?? null })),
     nextOffset: (ordered?.length ?? rows.length) > limit ? offset + limit : null, total,
     creators: creators.map(d => ({ id: d.id ?? "deleted", name: d.name })) };
 }
-export async function readDoc(input: { [teamRead]?: true; [teamPublish]?: true; docId: string; userId?: string | null; version?: number; organizationId?: string }) {
+export async function readDoc(input: { [teamRead]?: true; [teamPublish]?: true; [teamTask]?: ScheduledEdit; docId: string; userId?: string | null; version?: number; organizationId?: string }) {
   const doc = await database.query.doc.findFirst({ where: { id: input.docId } }).then((row) => row ?? null);
   if (!doc || (input.organizationId && doc.organizationId !== input.organizationId)) throw new DocError("not_found");
   const member = input.userId ? await database.query.member.findFirst({ where: { organizationId: doc.organizationId, userId: input.userId } }).then((row) => row ?? null) : null;
@@ -257,8 +283,9 @@ export async function readDoc(input: { [teamRead]?: true; [teamPublish]?: true; 
   const version = input.version === undefined || input.version === current?.number ? current
     : await database.query.docVersion.findFirst({ where: { docId: doc.id, number: input.version } }).then((row) => row ?? null);
   if (!version || !current) throw new DocError("not_found");
-  const auth = member ? await authority({ organizationId: doc.organizationId, userId: member.userId }) : null;
-  return { doc, version, currentVersion: current.number, member: Boolean(member), canManage: auth ? mayManage(auth, doc.createdByUserId) : !!teamReader && !!input[teamPublish] && doc.createdByUserId === null };
+  const auth = member ? await authority({ organizationId: doc.organizationId, userId: member.userId })
+    : teamReader && input[teamPublish] ? await authority(teamDocPublisher(doc.organizationId, input[teamTask])) : null;
+  return { doc, version, currentVersion: current.number, member: Boolean(member), canManage: !!auth && mayManage(auth, doc) };
 }
 type DocHtmlInput = Parameters<typeof readDoc>[0] & { blobs: BlobStore; snapshot?: string };
 

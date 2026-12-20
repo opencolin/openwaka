@@ -8,6 +8,7 @@ import { ensureChat, webThreadId } from "./chat";
 
 import { errorReason } from "./failure-reason";
 import { boundRow, readParts, type MessagePart, type RunAudience } from "./message-parts";
+import { isSlackPlaceholderEmail } from "./placeholder-email";
 import { withPendingOccurrence } from "./occurrence-owner";
 import {
   advanceReminderNextRunAt,
@@ -119,11 +120,11 @@ async function resolveScheduledTarget(
     } };
   }
   if (chat?.platform === "slack" && reminder.createdByUserId === null && reminder.visibility === "org" && reminder.executionMode === "turn") {
-    // Only installation-bound team threads qualify. A former member's orphaned task must never be promoted.
+    // Only installation-bound team channels and threads qualify. A former member's orphaned task must never be promoted.
     const connection = await db.query.slackConnection.findFirst({
       where: { id: chat.threadRootId, organizationId: reminder.organizationId }, columns: { slackTeamId: true },
     });
-    if (!connection || !/^[CG][A-Z0-9]+:\d+\.\d+$/.test(chat.channelId)) return { ok: false, reason: "slack_member_unavailable" };
+    if (!connection || !/^[CG][A-Z0-9]+(?::\d+\.\d+)?$/.test(chat.channelId)) return { ok: false, reason: "slack_member_unavailable" };
     return { ok: true, target: {
       platform: "slack", organizationId: reminder.organizationId, chatRowId: chat.id, slackTeamId: connection.slackTeamId,
       threadId: chat.channelId, memberId: null, userId: null,
@@ -143,7 +144,7 @@ async function resolveScheduledTarget(
         },
         columns: { id: true, userId: true },
         with: {
-          user: { columns: { emailVerified: true } },
+          user: { columns: { email: true, emailVerified: true } },
           telegramBinding: { columns: { telegramUserId: true } },
         },
       })
@@ -155,7 +156,9 @@ async function resolveScheduledTarget(
       threadId: chat.channelId, memberId: member.id, userId: member.userId,
     };
     if (platform === "slack") {
-      return member.user.emailVerified ? { ok: true, target: { ...target, platform } } : { ok: false, reason };
+      // Slack-only accounts are verified against the connected workspace and live directory before dispatch.
+      if (!member.user.emailVerified && !isSlackPlaceholderEmail(member.user.email)) return { ok: false, reason };
+      return { ok: true, target: { ...target, platform } };
     }
     const telegramUserId = member.telegramBinding?.telegramUserId;
     if (!telegramUserId || telegramThreadId(telegramUserId) !== chat.channelId) return { ok: false, reason };

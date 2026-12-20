@@ -2,7 +2,7 @@ import { readParts } from "./message-parts";
 import { runOf, summarizeTurn } from "./turn-outcome";
 import * as tables from "./schema";
 import { transaction, db, requireRow, type Database } from "./client";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { ReminderContextMode, ReminderRow } from "./reminder";
 import { minIntervalMinutesForEnv } from "./reminder-cadence";
@@ -244,16 +244,23 @@ export class LockedReminderUpdateRejection extends Error {
 
 /**
  * Re-verify visibility, ownership, pause-only permission, and org->personal instruction confirmation
- * against the row locked by `editReminder` (`FOR UPDATE`), preventing TOCTOU races between concurrent
- * admin edits and creator visibility changes.
+ * after locking the task. Hold the member's role stable through the edit or cancellation.
  */
-export function assertLockedReminderUpdateAllowed(
+export async function assertLockedReminderUpdateAllowed(
+  tx: Database,
   actor: ReminderActor,
   locked: Pick<ReminderRow, "organizationId" | "executionMode" | "visibility" | "createdByUserId"> & { chatId?: string | null },
-  patch: ReminderUpdate,
+  patch: ReminderUpdate = {},
 ) {
   if (locked.organizationId !== actor.organizationId || locked.executionMode !== "turn") {
     throw new LockedReminderUpdateRejection("not_found");
+  }
+  if (actor.userId !== null) {
+    const [member] = await tx.select({ role: tables.member.role }).from(tables.member).where(and(
+      eq(tables.member.organizationId, actor.organizationId), eq(tables.member.userId, actor.userId),
+    )).for("share");
+    if (!member) throw new LockedReminderUpdateRejection("not_found");
+    actor = { ...actor, role: member.role };
   }
   const visible = locked.visibility === "org"
     || isOwnedBy(actor, locked.createdByUserId)

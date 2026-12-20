@@ -13,7 +13,7 @@ import {
 import { POST as runReminder } from "../../app/api/orgs/[orgId]/reminders/[reminderId]/run/route";
 import { captureProductEvents } from "../analytics/capture-fixture";
 import { aisaTurnLimitMicros } from "../aisa-limit";
-import { defaultVisibility, turnDurationMs, visibleReminderIds } from "./reminders-api";
+import { cancelReminderForOrg, defaultVisibility, turnDurationMs, updateReminderForOrg, visibleReminderIds } from "./reminders-api";
 
 // Visibility is independent of delivery target. Everyone sees team tasks, but only the creator and admins can manage them. Personal tasks are private to their creator.
 const orgId = randomUUID();
@@ -194,6 +194,17 @@ it("records committed changes and new manual runs, excluding unchanged, rejected
   const cancelled = await events.next();
   assert.deepEqual([cancelled.event, cancelled.properties.action], ["waka_scheduled_task_changed", "cancel"]);
   await events.none();
+});
+
+it("rechecks a stale manager role on edit and cancellation while allowing a peer to pause", async () => {
+  const task = await createChatTask({ createdByUserId: bob, chatId: group, visibility: "org", title: "Review" });
+  const stale = { organizationId: orgId, userId: carol, role: "admin" };
+  const denied = { ok: false, error: "forbidden" };
+  assert.deepEqual(await updateReminderForOrg(stale, task.id, { title: "Changed" }), denied);
+  assert.deepEqual(await cancelReminderForOrg(stale, task.id), denied);
+  assert.ok((await updateReminderForOrg(stale, task.id, { status: "paused" })).ok);
+  const row = await db.query.reminder.findFirst({ where: { id: task.id } }).then(requireRow);
+  assert.deepEqual([row.title, row.status], [task.title, "paused"]);
 });
 
 it("a stale admin cancellation cannot clear a newly personal task's schedule", async () => {
