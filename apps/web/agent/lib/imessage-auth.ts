@@ -3,21 +3,63 @@ import { db, imessageMemberOf, type ImessageMember } from "@waka/db";
 import { memberAuth } from "./whatsapp-auth";
 
 /** `handle` is the sender's normalized phone number or Apple ID email; `threadId` is the provider's chat the turn runs in. */
-export function imessageAuth(member: ImessageMember, chat: { handle: string; threadId: string }, extra: Record<string, string> = {}) {
+export function imessageAuth(
+  member: ImessageMember,
+  chat: { handle: string; threadId: string; chatType?: "p2p" | "group"; trusted?: boolean },
+  extra: Record<string, string> = {},
+) {
   return memberAuth(
     "waka-imessage",
     { orgId: member.organizationId, userId: member.userId, memberId: member.memberId },
-    { ...extra, imessageHandle: chat.handle, imessageThreadId: chat.threadId },
+    {
+      ...extra,
+      imessageHandle: chat.handle,
+      imessageThreadId: chat.threadId,
+      ...(chat.chatType === "group"
+        ? { imessageChatType: "group", imessageGroupTrusted: chat.trusted !== false ? "true" : "false" }
+        : {}),
+    },
   );
+}
+
+/**
+ * Service principal for an unlinked (external) participant addressing Bob in an iMessage group
+ * bound to a team. Never receives team memory, team files, team connectors, or personal data.
+ */
+export function imessageExternalAuth(orgId: string, chat: { handle: string; threadId: string }) {
+  return {
+    principalType: "service" as const,
+    principalId: orgId,
+    authenticator: "waka-imessage" as const,
+    attributes: {
+      orgId,
+      imessageHandle: chat.handle,
+      imessageThreadId: chat.threadId,
+      imessageChatType: "group",
+      imessageExternalSender: "true",
+      imessageGroupTrusted: "false",
+    },
+  };
 }
 
 /** A channel event can outlive the link that started it: the handle must still belong to this member, in this chat. */
 export async function currentImessageLink(auth: { attributes: Record<string, unknown> } | null | undefined) {
   const attrs = auth?.attributes;
   if (typeof attrs?.imessageHandle !== "string") return false;
+  if (
+    attrs.imessageChatType === "group" &&
+    attrs.imessageExternalSender === "true" &&
+    typeof attrs.orgId === "string" &&
+    attrs.orgId.length > 0 &&
+    typeof attrs.imessageThreadId === "string" &&
+    attrs.imessageThreadId.length > 0
+  ) {
+    return true;
+  }
   const member = await imessageMemberOf(attrs.imessageHandle);
-  return member !== null && member.memberId === attrs.memberId && member.organizationId === attrs.orgId &&
-    member.threadId === attrs.imessageThreadId;
+  if (!member || member.memberId !== attrs.memberId || member.organizationId !== attrs.orgId) return false;
+  if (attrs.imessageChatType === "group") return true;
+  return member.threadId === attrs.imessageThreadId;
 }
 
 /**

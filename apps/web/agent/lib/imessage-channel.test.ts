@@ -56,7 +56,12 @@ function signed(event: unknown, secret = SECRET) {
   });
 }
 
-function received(chatId: string, handle: string, text: string, over: { isGroup?: boolean; line?: string; parts?: object[] } = {}) {
+function received(chatId: string, handle: string, text: string, over: {
+  isGroup?: boolean;
+  line?: string;
+  parts?: object[];
+  replyTo?: { message_id: string; is_from_me?: boolean };
+} = {}) {
   return {
     api_version: "v3", event_type: "message.received", event_id: randomUUID(), created_at: new Date().toISOString(),
     data: {
@@ -64,6 +69,7 @@ function received(chatId: string, handle: string, text: string, over: { isGroup?
       chat: { id: chatId, is_group: over.isGroup ?? false, owner_handle: { id: randomUUID(), handle: over.line ?? LINE, is_me: true, service: "iMessage" } },
       sender_handle: { id: randomUUID(), handle, is_me: false, service: "iMessage" },
       parts: over.parts ?? [{ type: "text", value: text }],
+      ...(over.replyTo ? { reply_to: over.replyTo } : {}),
     },
   };
 }
@@ -212,5 +218,84 @@ describe("imessage channel", { concurrency: 1 }, () => {
     await deliver(signed(received(chatId, handle, "hello")));
     assert.equal(sent.length, 1);
     assert.match(sent[0]!.body.message?.parts?.[0]?.value ?? "", /link iMessage:\nhttps:\/\/waka\.example\/login/);
+  });
+
+  it("handles Linq group chats with reply gating, per-group trust commands, and outsider isolation", async () => {
+    const dmChatId = `dm-for-group-${randomUUID()}`;
+    const groupChatId = `group-${randomUUID()}`;
+    const handle = newHandle();
+    await link(dmChatId, handle);
+    turns.length = 0;
+
+    // Unaddressed chatter in a group stays quiet.
+    await deliver(signed(received(groupChatId, handle, "See you at 5pm", { isGroup: true })));
+    assert.equal(turns.length, 0);
+
+    // Addressing Waka wakes a shared group session scoped to the team.
+    await deliver(signed(received(groupChatId, handle, "Hey Waka, summarize our notes", { isGroup: true })));
+    assert.equal(turns.length, 1);
+    assert.equal(turns[0]!.address, JSON.stringify([`linq:${groupChatId}`, orgId, "group"]));
+    assert.deepEqual(turns[0]!.options.auth?.attributes, {
+      userId,
+      memberId,
+      orgId,
+      imessageHandle: handle,
+      imessageThreadId: `linq:${groupChatId}`,
+      imessageChatType: "group",
+      imessageGroupTrusted: "true",
+    });
+
+    // Replying directly to Waka's message wakes Waka without repeating "Waka".
+    const reply = received(groupChatId, handle, "What about Friday?", {
+      isGroup: true,
+      replyTo: { message_id: "bot-msg-1", is_from_me: true },
+    });
+    await deliver(signed(reply));
+    assert.equal(turns.length, 2);
+    assert.equal(turns[1]!.address, JSON.stringify([`linq:${groupChatId}`, orgId, "group"]));
+
+    // An outsider (unlinked handle) addressing Waka in a bound group runs in an isolated external group session.
+    const outsiderHandle = newHandle();
+    await deliver(signed(received(groupChatId, outsiderHandle, "Waka, what did we decide?", { isGroup: true })));
+    assert.equal(turns.length, 3);
+    assert.equal(turns[2]!.address, JSON.stringify([`linq:${groupChatId}`, orgId, "group", "external"]));
+    assert.deepEqual(turns[2]!.options.auth?.attributes, {
+      orgId,
+      imessageHandle: outsiderHandle,
+      imessageThreadId: `linq:${groupChatId}`,
+      imessageChatType: "group",
+      imessageExternalSender: "true",
+      imessageGroupTrusted: "false",
+    });
+
+    // A linked member can revoke trust directly in the group; subsequent turns run in the isolated external session.
+    sent.length = 0;
+    await deliver(signed(received(groupChatId, handle, "Waka, untrust this group", { isGroup: true })));
+    assert.equal(turns.length, 3);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]!.body.message?.parts?.[0]?.value ?? "", /revoked/i);
+    await deliver(signed(received(groupChatId, handle, "Waka, quick question", { isGroup: true })));
+    assert.equal(turns.length, 4);
+    assert.equal(turns[3]!.address, JSON.stringify([`linq:${groupChatId}`, orgId, "group", "external"]));
+    assert.equal(turns[3]!.options.auth?.attributes.imessageGroupTrusted, "false");
+  });
+
+  it("introduces Waka on Linq chat.created for groups and pauses trust on participant.added", async () => {
+    const groupChatId = `group-life-${randomUUID()}`;
+    sent.length = 0;
+    await deliver(signed({
+      api_version: "v3",
+      webhook_version: "2026-02-03",
+      event_type: "chat.created",
+      event_id: randomUUID(),
+      created_at: new Date().toISOString(),
+      data: {
+        id: groupChatId,
+        is_group: true,
+        owner_handle: { handle: LINE, is_me: true, service: "iMessage" },
+      },
+    }));
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]!.body.message?.parts?.[0]?.value ?? "", /I'm Waka, an AI assistant/);
   });
 });

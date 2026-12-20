@@ -86,6 +86,10 @@ export function principalCacheKey(principal: NonNullable<MemberAuth["current"]>)
     attrs.slackTeamId ?? null,
     attrs.slackUserId ?? null,
     attrs.slackThreadId ?? null,
+    attrs.imessageThreadId ?? null,
+    attrs.imessageChatType ?? null,
+    attrs.imessageGroupTrusted ?? null,
+    attrs.imessageExternalSender ?? null,
     attrs.threadId ?? null,
     attrs.slackExternalSender ?? null,
     attrs.scheduledOccurrenceId ?? null,
@@ -154,6 +158,15 @@ export async function chatAudience(auth: MemberAuth, readScope?: AbortSignal | {
   const principal = auth.current;
   if (!principal) return unknown;
   if (principal.authenticator !== "waka-slack") {
+    if (principal.authenticator === "waka-imessage" && principal.attributes?.imessageChatType === "group") {
+      const threadId = principal.attributes.imessageThreadId;
+      if (typeof threadId !== "string" || !threadId) return unknown;
+      const isExternal = principal.attributes.imessageExternalSender === "true";
+      const trusted = !isExternal && principal.attributes.imessageGroupTrusted !== "false";
+      return trusted
+        ? { audience: "private", room: ["imessage", threadId], teamAllowed: true }
+        : { audience: "external", room: ["imessage", threadId], teamAllowed: false };
+    }
     return ["waka-web", "waka-telegram", "waka-whatsapp", "waka-imessage"].includes(principal.authenticator) ? { audience: "direct", teamAllowed: true } : unknown;
   }
   const key = principalCacheKey(principal);

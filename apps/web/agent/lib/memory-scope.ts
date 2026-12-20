@@ -8,7 +8,7 @@ import { type SessionIdentity } from "./identity";
 import { currentImessageLink } from "./imessage-auth";
 import { slackThreadTarget } from "./slack-auth";
 import { type SlackAudience } from "./slack-channel-meta";
-import { isExternalSlackSender, memberScope, requireMember, type MemberAuth } from "./tool-support";
+import { isExternalImessageSender, isExternalSlackSender, memberScope, requireMember, type MemberAuth } from "./tool-support";
 
 export type MemorySlot = "organization" | "personal" | "channel" | "task";
 type Grant = { scope: string[]; writable: boolean };
@@ -18,7 +18,15 @@ type Grants = Partial<Record<MemorySlot, Grant>>;
  * Conversation memory for a turn. A scheduled run reads but never writes it. A task-mode run (isolated) reads
  * organization memory and, in a 1:1 chat, the member's personal memory, but not the room's channel memory.
  */
-export function memoryGrants(identity: SessionIdentity, audience: SlackAudience, scheduled: boolean, room?: [string, string], isolated = false, teamAllowed = teamAudience(audience)): Grants {
+export function memoryGrants(
+  identity: SessionIdentity,
+  audience: SlackAudience,
+  scheduled: boolean,
+  room?: [string, string],
+  isolated = false,
+  teamAllowed = teamAudience(audience),
+  channelPlatform: "slack" | "imessage" = "slack",
+): Grants {
   const { orgId, memberId } = identity;
   const grants: Grants = {};
   if (teamAllowed) {
@@ -26,13 +34,13 @@ export function memoryGrants(identity: SessionIdentity, audience: SlackAudience,
       (audience === "external" || (!!memberId && (audience === "direct" || audience === "public"))) };
   }
   if (!memberId) {
-    if (teamAllowed && audience === "external" && room && !isolated) {
-      grants.channel = { scope: [orgId, "slack", ...room], writable: !scheduled };
+    if (audience === "external" && room && !isolated && (teamAllowed || channelPlatform === "imessage")) {
+      grants.channel = { scope: [orgId, channelPlatform, ...room], writable: !scheduled };
     }
     return grants;
   }
   if (audience === "direct") grants.personal = { scope: [orgId, memberId], writable: !scheduled };
-  else if (room && !isolated) grants.channel = { scope: [orgId, "slack", ...room], writable: !scheduled };
+  else if (room && !isolated) grants.channel = { scope: [orgId, channelPlatform, ...room], writable: !scheduled };
   return grants;
 }
 
@@ -81,6 +89,12 @@ async function authorizedGrants(auth: MemberAuth, signal: AbortSignal, fresh = f
     const { audience, room, teamAllowed } = await chatAudience(auth, fresh ? undefined : signal);
     return room && audience === "external" && teamAllowed ? memoryGrants(identity, audience, false, room, false, true) : {};
   }
+  if (isExternalImessageSender(auth)) {
+    const threadId = attrs.imessageThreadId;
+    return typeof threadId === "string" && threadId
+      ? memoryGrants(identity, "external", false, ["group", threadId], false, false, "imessage")
+      : {};
+  }
   if (!memberId && (!scheduled || principal.principalType !== "service" || principal.principalId !== orgId)) return {};
   // Channel events and scheduled runs may resume after a member leaves or a binding changes.
   try { await requireMember(auth); } catch { return {}; }
@@ -117,7 +131,22 @@ async function authorizedGrants(auth: MemberAuth, signal: AbortSignal, fresh = f
     const linked = typeof attrs.waUserId === "string" && await whatsappLinkedMemberOf(attrs.waUserId);
     if (!linked || linked.organizationId !== orgId || linked.memberId !== memberId || linked.userId !== userId) return {};
   }
-  if (principal.authenticator === "waka-imessage" && !await currentImessageLink(principal)) return {};
+  if (principal.authenticator === "waka-imessage") {
+    if (!await currentImessageLink(principal)) return {};
+    if (attrs.imessageChatType === "group") {
+      if (typeof attrs.imessageThreadId !== "string" || !attrs.imessageThreadId) return {};
+      const trusted = attrs.imessageGroupTrusted !== "false";
+      return memoryGrants(
+        identity,
+        trusted ? "private" : "external",
+        scheduled,
+        ["group", attrs.imessageThreadId],
+        isolated,
+        trusted,
+        "imessage",
+      );
+    }
+  }
   const grants = memoryGrants(identity, "direct", scheduled, undefined, isolated);
   const task = scheduled ? await taskGrant(orgId, attrs, "direct") : undefined;
   if (task) grants.task = task;

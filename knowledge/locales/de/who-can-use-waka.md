@@ -2,7 +2,7 @@
 id: who-can-use-waka
 title: Wer Waka nutzen kann
 summary: Wer in welcher App mit Waka sprechen kann und wann Slack Connect externe Teilnehmer zulässt.
-source: de7e27308989
+source: 69fbf194522d
 ---
 
 ## Überblick
@@ -37,7 +37,7 @@ WhatsApp, Telegram und iMessage müssen für Ihre Installation eingerichtet und 
 - Geteilte Kanäle nutzen standardmäßig nur das Kanal-Gedächtnis. [Slack-Connect-Berechtigungen](channel-slack.md) können auch das Lesen und Aktualisieren des Team-Gedächtnisses erlauben.
 - Das persönliche Gedächtnis wird nur in Eins-zu-eins-Chats genutzt: Web-Chat, verknüpftes WhatsApp, Telegram oder iMessage und Slack-Direktnachrichten (für Personen mit vollwertigem Konto). In Kanälen nutzt Waka das Team- und Kanal-Gedächtnis, soweit der Kanal es zulässt.
 - KI-Antworten in WhatsApp sind nach Region begrenzt. Standardmäßig erhalten nur Nummern aus der EU, Island, Liechtenstein, Norwegen, Brasilien und der Türkei Antworten. Andere Nummern können sich verknüpfen, erhalten aber den Hinweis „Für diese Nummer nicht verfügbar“. Der Admin der Installation kann die Prüfung abschalten oder ein Team ausnehmen, damit seine verknüpften Mitglieder aus jeder Region chatten können.
-- WhatsApp, Telegram und iMessage sind nur private Chats. Waka nimmt nicht an WhatsApp-Gruppen teil und ignoriert Gruppennachrichten in Telegram und iMessage.
+- WhatsApp und Telegram sind nur private Chats: Waka nimmt nicht an WhatsApp- oder Telegram-Gruppen teil. In iMessage (Linq) kann Waka an Gruppenchats teilnehmen, wenn es direkt angesprochen oder beantwortet wird: jede Gruppe nutzt eine eigene geteilte Sitzung ohne persönliches Gedächtnis, persönliche Konten oder Gruppenfreigaben; verknüpfte Mitglieder können das Gruppenvertrauen verwalten (`Waka, trust/untrust/confirm/status`), Externe können im Nur-Gruppen-Modus ohne Teamdaten fragen, und Anfragen mit persönlichen Daten werden in den Eins-zu-eins-iMessage-Chat der anfragenden Person weitergeleitet.
 - Ein WhatsApp-Konto, ein Telegram-Konto oder eine iMessage-Nummer gehört immer nur einem Teammitglied. Ein Wechsel zu einem anderen Mitglied erfordert eine Bestätigung im verknüpften Chat.
 
 ## Häufige Irrtümer

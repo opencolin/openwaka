@@ -182,8 +182,8 @@ Waka works with Photon 2.0 projects (IDs start with `pho_prj_`), not with 1.0 (S
 | | Linq | Photon |
 | --- | --- | --- |
 | Webhook signature | [Standard Webhooks](https://www.standardwebhooks.com); a failed check gets 401 | Standard Webhooks; a failed check gets 401 |
-| Webhook events | `message.received`, and `message.failed` (logged as `channel.send_failed` with a `linq_<code>` reason) | `message.received`, and `message.failed` (logged with a `photon_<code>` reason) |
-| Accepted messages | One-to-one chats on the configured number, over iMessage, RCS or SMS | One-to-one chats over iMessage. SMS, RCS and messages from the project's other platforms are ignored, even from a linked number |
+| Webhook events | `message.received`, `message.failed` (logged as `channel.send_failed` with a `linq_<code>` reason), plus group lifecycle events `chat.created` (self-introduction), `participant.added` (new-member hold), and `participant.removed` (cleanup if Waka is removed) | `message.received`, and `message.failed` (logged with a `photon_<code>` reason) |
+| Accepted messages | One-to-one chats on the configured number (iMessage, RCS or SMS), plus iMessage group chats when Waka is addressed or replied to (one shared trusted session per group for linked members, isolated external session for outsiders and untrusted groups, per-group trust commands `Waka, trust/untrust/confirm/status`, and 1:1 private handoff via `SHARE <CODE>` / `CONFIRM SHARE <CODE>`; [`imessage-group.ts`](../apps/web/agent/lib/imessage-group.ts)) | One-to-one chats over iMessage. SMS, RCS and messages from the project's other platforms are ignored, even from a linked number |
 | Received files | Downloaded from the URL in the webhook | Downloaded from Photon's API |
 | Sending | HTTPS, with one idempotency key per call | HTTPS, with one idempotency key per call, set by Photon's client |
 | Outgoing formatting | Bold and italics as iMessage text styles | Sent as Markdown, which Photon turns into iMessage text: bold, italics and strikethrough as text styles, inline code as plain text, a link as its text followed by the address |

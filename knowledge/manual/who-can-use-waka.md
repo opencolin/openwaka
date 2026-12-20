@@ -5,7 +5,7 @@ summary: Who can talk to Waka in each app and when Slack Connect permits externa
 category: team-and-security
 visibility: public
 status: shipped
-coversTools: []
+coversTools: [request_private_imessage_handoff]
 coversSkills: []
 coversChannels: [web, whatsapp, telegram, imessage, slack]
 ownerDoc: docs/channels.md
@@ -43,7 +43,7 @@ WhatsApp, Telegram and iMessage must be set up for your installation, and Slack 
 - Shared channels use only channel memory by default. [Slack Connect permissions](channel-slack.md) can also allow reading and updating team memory.
 - Personal memory is used only in one-to-one chats: web chat, linked WhatsApp, Telegram or iMessage, and Slack DMs (for people with a full account). In channels, Waka uses team and channel memory as the channel allows.
 - WhatsApp AI replies are limited by region. By default only numbers from the EU, Iceland, Liechtenstein, Norway, Brazil and Türkiye get replies. Other numbers can link but get an "unavailable for this number" notice. The installation's admin can turn the check off or exempt a team so its linked members can chat from any region.
-- WhatsApp, Telegram and iMessage are private chats only. Waka does not take part in WhatsApp groups and ignores Telegram and iMessage group messages.
+- WhatsApp and Telegram are private chats only: Waka does not take part in WhatsApp or Telegram groups. On iMessage (Linq), Waka can join group chats when addressed by name or replied to: each group uses its own shared session with no personal memory, personal accounts, or in-group approvals; linked members can manage group trust (`Waka, trust/untrust/confirm/status`), outsiders can ask in group-only mode with no team data, and personal-data requests hand off to the requester's 1:1 iMessage chat.
 - One WhatsApp account, Telegram account or iMessage number belongs to one team member at a time. A move to another member requires confirmation in the linked chat.
 
 ## Common misconceptions

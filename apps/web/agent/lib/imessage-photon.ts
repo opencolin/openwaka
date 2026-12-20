@@ -42,6 +42,7 @@ export function photonProvider(settings: PhotonSettings): ImessageProvider {
       console.warn("Ignored a Photon message that did not come over iMessage", { transport: metadata?.transport ?? "unknown" });
       return false;
     },
+    isGroup: () => false,
     async connect() {
       // Loaded on first use, so a deployment on another provider never loads it.
       const { PhotonAdapter } = await import("@photon-ai/chat-adapter");

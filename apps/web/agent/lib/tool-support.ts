@@ -27,11 +27,18 @@ export function isExternalSlackSender(auth: MemberAuth) {
     principal.attributes.slackExternalSender === "true";
 }
 
+export function isExternalImessageSender(auth: MemberAuth) {
+  const principal = auth.current;
+  return principal?.authenticator === "waka-imessage" && principal.principalType === "service" &&
+    principal.attributes.imessageChatType === "group" &&
+    principal.attributes.imessageExternalSender === "true";
+}
+
 export function memberScope(auth: MemberAuth) {
   const principal = auth.current;
   if (!principal || !(MEMBER_AUTHENTICATORS as readonly string[]).includes(principal.authenticator) || typeof principal.attributes.orgId !== "string" || !principal.attributes.orgId) return null;
   const scope = sessionIdentity({ current: principal });
-  if (isExternalSlackSender(auth)) {
+  if (isExternalSlackSender(auth) || isExternalImessageSender(auth)) {
     return principal.principalId === scope.orgId && !principal.attributes.scheduledOccurrenceId &&
       scope.memberId === null && scope.userId === null ? scope : null;
   }
@@ -59,6 +66,13 @@ export async function requireMember(auth: MemberAuth) {
   if (!scope) throw new Error("A current workspace identity is required.");
   if (isExternalSlackSender(auth)) {
     if (!await verifiedExternalSlackRoom(auth)) throw new Error("External Slack access is no longer available.");
+    return scope;
+  }
+  if (isExternalImessageSender(auth)) {
+    const attrs = auth.current?.attributes;
+    if (typeof attrs?.imessageThreadId !== "string" || !attrs.imessageThreadId) {
+      throw new Error("External iMessage group access is no longer available.");
+    }
     return scope;
   }
   const attrs = auth.current?.attributes;
@@ -122,6 +136,12 @@ export function sameInteractiveRequester(requester: MemberAuth["current"], respo
   if (requester.principalType === "user" && responder.principalType === "user") {
     return typeof requester.attributes.memberId === "string" && requester.attributes.memberId === responder.attributes.memberId;
   }
+  if (isExternalImessageSender({ current: requester }) && isExternalImessageSender({ current: responder })) {
+    return requester.attributes.orgId === requester.principalId &&
+      ["orgId", "imessageHandle", "imessageThreadId"].every((key) =>
+        typeof requester.attributes[key] === "string" && !!requester.attributes[key] &&
+        requester.attributes[key] === responder.attributes[key]);
+  }
   return isExternalSlackSender({ current: requester }) && isExternalSlackSender({ current: responder }) &&
     requester.attributes.orgId === requester.principalId &&
     ["orgId", "slackTeamId", "slackUserId", "slackThreadId"].every(key =>
@@ -133,6 +153,9 @@ export function needsUserApproval(auth: MemberAuth) {
   if (auth.current?.attributes.scheduledOccurrenceId) {
     const channel = reminderChannelName(auth.current.authenticator);
     return { type: "denied" as const, reason: `This action needs approval. Ask the person to request it in their ${channel} chat.` };
+  }
+  if (auth.current?.authenticator === "waka-imessage" && auth.current.attributes.imessageChatType === "group") {
+    return { type: "denied" as const, reason: "Actions that need approval cannot be approved in an iMessage group chat. Ask me in your 1:1 iMessage chat instead." };
   }
   return "user-approval" as const;
 }

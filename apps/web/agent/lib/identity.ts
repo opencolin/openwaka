@@ -30,9 +30,12 @@ export function reminderChatOf(auth: { authenticator: string; attributes: Record
         : null;
     case "waka-imessage":
       // The chat is the provider's thread the number writes from; requireMember checks the number is still linked to it.
-      return readImessageSettings() && typeof auth.attributes.imessageThreadId === "string"
-        ? { platform: "imessage", channelId: auth.attributes.imessageThreadId, chatType: "p2p" }
-        : null;
+      if (!readImessageSettings() || typeof auth.attributes.imessageThreadId !== "string") return null;
+      return {
+        platform: "imessage",
+        channelId: auth.attributes.imessageThreadId,
+        chatType: auth.attributes.imessageChatType === "group" ? "group" : "p2p",
+      };
     case "waka-whatsapp": {
       const phoneId = readWhatsappSettings()?.phoneNumberId;
       return phoneId && typeof waUserId === "string"

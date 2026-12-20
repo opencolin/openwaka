@@ -2,7 +2,7 @@
 id: who-can-use-waka
 title: Quem pode usar a Waka
 summary: Quem pode falar com a Waka em cada app e quando o Slack Connect permite participantes externos.
-source: de7e27308989
+source: 69fbf194522d
 ---
 
 ## O que faz
@@ -37,7 +37,7 @@ O WhatsApp, o Telegram e o iMessage precisam estar configurados na sua instalaç
 - Por padrão, canais compartilhados usam apenas a memória do canal. As [permissões do Slack Connect](channel-slack.md) também podem permitir ler e atualizar a memória da equipe.
 - A memória pessoal só é usada em conversas individuais: chat na web, WhatsApp, Telegram ou iMessage vinculados e DMs no Slack (para quem tem conta completa). Nos canais, a Waka usa a memória da equipe e do canal, conforme o canal permitir.
 - As respostas de IA no WhatsApp são limitadas por região. Por padrão, só números da UE, da Islândia, de Liechtenstein, da Noruega, do Brasil e da Turquia recebem respostas. Outros números podem ser vinculados, mas recebem um aviso "unavailable for this number". O admin da instalação pode desativar essa verificação ou liberar uma equipe para que seus membros vinculados conversem de qualquer região.
-- WhatsApp, Telegram e iMessage são só para conversas privadas. A Waka não participa de grupos do WhatsApp e ignora mensagens de grupos do Telegram e do iMessage.
+- WhatsApp e Telegram são apenas para conversas privadas: a Waka não participa de grupos no WhatsApp ou no Telegram. No iMessage (Linq), a Waka pode participar de grupos quando chamada pelo nome ou respondida diretamente: cada grupo usa uma sessão compartilhada própria, sem memória pessoal, contas pessoais ou aprovações no grupo; membros vinculados podem gerenciar a confiança do grupo (`Waka, trust/untrust/confirm/status`), pessoas externas podem perguntar no modo somente grupo sem dados da equipe, e pedidos que envolvem dados pessoais são encaminhados ao chat individual da pessoa no iMessage.
 - Uma conta do WhatsApp, uma conta do Telegram ou um número do iMessage pertence a um membro da equipe por vez. Para transferir o vínculo para outro membro, confirme no chat vinculado.
 
 ## Equívocos comuns

@@ -20,6 +20,12 @@ export function linqProvider(settings: LinqSettings): ImessageProvider {
       };
     },
     isDirect: (thread) => thread.isDM,
+    isGroup(thread, message) {
+      if (thread.isDM) return false;
+      const raw = message.raw as { service?: unknown; sender_handle?: { service?: unknown } } | undefined;
+      const service = raw?.service ?? raw?.sender_handle?.service;
+      return service === undefined || service === "iMessage";
+    },
     async connect() {
       // Loaded on first use, so a deployment on another provider never loads it.
       const { createLinqAdapter } = await import("@linqapp/chat-sdk-adapter");

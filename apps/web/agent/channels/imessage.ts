@@ -11,7 +11,16 @@ import { withWebhookEvent } from "../../lib/event-log";
 import { clearTrackedInteractions, type ApprovalUxState } from "../lib/approval-ux";
 import { creditNotice } from "../lib/credit-notice";
 import { deliverFinalReply } from "../lib/final-reply";
-import { currentImessageLink, imessageAuth, verifyImessageScheduledRun } from "../lib/imessage-auth";
+import { currentImessageLink, imessageAuth, imessageExternalAuth, verifyImessageScheduledRun } from "../lib/imessage-auth";
+import {
+  clearImessageGroupHandoff,
+  handleImessageDmHandoffReply,
+  handleImessageLifecycleEvent,
+  imessageGroupIntake,
+  imessageGroupReplyTo,
+  isImessageGroupDeliveryAllowed,
+  recordImessageGroupBotMessage,
+} from "../lib/imessage-group";
 import { imessageIntake } from "../lib/imessage-intake";
 import { imessageProvider } from "../lib/imessage-provider";
 import { failScheduledRun, finishScheduledRun } from "../lib/scheduled-result";
@@ -35,6 +44,15 @@ async function createBridge(settings: ImessageSettings) {
     autoCreateSchema: false,
     keyPrefix: provider.keyPrefix,
   });
+  const originalPostMessage = connection.adapter.postMessage.bind(connection.adapter) as (...args: unknown[]) => Promise<{ id?: string }>;
+  (connection.adapter as unknown as { postMessage: (...args: unknown[]) => Promise<{ id?: string }> }).postMessage = async (...args) => {
+    const sent = await originalPostMessage(...args);
+    const threadId = typeof args[0] === "string" ? args[0] : "";
+    if (threadId && sent?.id && !connection.adapter.isDM?.(threadId)) {
+      await recordImessageGroupBotMessage(state, threadId, sent.id).catch(() => undefined);
+    }
+    return sent;
+  };
   const bridge = chatSdkChannel({
     userName: "Waka",
     adapters: { [provider.adapterName]: connection.adapter },
@@ -71,10 +89,15 @@ async function createBridge(settings: ImessageSettings) {
           }
           return;
         }
-        // The handle may have been unlinked or moved to another team while the turn ran.
+        // The handle may have been unlinked or moved to another team while the turn ran, or a new participant
+        // may have joined a trusted group while this turn was queued.
         if (!await currentImessageLink(auth)) return;
+        if (!await isImessageGroupDeliveryAllowed(state, thread.id, auth)) return;
         // Not retried and no notice: the Linq and Photon clients retry by themselves.
-        await deliverFinalReply("imessage", () => deliverImessage(thread.id, { markdown: text }), undefined, agentActor(auth, session.id + ":" + data.partId)).catch(() => undefined);
+        const delivered = await deliverFinalReply("imessage", () => deliverImessage(thread.id, { markdown: text }), undefined, agentActor(auth, session.id + ":" + data.partId)).catch(() => undefined);
+        if (delivered?.messageId && auth?.attributes.imessageChatType === "group") {
+          await recordImessageGroupBotMessage(state, thread.id, delivered.messageId).catch(() => undefined);
+        }
       },
       async "turn.settled"({ data }, { channel, session, view }) {
         clearTrackedInteractions(channel.state as ApprovalUxState);
@@ -126,6 +149,26 @@ async function createBridge(settings: ImessageSettings) {
     const attributes = await typedApprovalAttributes(state, {
       threadId: thread.id, memberId: intake.member.memberId, text: message.text, hasAttachments: message.attachments.length > 0,
     });
+    const handoffReply = await handleImessageDmHandoffReply({
+      store: state,
+      dmThreadId: thread.id,
+      memberId: intake.member.memberId,
+      text: message.text,
+      hasPendingApproval: Object.keys(attributes).length > 0,
+    });
+    if (handoffReply.kind === "reply") {
+      await thread.post(handoffReply.dmText).catch(() => undefined);
+      return;
+    }
+    if (handoffReply.kind === "post_to_group") {
+      const sent = await deliverImessage(handoffReply.groupThreadId, handoffReply.groupText).catch(() => undefined);
+      if (sent?.messageId) {
+        await clearImessageGroupHandoff(state, thread.id, handoffReply.handoffId, handoffReply.handoffCode).catch(() => undefined);
+        await recordImessageGroupBotMessage(state, handoffReply.groupThreadId, sent.messageId).catch(() => undefined);
+      }
+      await thread.post(sent ? handoffReply.dmText : "Could not post to the group right now. Please try again.").catch(() => undefined);
+      return;
+    }
     await thread.startTyping().catch(() => undefined);
     await bridge.send(await applySkillCommand(messageContentOf(message), intake.member.organizationId, "imessage"), {
       thread,
@@ -134,14 +177,56 @@ async function createBridge(settings: ImessageSettings) {
     });
   }
 
-  // Chat SDK calls onDirectMessage handlers only for threads the adapter reports as one-to-one, and nothing else is
-  // registered, so group messages never reach this handler.
+  async function receiveGroupMessage(thread: Thread, message: Message) {
+    if (message.author.isMe) return;
+    if (!provider.isGroup(thread, message)) return;
+    const { handle, line } = provider.parties(message);
+    if (line && line !== settings.line) return;
+    if (!message.text.trim() && message.attachments.length === 0) return;
+    const replyTo = imessageGroupReplyTo(message.raw);
+    const intake = await imessageGroupIntake({
+      handle,
+      threadId: thread.id,
+      text: message.text,
+      isMention: message.isMention,
+      replyToMessageId: replyTo.messageId,
+      replyToIsMe: replyTo.isMe,
+      store: state,
+    });
+    if (intake.kind === "ignore") return;
+    await connection.markRead(thread.id, message.id).catch(() => undefined);
+    if (intake.kind === "reply") {
+      const sent = await deliverImessage(thread.id, intake.text).catch(() => undefined);
+      if (sent?.messageId) await recordImessageGroupBotMessage(state, thread.id, sent.messageId).catch(() => undefined);
+      return;
+    }
+    await thread.startTyping().catch(() => undefined);
+    if (intake.kind === "external_turn") {
+      await bridge.send(messageContentOf(message), {
+        thread,
+        idempotencyKey: message.id,
+        auth: imessageExternalAuth(intake.orgId, { handle: intake.handle, threadId: thread.id }),
+      });
+      return;
+    }
+    await bridge.send(await applySkillCommand(messageContentOf(message), intake.orgId, "imessage"), {
+      thread,
+      idempotencyKey: message.id,
+      auth: imessageAuth(intake.member, { handle: intake.handle, threadId: thread.id, chatType: "group", trusted: intake.trusted }),
+    });
+  }
+
   bridge.bot.onDirectMessage(receiveDirectMessage);
+  if (settings.provider === "linq") {
+    // Chat SDK only routes group threads to mention/pattern handlers (not onDirectMessage).
+    bridge.bot.onNewMention(receiveGroupMessage);
+    bridge.bot.onNewMessage(/[\s\S]*/, receiveGroupMessage);
+  }
 
   // iMessage has no buttons: an approval is its numbered text, answered by typing.
   installTypedApprovals({ adapter: compiledAdapter(bridge.channel), state, label: "iMessage", renderPrompt: (localized) => localized.fallbackText });
 
-  return { ...bridge, post: connection.post, state };
+  return { ...bridge, post: connection.post, state, line: settings.line, providerName: settings.provider };
 }
 
 type Bridge = Awaited<ReturnType<typeof createBridge>>;
@@ -210,22 +295,44 @@ async function handleWebhook(request: Request, args: RouteHandlerArgs<ChannelSta
   const active = await configuredImessage();
   const route = active?.channel.routes.find((candidate) => candidate.method === request.method);
   if (!active || !route || route.transport === "websocket") return new Response("iMessage is not configured", { status: 503 });
+  const lifecycleBody = active.providerName === "linq" ? request.clone() : null;
   // The adapter checks the provider's signature before it reads the event.
-  return route.handler(request, {
+  const response = await route.handler(request, {
     ...args,
     from(threadId) {
-      // One Eve session per linked member, so a handle that moves to another team starts a new one.
-      const forMember = (memberId: unknown) => {
+      // Direct chats use one Eve session per linked member; group chats share one trusted session per (group, org),
+      // while outsiders and untrusted group turns use an isolated external session so they never inherit team history.
+      const forSession = (attrs: Record<string, unknown> | undefined) => {
+        if (attrs?.imessageChatType === "group") {
+          const orgId = attrs.orgId;
+          if (typeof orgId !== "string" || !orgId) throw new Error("iMessage group session requires an organization.");
+          const isolatedGroup = attrs.imessageExternalSender === "true" || attrs.imessageGroupTrusted === "false";
+          return args.from(
+            isolatedGroup
+              ? JSON.stringify([threadId, orgId, "group", "external"])
+              : JSON.stringify([threadId, orgId, "group"]),
+          );
+        }
+        const memberId = attrs?.memberId;
         if (typeof memberId !== "string" || !memberId) throw new Error("iMessage session requires a linked member.");
         return args.from(JSON.stringify([threadId, memberId]));
       };
       return {
         ...args.from(threadId),
-        send: (message, options) => forMember(options.auth?.attributes.memberId).send(message, options),
-        respond: (answers, options) => forMember(options.auth?.attributes.memberId).respond(answers, options),
+        send: (message, options) => forSession(options.auth?.attributes).send(message, options),
+        respond: (answers, options) => forSession(options.auth?.attributes).respond(answers, options),
       };
     },
   });
+  if (lifecycleBody && response.ok) {
+    const event = await lifecycleBody.json().catch(() => null);
+    const action = await handleImessageLifecycleEvent({ event, line: active.line, store: active.state }).catch(() => ({ kind: "noop" as const }));
+    if (action.kind === "post") {
+      const sent = await deliverImessage(action.threadId, action.text).catch(() => undefined);
+      if (sent?.messageId) await recordImessageGroupBotMessage(active.state, action.threadId, sent.messageId).catch(() => undefined);
+    }
+  }
+  return response;
 }
 
 function runtimeAdapter() {

@@ -28,12 +28,21 @@ async function canChangeTeamSkills(auth: Auth): Promise<boolean> {
   return isOrgAdminRole(member.role);
 }
 
-function workspaceIdentity(auth: Auth) {
+function workspaceIdentity(auth: Auth, audience: string) {
   const current = auth.current;
   const identity = sessionIdentity(current ? { current } : undefined);
   if (auth.initiator) {
     const owner = sessionIdentity({ current: auth.initiator });
-    if (identity.orgId !== owner.orgId || identity.userId !== owner.userId || identity.memberId !== owner.memberId) {
+    if (identity.orgId !== owner.orgId) {
+      throw new Error("The session's workspace identity changed.");
+    }
+    const sharedImessageGroup =
+      audience !== "direct" &&
+      current?.authenticator === "waka-imessage" &&
+      current.attributes?.imessageChatType === "group" &&
+      auth.initiator.authenticator === "waka-imessage" &&
+      auth.initiator.attributes?.imessageChatType === "group";
+    if (!sharedImessageGroup && (identity.userId !== owner.userId || identity.memberId !== owner.memberId)) {
       throw new Error("The session's workspace identity changed.");
     }
   }
@@ -52,7 +61,8 @@ function spaceForAudience(auth: Auth, identity: SessionIdentity, audience: Await
 }
 
 export async function sandboxSpace(auth: Auth): Promise<SandboxSpace> {
-  return spaceForAudience(auth, workspaceIdentity(auth), await requireTeamAudience(auth));
+  const audience = await requireTeamAudience(auth);
+  return spaceForAudience(auth, workspaceIdentity(auth, audience), audience);
 }
 
 const STATE = "/run/waka-workspace";
@@ -206,9 +216,9 @@ export async function workspaceDirectory(ctx: {
 }): Promise<string> {
   const auth = ctx.session.auth;
   if (!process.env.VERCEL && auth.current?.authenticator !== "waka-slack") return "/workspace";
-  const identity = workspaceIdentity(auth);
   await requireMember(auth);
   const { audience, teamAllowed } = await chatAudience(auth);
+  const identity = workspaceIdentity(auth, audience);
   if (!teamAllowed) {
     const sandbox = await ctx.getSandbox();
     if (process.env.VERCEL) {
