@@ -2,7 +2,7 @@
 id: data-and-privacy
 title: Dados e privacidade
 summary: O que colegas e admins podem ver na Waka, como equipes e espaços pessoais ficam separados, telemetria padrão em auto-hospedagem e como excluir sua conta ou equipe.
-source: aeed8fdd82e0
+source: 55aa76b1bdd3
 ---
 
 ## O que faz
@@ -11,7 +11,7 @@ Cada equipe tem um espaço separado. Cada membro tem um espaço privado.
 
 Privado para você (colegas e admins não conseguem abrir):
 
-- Conversas e aprovações pendentes. Todos no canal do Slack veem as publicações. Em canais compartilhados, confira se as respostas passam por revisão na DM ou saem automaticamente.
+- Seu histórico de conversas. Publicações e cartões de aprovação em uma thread do Slack ficam visíveis ali. Só você pode aprovar seus pedidos. Silenciar uma thread mantém o histórico. A Waka pede sua aprovação antes de repassar uma resposta por DM.
 - Arquivos privados, contas conectadas, tarefas agendadas e memória pessoal. A Waka só usa essa memória em chats individuais.
 
 Compartilhado com a equipe toda:
@@ -19,7 +19,7 @@ Compartilhado com a equipe toda:
 - Arquivos, habilidades, contas conectadas, tarefas agendadas e memória da equipe. A Waka pode ler essa memória em todo chat interno.
 - Cada Doc começa restrito à equipe, mesmo durante a revisão no Slack. Se o autor ou um admin o tornar público, inclusive pelo botão no Slack, qualquer pessoa com o link poderá lê-lo.
 - Em "Membros", nome, e-mail, função, data de entrada e vínculos com WhatsApp, Telegram ou iMessage (só sim ou não, sem número ou nome de usuário).
-- Em conversas internas verificadas, o [diretório](team-members-and-roles.md) pode mostrar nomes, e-mails e IDs do Slack de colegas, inclusive membros plenos do workspace do Slack que ainda não entraram na Waka.
+- Em conversas e tarefas internas verificadas, o [diretório](team-members-and-roles.md) mostra nomes, e-mails e IDs do Slack, inclusive de membros plenos do workspace que ainda não entraram na Waka.
 
 ## Disponibilidade e pré-requisitos
 
@@ -47,7 +47,7 @@ Se você chegar por um anúncio do Google, pode recusar a medição de anúncios
 - Após remoção, saída ou exclusão da conta, a equipe guarda o e-mail em minúsculas para impedir o retorno automático pelo Slack. A readmissão ou exclusão da equipe apaga o registro.
 - Se recebeu créditos iniciais, após a exclusão a Waka guarda só uma marca irreversível do e-mail verificado ou login para evitar novo resgate. A marca não revela o e-mail ou ID de login.
 - Admins não têm acesso a seus arquivos, contas, memória ou conversas privadas.
-- Use DMs para pedidos privados. A Waka pode ler mensagens e threads anteriores do canal do Slack como contexto. O histórico nunca vale como aprovação.
+- O histórico de canais do Slack pode aparecer em outra conversa interna ou em um relatório agendado. O histórico nunca vale como aprovação.
 - A IA vê o nome de quem envia mensagens no Slack. Ela só vê o e-mail do perfil em mensagens diretas individuais e em conversas que a Waka confirmou serem internas.
 - Canais do Slack nunca usam memória pessoal. [Canais do Slack Connect](channel-slack.md) habilitados podem usar recursos da equipe, inclusive para ler e atualizar a memória da equipe.
 - As tarefas agendadas da equipe rodam em nome da equipe e nunca usam arquivos ou contas privadas de ninguém.

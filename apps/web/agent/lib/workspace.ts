@@ -240,11 +240,17 @@ export async function workspaceDirectory(ctx: {
   return space.kind === "user" ? "/member/workspace" : "/team/workspace";
 }
 
+function isTeamSkillsPath(path: string) {
+  return path === TEAM_SKILLS_PATH || path.startsWith(TEAM_SKILLS_PATH + "/");
+}
+
 export function workspacePath(path: string, directory: string): string {
   // Eve expands these roots inside the sandbox, after this check.
   if (path.startsWith("~/") || path.startsWith("$HOME/") || (directory === SCRATCH_WORKSPACE && path.startsWith("$EVE_SKILLS_DIR/"))) {
-    if (directory === SCRATCH_WORKSPACE && path.split("/").includes("..")) {
-      throw new Error("That workspace is unavailable in this session.");
+    if (path.split("/").includes("..")) {
+      // A home-relative escape has no trusted absolute target yet. Deny it regardless of role.
+      const reason = isTeamSkillsPath(posix.resolve("/", path)) ? " " + TEAM_SKILLS_REFUSAL : "";
+      throw new Error("That workspace is unavailable in this session. Use an absolute path." + reason);
     }
     return path;
   }
@@ -266,10 +272,7 @@ export function withWorkspace<Input, Output>(
     async *execute(input, ctx) {
       const directory = await workspaceDirectory(ctx);
       const resolved = fromWorkspace(input, directory);
-      const writesTeamSkills = writtenPaths?.(resolved).some((path) => {
-        const normalized = posix.normalize(path);
-        return normalized === TEAM_SKILLS_PATH || normalized.startsWith(TEAM_SKILLS_PATH + "/");
-      });
+      const writesTeamSkills = writtenPaths?.(resolved).some((path) => isTeamSkillsPath(posix.normalize(path)));
       if (writesTeamSkills && !(await canChangeTeamSkills(ctx.session.auth))) throw new Error(TEAM_SKILLS_REFUSAL);
       const result = await tool.execute(resolved, ctx);
       if (result && typeof result === "object" && Symbol.asyncIterator in result) yield* result;

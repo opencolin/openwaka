@@ -1,6 +1,6 @@
 import * as tables from "./schema";
 import { transaction, db, hasDatabaseError, requireRow, type Database } from "./client";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { withPendingOccurrence } from "./occurrence-owner";
 import {
   nextSlotAfter,
@@ -95,6 +95,11 @@ export async function createReminder(input: {
     }).returning().then(([row]) => requireRow(row));
 }
 
+async function lockReminder(tx: Database, reminderId: string) {
+  const [row] = await tx.select().from(tables.reminder).where(eq(tables.reminder.id, reminderId)).for("no key update");
+  return row;
+}
+
 /**
  * Update title, instruction, schedule, active/paused status, target (chatId or null for the creator's private
  * chat) or visibility.
@@ -120,10 +125,8 @@ export async function editReminder(
   guard?: (existing: ReminderRow, tx: Database) => void | Promise<void>,
 ) {
   return transaction(async (tx) => {
-    const rows = await tx.execute<{ id: string }>(sql`SELECT id FROM reminder WHERE id = ${reminderId} FOR UPDATE`, "objects");
-    if (rows.length === 0) return null;
-    const existing = await tx.query.reminder.findFirst({ where: { id: reminderId } }).then(requireRow);
-    if (existing.status === "cancelled") return null;
+    const existing = await lockReminder(tx, reminderId);
+    if (!existing || existing.status === "cancelled") return null;
     await guard?.(existing, tx);
     if (existing.executionMode === "memory" && (
       (patch.chatId !== undefined && patch.chatId !== existing.chatId) ||
@@ -157,23 +160,24 @@ export async function editReminder(
   });
 }
 
-export async function cancelReminder(reminderId: string, visibility: string, onCancelled?: (row: ReminderRow) => void) {
-  const cancelled = await db
-    .update(tables.reminder)
-    .set({
+export async function cancelReminder(
+  reminderId: string, visibility: string, onCancelled?: (row: ReminderRow) => void,
+  guard?: (existing: ReminderRow, tx: Database) => void | Promise<void>,
+) {
+  const result = await transaction(async tx => {
+    const existing = await lockReminder(tx, reminderId);
+    if (!existing || existing.visibility !== visibility) return null;
+    await guard?.(existing, tx);
+    if (existing.status === "cancelled") return { row: existing, changed: false };
+    const row = await tx.update(tables.reminder).set({
       status: "cancelled",
       nextRunAt: null,
       scheduleVersion: sql`${tables.reminder.scheduleVersion} + 1`,
-    })
-    .where(and(eq(tables.reminder.id, reminderId), eq(tables.reminder.visibility, visibility), ne(tables.reminder.status, "cancelled")))
-    .returning()
-    .then(([row]) => row ?? null);
-  if (cancelled) {
-    onCancelled?.(cancelled);
-    return cancelled;
-  }
-  // Repeated cancellation still succeeds, without another state transition.
-  return await db.query.reminder.findFirst({ where: { id: reminderId, visibility, status: "cancelled" } }) ?? null;
+    }).where(eq(tables.reminder.id, reminderId)).returning().then(([row]) => requireRow(row));
+    return { row, changed: true };
+  });
+  if (result?.changed) onCancelled?.(result.row);
+  return result?.row ?? null;
 }
 
 /**

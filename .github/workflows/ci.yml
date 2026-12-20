@@ -115,7 +115,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
@@ -145,13 +145,82 @@ jobs:
       # Fetch Eve's pinned base image before the offline evals start.
       - run: docker pull ghcr.io/vercel/eve:dockerfile-ab54608e02d2
       - run: pnpm evals:slack:baseline
+
+  user-cases-baseline:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: waka
+          POSTGRES_PASSWORD: waka
+          POSTGRES_DB: waka
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waka -d waka"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://waka:waka@localhost:5432/waka
+      WAKA_E2E_DATABASE_URL: postgresql://waka:waka@localhost:5432/waka
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fetch Eve's pinned base image before the offline evals start.
+      - run: docker pull ghcr.io/vercel/eve:dockerfile-ab54608e02d2
       - run: pnpm evals:user-cases:baseline
 
   everyday-baseline:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: waka
+          POSTGRES_PASSWORD: waka
+          POSTGRES_DB: waka
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waka -d waka"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://waka:waka@localhost:5432/waka
+      WAKA_E2E_DATABASE_URL: postgresql://waka:waka@localhost:5432/waka
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fetch Eve's pinned base image before the offline evals start.
+      - run: docker pull ghcr.io/vercel/eve:dockerfile-ab54608e02d2
+      - run: pnpm evals:everyday:baseline
+
+  workflows-baseline:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
@@ -182,8 +251,42 @@ jobs:
       - run: docker pull ghcr.io/vercel/eve:dockerfile-ab54608e02d2
       - run: pnpm exec playwright-core install-deps firefox
       - run: pnpm exec playwright-core install firefox
-      - run: pnpm evals:everyday:baseline
       - run: pnpm evals:workflows:baseline
+
+  core-baseline:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: waka
+          POSTGRES_PASSWORD: waka
+          POSTGRES_DB: waka
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waka -d waka"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://waka:waka@localhost:5432/waka
+      WAKA_E2E_DATABASE_URL: postgresql://waka:waka@localhost:5432/waka
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fetch Eve's pinned base image before the offline evals start.
+      - run: docker pull ghcr.io/vercel/eve:dockerfile-ab54608e02d2
+      - run: pnpm evals:core:baseline
 
   gitleaks:
     runs-on: ubuntu-latest
@@ -211,7 +314,7 @@ jobs:
         run: '"$RUNNER_TEMP/gitleaks" git --redact --log-opts="--all --full-history -m" .'
 
   ci-pass:
-    needs: [changes, static, test, slack-baseline, everyday-baseline, gitleaks]
+    needs: [changes, static, test, slack-baseline, user-cases-baseline, everyday-baseline, workflows-baseline, core-baseline, gitleaks]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -221,15 +324,20 @@ jobs:
           STATIC: ${{ needs.static.result }}
           TEST: ${{ needs.test.result }}
           SLACK_BASELINE: ${{ needs.slack-baseline.result }}
+          USER_CASES_BASELINE: ${{ needs.user-cases-baseline.result }}
           EVERYDAY_BASELINE: ${{ needs.everyday-baseline.result }}
+          WORKFLOWS_BASELINE: ${{ needs.workflows-baseline.result }}
+          CORE_BASELINE: ${{ needs.core-baseline.result }}
           GITLEAKS: ${{ needs.gitleaks.result }}
         run: |
-          echo "changes=$CHANGES docs_only=$DOCS_ONLY static=$STATIC test=$TEST slack-baseline=$SLACK_BASELINE everyday-baseline=$EVERYDAY_BASELINE gitleaks=$GITLEAKS"
+          echo "changes=$CHANGES docs_only=$DOCS_ONLY static=$STATIC test=$TEST slack-baseline=$SLACK_BASELINE user-cases-baseline=$USER_CASES_BASELINE everyday-baseline=$EVERYDAY_BASELINE workflows-baseline=$WORKFLOWS_BASELINE core-baseline=$CORE_BASELINE gitleaks=$GITLEAKS"
           if [[ "$CHANGES" != success || "$STATIC" != success || "$GITLEAKS" != success ]]; then
             exit 1
           fi
+          expected=success
           if [[ "$DOCS_ONLY" == true ]]; then
-            [[ "$TEST" == skipped && "$SLACK_BASELINE" == skipped && "$EVERYDAY_BASELINE" == skipped ]]
-          else
-            [[ "$TEST" == success && "$SLACK_BASELINE" == success && "$EVERYDAY_BASELINE" == success ]]
+            expected=skipped
           fi
+          for result in "$TEST" "$SLACK_BASELINE" "$USER_CASES_BASELINE" "$EVERYDAY_BASELINE" "$WORKFLOWS_BASELINE" "$CORE_BASELINE"; do
+            [[ "$result" == "$expected" ]] || exit 1
+          done

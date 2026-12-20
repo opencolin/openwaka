@@ -17,7 +17,8 @@ import { resolveSlackChannelPolicy, saveSlackChannelPolicies } from "../../lib/s
 import { slackConnectionForTeam } from "../../lib/slack-connection";
 import type { SlackReviewRecipient } from "./chat-audience";
 import { memberLocale } from "./connector-sign-in";
-import { readSlackRoom } from "./slack-channel-meta";
+import { slackDeliveryTarget } from "./slack-auth";
+import { readSlackRoom, slackChannelHasMember, SLACK_VERIFICATION_MS } from "./slack-channel-meta";
 import { buildSlackReplyPayload, linkifySlackMarkdown } from "./slack-markdown";
 import { teamAdminsForOrg } from "./runtime-capabilities";
 import { resolveSlackMember } from "./slack-member";
@@ -42,7 +43,7 @@ type Review = {
   teamId: string;
   slackUserId: string;
   channelId: string;
-  threadTs: string;
+  threadTs: string; // Empty only for an approved destination at the channel level.
   locale: Locale;
   text: string;
   files: FileRef[];
@@ -60,6 +61,7 @@ const copy = {
   en: {
     legacyWarning: (channel: string) => `The thread in <#${channel}> may include external people. Review before posting.`,
     legacyDocWarning: (channel: string) => `Approval makes these Docs public. Anyone with the link can view them. Waka will post the links in <#${channel}>.`,
+    newPost: (channel: string) => `Once you approve, Waka will publish a new post in <#${channel}>.`,
     legacyPost: "Post here",
     warning: (channel: string, link?: string) =>
       `Posts in <#${channel}>${link ? ` as a reply in <${link}|this thread>` : ""} once you approve.`,
@@ -82,6 +84,7 @@ const copy = {
   zh: {
     legacyWarning: (channel: string) => `<#${channel}> 的原消息串中可能有外部人员，请确认后再发送。`,
     legacyDocWarning: (channel: string) => `确认后，这些文档将公开，任何有链接的人都能查看。Waka 会把链接发到 <#${channel}> 的原消息串。`,
+    newPost: (channel: string) => `确认后，Waka 会在 <#${channel}> 发布一条新消息。`,
     legacyPost: "发送到群里",
     warning: (channel: string, link?: string) =>
       `确认后将以回复形式发送到 <#${channel}> 的${link ? `<${link}|原消息串>` : "原消息串"}。`,
@@ -104,6 +107,7 @@ const copy = {
   "pt-BR": {
     legacyWarning: (channel: string) => `A conversa em <#${channel}> pode incluir pessoas externas. Revise antes de publicar.`,
     legacyDocWarning: (channel: string) => `Ao aprovar, você torna estes documentos públicos. Qualquer pessoa com o link poderá vê-los. A Waka publicará os links em <#${channel}>.`,
+    newPost: (channel: string) => `Quando você aprovar, a Waka publicará uma nova mensagem em <#${channel}>.`,
     legacyPost: "Publicar aqui",
     warning: (channel: string, link?: string) =>
       `Ao aprovar, a Waka publica a resposta em <#${channel}>${link ? ` <${link}|nesta conversa>` : ""}.`,
@@ -126,6 +130,7 @@ const copy = {
   de: {
     legacyWarning: (channel: string) => `Der Thread in <#${channel}> kann externe Personen enthalten. Prüfen Sie den Entwurf vor dem Veröffentlichen.`,
     legacyDocWarning: (channel: string) => `Mit der Freigabe werden diese Dokumente öffentlich. Jeder mit dem Link kann sie ansehen. Waka veröffentlicht die Links in <#${channel}>.`,
+    newPost: (channel: string) => `Nach Ihrer Freigabe veröffentlicht Waka einen neuen Beitrag in <#${channel}>.`,
     legacyPost: "Hier veröffentlichen",
     warning: (channel: string, link?: string) =>
       `Wird nach Ihrer Freigabe in <#${channel}>${link ? ` als Antwort in <${link}|diesem Thread>` : ""} veröffentlicht.`,
@@ -365,7 +370,7 @@ async function reviewDestination(review: Review, api: SlackApiOptions) {
   const options: SlackApiOptions = { ...api, fetch: (input, init) => fetchSlack(input, { ...init, signal }) };
   const [info, link] = await Promise.all([
     callSlackApi("conversations.info", { channel }, options).catch(() => null),
-    callSlackApi("chat.getPermalink", { channel, message_ts: review.threadTs }, options).catch(() => null),
+    review.threadTs ? callSlackApi("chat.getPermalink", { channel, message_ts: review.threadTs }, options).catch(() => null) : null,
   ]);
   const name = info?.ok && record(info.channel)?.name;
   const url = link?.ok && link.permalink;
@@ -429,16 +434,17 @@ async function preview(id: string, review: Review, api: SlackApiOptions): Promis
   const { deleteSlackMessage, postSlackMessage, updateSlackMessage } = await import("@chat-adapter/slack/api");
   const labels = copy[review.locale];
   const permissions = await isSlackExternalPermissionsEnabled({ team: { id: review.orgId } });
-  const upgraded = permissions ||
+  const upgraded = !review.threadTs || permissions ||
     await isSlackExternalUxEnabled({ team: { id: review.orgId }, user: { id: review.userId } });
   const { name, permalink } = upgraded ? await reviewDestination(review, api) : {};
   const offer = upgraded && !review.channelId.startsWith("D") ? await directPostingOffer(review, typeof api.token === "string" ? api.token : await api.token()) : undefined;
   const warning = upgraded
-    ? (review.docs.length ? labels.docWarning + " " : "") + labels.warning(review.channelId, permalink)
+    ? (review.docs.length ? labels.docWarning + " " : "") +
+      (review.threadTs ? labels.warning(review.channelId, permalink) : labels.newPost(review.channelId))
     : (review.docs.length ? labels.legacyDocWarning : labels.legacyWarning)(review.channelId);
   // The why and who-to-ask go in small grey text under the destination so the card stays short.
   const note = upgraded ? labels.note + (offer?.admins ? (review.locale === "zh" ? "" : " ") + labels.adminHint(offer.admins) : "") : "";
-  const label = upgraded ? labels.post(name) : labels.legacyPost;
+  const label = upgraded && (name || review.threadTs) ? labels.post(name) : labels.legacyPost;
   const postLabel = label.length <= 75 ? label : label.slice(0, 74).replace(/[\uD800-\uDBFF]$/, "") + "…";
   const notice = { type: "section", text: { type: "mrkdwn", text: warning } };
   const hint = note ? [{ type: "context", elements: [{ type: "mrkdwn", text: note }] }] : [];
@@ -470,7 +476,7 @@ async function preview(id: string, review: Review, api: SlackApiOptions): Promis
     await saveReview(id, review);
     try {
       await updateSlackMessage({ ...api, channel: message.channel, ts: message.id, blocks, text: warning });
-      if (upgraded) captureProductEvent("waka_feature_exposed", { orgId: review.orgId, userId: review.userId, source: "slack", key: id }, {
+      if (permissions || (upgraded && review.threadTs)) captureProductEvent("waka_feature_exposed", { orgId: review.orgId, userId: review.userId, source: "slack", key: id }, {
         experiment_code: permissions ? "slack_external_permissions" : "slack_external_ux", variant: "enabled", surface: "slack_review",
       });
     } catch (error) {
@@ -560,6 +566,46 @@ export async function privateSlackNotice(ctx: Context, text: string | null) {
   }
 }
 
+async function queueReview(review: Review, api: SlackApiOptions, ctx?: Context) {
+  const id = randomUUID();
+  if (!await preview(id, review, api)) {
+    await removeFiles(review.orgId, review.files);
+    return;
+  }
+  captureProductEvent("waka_approval_requested", reviewActor(review, id), { channel: "slack", approval_kind: "external_post" });
+  captureProductEvent("waka_approval_presented", reviewActor(review, id), { channel: "slack", delivery_evidence: "provider_accepted" });
+  const expiry = expireReviews(review.orgId).catch(() => console.warn("Slack review expiry failed"));
+  if (ctx) ctx.waitUntil(expiry);
+  else await expiry;
+  return id;
+}
+
+// A separate post must never consume files or Docs staged for the reply in the originating thread.
+export async function reviewSlackPost(target: SlackReviewRecipient & Pick<Review, "orgId" | "connectionId" | "teamId" | "channelId">,
+  botToken: string, text: string) {
+  const api = slackApi(botToken);
+  const review: Review = { ...target, text, locale: await memberLocale(target.userId), threadTs: "",
+    files: [], docs: [], dmChannelId: "", messages: [], previews: [] };
+  try {
+    return await queueReview(review, api);
+  } catch {
+    await cleanup(review, api);
+    throw new Error("slack_preview_failed");
+  }
+}
+
+export async function postSlackChannelMessage(token: string, channel: string, text: string, signal: AbortSignal) {
+  const { postSlackMessage } = await import("@chat-adapter/slack/api");
+  let ts: string | undefined;
+  for (const part of chunks(linkifySlackMarkdown(text))) {
+    signal.throwIfAborted();
+    const message = await postSlackMessage({ ...slackApi(token), channel, ...replyBody(part) });
+    if (!message.id) throw new Error("slack_send_failed");
+    ts ??= message.id;
+  }
+  return ts;
+}
+
 export async function reviewSlackReply(ctx: Context, turnId: string, text = "", recipient?: SlackReviewRecipient) {
   const scope = memberScope(ctx.session.auth);
   const attrs = ctx.session.auth.current?.attributes;
@@ -575,31 +621,23 @@ export async function reviewSlackReply(ctx: Context, turnId: string, text = "", 
     if (!text && !staged.files.length && !staged.docs.length) return;
     const { slackTeamId: teamId } = attrs;
     const slackUserId = recipient?.slackUserId ?? attrs.slackUserId;
-    const thread = recipient ? attrs.threadId : attrs.slackThreadId;
+    const target = slackDeliveryTarget(attrs, ctx.channel.slack);
     if (recipient && (!attrs.scheduledOccurrenceId || attrs.scheduledRecipientMemberId !== recipient.memberId)) {
       throw new Error("Slack review recipient unavailable");
     }
-    const { channelId, threadTs } = ctx.channel.slack;
     if (!userId || !memberId || typeof teamId !== "string" || typeof slackUserId !== "string" ||
-        !/^[UW][A-Z0-9]+$/.test(slackUserId) || !channelId || !threadTs ||
-        teamId !== ctx.channel.state.installationTeamId || thread !== `${channelId}:${threadTs}`) {
+        !/^[UW][A-Z0-9]+$/.test(slackUserId) || !target || (!target.threadTs && !recipient) ||
+        teamId !== ctx.channel.state.installationTeamId) {
       throw new Error("Slack review recipient unavailable");
     }
+    const { channelId, threadTs = "" } = target;
     locale = await memberLocale(userId);
     const connection = await slackConnectionForTeam(teamId, true);
     if (connection?.organizationId !== orgId) throw new Error("Slack workspace disconnected");
     api = slackApi(connection.botToken);
     review = { connectionId: connection.id, orgId, memberId, userId, teamId, slackUserId, channelId, threadTs,
       text, ...staged, locale, dmChannelId: "", messages: [], previews: [] };
-    const id = randomUUID();
-    if (!await preview(id, review, api)) {
-      await removeFiles(orgId, review.files);
-      return;
-    }
-    captureProductEvent("waka_approval_requested", reviewActor(review, id), { channel: "slack", approval_kind: "external_post" });
-    captureProductEvent("waka_approval_presented", reviewActor(review, id), { channel: "slack", delivery_evidence: "provider_accepted" });
-    ctx.waitUntil(expireReviews(orgId).catch(() => console.warn("Slack review expiry failed")));
-    return id;
+    return await queueReview(review, api, ctx);
   } catch {
     // Never let Eve's undelivered-reply fallback post into the original room.
     if (review) await cleanup(review, api);
@@ -642,14 +680,18 @@ export async function handleSlackReviewAction(id: string, action: string, reques
   if (!pending) return expireReviews(connection.organizationId);
   const review: Review = JSON.parse(pending.value);
   review.docs ??= []; // Cards issued before Doc review still have up to 24 hours to run.
-  if (review.connectionId !== connection.id || review.teamId !== team || review.slackUserId !== requester) return;
+  if (review.connectionId !== connection.id || review.teamId !== team || review.slackUserId !== requester ||
+      typeof review.threadTs !== "string" || (!review.threadTs && !/^[CG][A-Z0-9]+$/.test(review.channelId))) return;
   const posting = action === SLACK_EXT_REVIEW_POST_ACTION_ID || action === SLACK_EXT_REVIEW_POST_AUTO_ACTION_ID;
   const policy = await resolveSlackChannelPolicy(review.orgId, team, review.channelId);
-  if (posting && policy.enabled && !policy.workspaceAllowExternal) {
-    const room = await readSlackRoom(connection.botToken, review.channelId);
-    if (room.audience === "external" || room.audience === "unknown") return;
+  if (posting && (!review.threadTs || (policy.enabled && !policy.workspaceAllowExternal))) {
+    const signal = AbortSignal.timeout(SLACK_VERIFICATION_MS);
+    const room = await readSlackRoom(connection.botToken, review.channelId, signal);
+    if (policy.enabled && !policy.workspaceAllowExternal && (room.audience === "external" || room.audience === "unknown")) return;
+    if (!review.threadTs && (!room.isMember || room.archived || room.isGroupDm ||
+        !await slackChannelHasMember(connection.botToken, review.channelId, requester, signal))) return;
   }
-  const member = await resolveSlackMember(requester, team, false, policy.enabled ? true : "fresh");
+  const member = await resolveSlackMember(requester, team, false, policy.enabled || !review.threadTs ? true : "fresh");
   if (member?.memberId !== review.memberId || member.orgId !== review.orgId || member.userId !== review.userId) return;
 
   const [claimed] = await db.execute<{ value: string; expires: string }>(sql`
@@ -671,11 +713,11 @@ export async function handleSlackReviewAction(id: string, action: string, reques
         published = true;
       }
       for (const markdownText of replyParts(review, docsPublicOrigin())) {
-        await postSlackMessage({ ...api, channel: review.channelId, threadTs: review.threadTs, ...replyBody(markdownText) });
+        await postSlackMessage({ ...api, channel: review.channelId, threadTs: review.threadTs || undefined, ...replyBody(markdownText) });
         sentParts++;
       }
       for (const file of review.files) {
-        await upload(api, review.orgId, file, review.channelId, review.threadTs);
+        await upload(api, review.orgId, file, review.channelId, review.threadTs || undefined);
         sentParts++;
       }
       posted = true;

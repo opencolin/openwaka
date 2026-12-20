@@ -2,7 +2,7 @@
 id: data-and-privacy
 title: Daten und Datenschutz
 summary: Was Teammitglieder und Admins in Waka sehen können, wie Teams und persönliche Bereiche getrennt bleiben, Telemetrie-Standards bei Eigenbetrieb und wie Sie Ihr Konto oder ein Team löschen.
-source: aeed8fdd82e0
+source: 55aa76b1bdd3
 ---
 
 ## Überblick
@@ -11,7 +11,7 @@ Jedes Team hat einen eigenen Bereich, jedes Mitglied einen privaten.
 
 Nur für Sie, auch für Admins gesperrt:
 
-- Ihre Chats und offenen Freigaben. Alle im Slack-Kanal sehen Beiträge und Antworten. Prüfen Sie in geteilten Kanälen, ob Antworten automatisch erscheinen oder erst per DM geprüft werden.
+- Ihr Chatverlauf. Beiträge und Freigabekarten in einem Slack-Thread sind dort sichtbar. Nur Sie dürfen Ihre Anfragen freigeben. Beim Stummschalten bleibt der Verlauf erhalten. Waka fragt vor dem Weiterleiten Ihrer Antwort per Direktnachricht um Erlaubnis.
 - Private Dateien, verbundene Konten, geplante Aufgaben und persönliches Gedächtnis. Letzteres nutzt Waka nur in Einzelchats.
 
 Mit dem ganzen Team geteilt:
@@ -19,7 +19,7 @@ Mit dem ganzen Team geteilt:
 - Dateien, Skills, Konten, geplante Aufgaben und Gedächtnis des Teams. Waka kann das Team-Gedächtnis in jedem internen Chat lesen.
 - Neue Docs sind auch bei Slack-Prüfung teamintern. Veröffentlicht ein Autor oder Admin sie, etwa per Slack-Button, kann jeder mit dem Link sie lesen.
 - Unter Mitglieder sehen Sie Name, E-Mail, Rolle, Beitrittsdatum und Verknüpfungen mit WhatsApp, Telegram oder iMessage (nur ja oder nein, nie Nummer oder Benutzername).
-- In verifizierten internen Chats kann das [Verzeichnis](team-members-and-roles.md) Namen, E-Mail-Adressen und Slack-IDs von Kollegen anzeigen, auch von Vollmitgliedern des Slack-Workspaces, die Waka noch nicht beigetreten sind.
+- In verifizierten internen Chats und geplanten Aufgaben zeigt das [Verzeichnis](team-members-and-roles.md) Namen, E-Mail-Adressen und Slack-IDs an, auch von Vollmitgliedern des Slack-Workspaces, die Waka noch nicht beigetreten sind.
 
 ## Verfügbarkeit und Voraussetzungen
 
@@ -47,7 +47,7 @@ Wenn Sie über eine Google-Anzeige kommen, können Sie die Erfolgsmessung ablehn
 - Nach Entfernung, Austritt oder Kontolöschung behalten Teams Ihre E-Mail-Adresse in Kleinbuchstaben, um den automatischen Slack-Beitritt zu blockieren, bis Sie wieder aufgenommen werden oder das Team gelöscht wird.
 - Wer Start-Guthaben erhielt, kann es nach Kontolöschung nicht erneut beziehen. Dafür bleibt nur ein unumkehrbares Merkmal der bestätigten E-Mail oder Anmeldung, keine Adresse oder Anmelde-ID.
 - Admins haben keinen Zugriff auf Ihre privaten Dateien, Konten, Chats oder Ihr persönliches Gedächtnis.
-- Nutzen Sie für Privates eine DM. Waka kann frühere Nachrichten und Threads im Slack-Kanal als Kontext lesen. Der Verlauf gilt nie als Freigabe.
+- Nachrichten aus Slack-Kanälen können in anderen internen Chats oder geplanten Berichten erscheinen. Der Verlauf gilt nie als Freigabe.
 - Die KI sieht die Namen der Absender in Slack. Die E-Mail-Adresse aus dem Profil sieht sie nur in Direktnachrichten zwischen zwei Personen und in Chats, die Waka als intern bestätigt hat.
 - Slack-Kanäle nutzen nie persönliches Gedächtnis. Aktivierte [Slack-Connect-Kanäle](channel-slack.md) können Teamressourcen nutzen und das Team-Gedächtnis lesen und ändern.
 - Geplante Team-Aufgaben laufen im Teamnamen ohne private Dateien oder Konten.

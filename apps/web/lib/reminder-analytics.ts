@@ -1,4 +1,5 @@
 import { cancelReminder, editReminder, effectiveContextMode, scheduleFromColumns, tables } from "@waka/db";
+import { assertLockedReminderUpdateAllowed, type ReminderActor } from "@waka/db/reminder-management";
 import { captureProductEvent } from "./analytics/product-server";
 
 type Row = typeof tables.reminder.$inferSelect;
@@ -48,10 +49,10 @@ export async function editTrackedReminder(
   return after;
 }
 
-export function cancelTrackedReminder(actor: Actor, source: Source, channel: string | undefined, id: string, visibility: string) {
+export function cancelTrackedReminder(actor: ReminderActor, source: Source, channel: string | undefined, id: string, visibility: string) {
   return cancelReminder(id, visibility, (row) => {
     captureProductEvent("waka_scheduled_task_changed", {
       userId: actor.userId, orgId: actor.organizationId, source, key: row.id + ":cancel", at: row.updatedAt,
     }, { action: "cancel", change_group: "status", frequency_band: frequency(row), channel });
-  });
+  }, (locked, tx) => assertLockedReminderUpdateAllowed(tx, actor, locked));
 }

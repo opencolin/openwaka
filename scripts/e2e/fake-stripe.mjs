@@ -64,6 +64,8 @@ export async function startFakeStripe({ webUrl, extraPack = undefined }) {
   const subscriptions = new Map();
   const schedules = new Map();
   const invoices = new Map();
+  const charges = new Map(), disputes = new Map();
+  const invoiceQueries = [], chargeRequests = [], disputeQueries = [];
   const blockedVoids = new Set();
   const topUpPayments = [];
   const nextPayment = new Map();
@@ -183,8 +185,18 @@ export async function startFakeStripe({ webUrl, extraPack = undefined }) {
             ? { id: resource, type: "pix" }
             : { id: resource, type: "card", card: { brand: "visa", last4: "4242" } });
         }
+        if (group === "charges" && charges.has(resource)) {
+          chargeRequests.push(resource);
+          return send(charges.get(resource));
+        }
+        if (group === "disputes" && !resource && charges.has(searchParams.get("charge"))) {
+          const charge = searchParams.get("charge");
+          disputeQueries.push({ charge, limit: Number(searchParams.get("limit")) });
+          return send(list([...disputes.values()].filter((item) => item.charge === charge)));
+        }
         if (group === "invoices" && invoices.has(resource)) return send(command === "lines" ? invoices.get(resource).lines : invoices.get(resource));
         if (group === "invoices" && !resource) {
+          invoiceQueries.push(Object.fromEntries(searchParams));
           const entries = [...invoices.values()].reverse().filter((invoice) =>
             (!searchParams.get("customer") || searchParams.get("customer") === invoice.customer) &&
             (!searchParams.get("subscription") || searchParams.get("subscription") === invoice.parent?.subscription_details?.subscription) &&
@@ -447,16 +459,19 @@ export async function startFakeStripe({ webUrl, extraPack = undefined }) {
   const origin = "http://127.0.0.1:" + server.address().port;
   return {
     get requests() { return requests; },
-    seedSubscription(organizationId = "") {
+    seedSubscription(organizationId = "", pixPlus = false) {
+      const currency = pixPlus ? "brl" : "usd";
       const customer = id("cus"), now = unix();
-      customers.set(customer, { id: customer, object: "customer", currency: "usd", metadata: organizationId ? { organizationId } : {} });
-      const subscription = { id: id("sub"), object: "subscription", customer, currency: "usd", status: "active",
-        default_payment_method: "pm_subscription_fixture", cancel_at: null, cancel_at_period_end: false, schedule: null,
-        items: list([{ id: id("si"), object: "subscription_item", price: prices[0], quantity: 1,
+      customers.set(customer, { id: customer, object: "customer", currency, metadata: organizationId ? { organizationId } : {} });
+      const subscription = { id: id("sub"), object: "subscription", customer, currency, status: "active",
+        ...(pixPlus && { metadata: { referenceId: organizationId } }),
+        default_payment_method: pixPlus ? "pm_pix_fixture" : "pm_subscription_fixture", cancel_at: null, cancel_at_period_end: false, schedule: null,
+        items: list([{ id: id("si"), object: "subscription_item", price: prices[pixPlus ? 1 : 0], quantity: 1,
           current_period_start: now, current_period_end: now + 30 * 86_400 }]) };
       subscriptions.set(subscription.id, subscription);
       return subscription;
     },
+    charges, disputes, invoiceQueries, chargeRequests, disputeQueries,
     origin, schedules, topUpPayments, invoices, blockedVoids,
     failNextPayment(customerId, code) {
       nextPayment.set(customerId, code);

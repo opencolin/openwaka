@@ -33,7 +33,7 @@ If you start on the Slack page, choose Add to Slack and sign in. Pick a team you
 6. Optionally, use a chat app. On Chat apps, link your own WhatsApp, Telegram or iMessage account, or, if you are an admin, connect your team's Slack workspace with Add to Slack.
 7. Optionally, connect a service. On the Integrations page, connect an account at an outside service so Waka can read and act in it.
 8. Ask for something. Write your request in plain words, for example "Summarize this page for me" with a link, or "Every Monday at 9, send me a list of open tasks". Before it does something that needs your OK, Waka asks you to approve.
-9. Find your result. Waka answers in the chat where you asked. Files it sends arrive as a private download link in web chat and as attachments in chat apps. Scheduled results come back to the chat where you set them up.
+9. Find your result. Waka answers in the chat where you asked. Files it sends arrive as a private download link in web chat and as attachments in chat apps. Scheduled results return there by default. In [Slack](channel-slack.md), you can approve a teammate DM or move your team report to a channel. Send `!stop` to stop a reply or `!mute` to pause automatic replies in a channel thread.
 
 ## Limits and boundaries
 

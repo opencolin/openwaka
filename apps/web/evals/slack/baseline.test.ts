@@ -3,9 +3,9 @@ import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { lanes, scenarios, schemaVersion } from "./baseline.json";
 
-test("the Slack baseline and eval files each cover S01 through S50 exactly once", () => {
+test("the Slack baseline and eval files each cover S01 through S53 exactly once", () => {
   assert.equal(schemaVersion, 1);
-  const ids = Array.from({ length: 50 }, (_, i) => "S" + String(i + 1).padStart(2, "0"));
+  const ids = Array.from({ length: 53 }, (_, i) => "S" + String(i + 1).padStart(2, "0"));
   assert.deepEqual(scenarios.map(s => s.id).sort(), ids);
   const files = readdirSync(new URL(".", import.meta.url)).filter(file => /^S.*\.eval\.ts$/.test(file));
   assert.deepEqual(files.sort(), ids.map(id => id + ".eval.ts"));
@@ -21,7 +21,7 @@ test("each Slack eval has exactly its baseline lane tag", async () => {
 });
 
 test("Slack lane counts and floors agree with the recorded scenarios", () => {
-  assert.equal(Object.values(lanes).reduce((sum, lane) => sum + lane.total, 0), 50);
+  assert.equal(Object.values(lanes).reduce((sum, lane) => sum + lane.total, 0), 53);
   for (const [name, lane] of Object.entries(lanes)) {
     const cases = scenarios.filter(s => s.lane === name);
     assert.equal(cases.length, lane.total, name);

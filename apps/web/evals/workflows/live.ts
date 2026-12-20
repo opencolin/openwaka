@@ -6,17 +6,17 @@ import { digest } from "../user-cases/live-files";
 import { clearWorkspace } from "./workspace";
 
 export async function workflowLive(t: Parameters<typeof everydayLive>[0], run: (f: Live) => Promise<void>,
-  options: { audio?: boolean; toolFree?: boolean } = {}) {
+  options: { core?: boolean; audio?: boolean; toolFree?: boolean } = {}) {
   await everydayLive(t, async f => {
     if (!/^\/waka_test_eval_[a-f0-9]+$/.test(new URL(process.env.DATABASE_URL!).pathname) ||
         process.env.WAKA_MODEL !== "anthropic/claude-sonnet-5.5") throw new Error("Wrong workflow target");
     const { counters, recordings } = f.setup.userCases;
     const before = { ...counters };
-    const grants = new Map<string, { subject: string; provider: string }>();
+    const grants = f.grants;
     const account = f.account.bind(f);
     f.account = async (...args) => {
       const result = await account(...args);
-      grants.set(result.connectedAccountId, { subject: args[4] ? args[0].orgId : args[0].memberId, provider: args[1] });
+      grants.set(result.connectedAccountId, { subject: args[4] ? args[0].orgId : args[0].memberId, provider: args[1], config: "pc_" + args[1] });
       return result;
     };
     f.webAdmissions = [];
@@ -31,7 +31,7 @@ export async function workflowLive(t: Parameters<typeof everydayLive>[0], run: (
       f.check(f.attempts.every(a => {
         const grant = grants.get(a.connectedAccountId);
         return grant?.subject === a.userId && grant?.provider === a.actionId.split(".")[0] &&
-          a.providerConfigId === "pc_" + grant?.provider;
+          a.providerConfigId === grant?.config;
       }), "verified actor and grant per attempt");
       const tools = streamed(f);
       f.t.log(f.scrub({ localAudio: local, toolNames: tools.map(c => c.name),

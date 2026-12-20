@@ -25,8 +25,16 @@ const encodePath = (path: string) => path.split("/").map(encodeURIComponent).joi
 function parseRepository(url: string) {
   const invalid = "Use a public github.com repository or directory URL.";
   if (url.length > 2048) throw new Error(invalid);
-  const link = new URL(url);
-  const [owner, repo, kind, ...segments] = link.pathname.replace(/\/$/, "").slice(1).split("/").map(decodeURIComponent);
+  let link: URL;
+  let parts: string[];
+  try {
+    link = new URL(url);
+    parts = link.pathname.replace(/\/$/, "").slice(1).split("/").map(decodeURIComponent);
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof URIError) throw new Error(invalid);
+    throw error;
+  }
+  const [owner, repo, kind, ...segments] = parts;
   // GitHub links can encode slashes inside the first (revision) segment.
   const components = segments.flatMap((segment, index) => index === 0 ? segment.split("/") : [segment]);
   if (link.origin !== "https://github.com" || link.username || link.password ||

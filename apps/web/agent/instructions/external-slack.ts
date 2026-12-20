@@ -11,9 +11,10 @@ export default defineDynamic(async (ctx) => {
   if (scheduled && (typeof orgId !== "string" || !await isSlackExternalPermissionsEnabled({ team: { id: orgId } }))) return null;
   const room = await turnChatAudience(ctx);
   if (room.audience === "external" && room.teamAllowed) {
+    const topLevel = scheduled && auth.attributes.threadId === room.room?.[1];
     const routing = slackNeedsReview(room, scheduled)
-      ? "Write one final reply for the thread. The requester reviews it and any files in a DM before posting. Skip progress messages and do not claim it has been posted."
-      : "Your replies and files post directly in this thread.";
+      ? `Write one final ${topLevel ? "new channel post" : "reply for the thread"}. The requester reviews it and any files in a DM before posting. Skip progress messages and do not claim it has been posted.`
+      : topLevel ? "Your result posts as a new message in this channel." : "Your replies and files post directly in this thread.";
     return defineInstructions({ content: [
       "External participants can see this shared Slack channel. Keep unrequested confidential team information private.",
       "Team access is verified. Work in /team/workspace and use team tools only. Only team connected accounts and custom MCP servers explicitly enabled for external channels by a team admin are available here; personal accounts and connecting or disconnecting accounts are unavailable.",

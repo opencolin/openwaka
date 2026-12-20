@@ -1808,7 +1808,7 @@ export const DICTIONARY = {
     remindersFieldEveryMinutesHobbyHint: "This Vercel Hobby deployment polls every 15 minutes, so the shortest interval is {minutes} minutes.",
     remindersFieldTarget: "Send to",
     remindersTargetWhatsappP2p: "WhatsApp private chat",
-    remindersTargetSlack: "Slack thread",
+    remindersTargetSlack: "Slack conversation",
     connectWhatsappHint: "Send a link code from WhatsApp to the team number.",
     membersChatAppWhatsapp: "WhatsApp linked",
     membersChatAppTelegram: "Telegram linked",

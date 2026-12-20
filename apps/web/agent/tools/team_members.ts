@@ -8,7 +8,9 @@ import { isExternalSlackSender, requireMember, type MemberAuth } from "../lib/to
 async function directoryOrg(auth: MemberAuth, room: () => ReturnType<typeof chatAudience>) {
   if (isExternalSlackSender(auth)) return null;
   const scope = await requireMember(auth).catch(() => null);
-  if (!scope?.memberId || !scope.userId || !teamAudience((await room()).audience)) return null;
+  if (!scope || (scope.userId === null ? !auth.current?.attributes.scheduledOccurrenceId : !scope.memberId)) return null;
+  const audience = await room();
+  if (!audience.teamAllowed || !teamAudience(audience.audience)) return null;
   return scope.orgId;
 }
 

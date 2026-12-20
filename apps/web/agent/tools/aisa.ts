@@ -266,7 +266,7 @@ function itemFailure(call: Batch["calls"][number], index: number, reason: unknow
   const safe = typeof field === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field) &&
     Object.hasOwn(call.arguments, field) && !field.includes(apiKey);
   const message = error === "rate_limited" ? "Temporarily unavailable. Report the gap and do not retry automatically."
-    : error === "invalid_arguments" ? "Check the argument schema, correct the input and quote again."
+    : error === "invalid_arguments" ? "Call aisa_get_schema for the complete current schema, even after a partial search result. Correct the indicated field before quoting again."
     : CALL_FAILED;
   return { tool: call.tool.replaceAll(apiKey, "[redacted]"), itemIndex: index + 1,
     ...(safe ? { field } : {}), error, message };

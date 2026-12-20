@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { test, type TestContext } from "node:test";
+import { randomUUID } from "node:crypto";
+import { db, sealChannelSecret, tables } from "@waka/db";
+import { dropTestOrgs, dropTestUsers, makeTestMember, makeTestOrg, makeTestUser } from "@waka/db/testing";
+import { eq } from "drizzle-orm";
+import { after, before, mock, test, type TestContext } from "node:test";
 import { slackContinuationToken, type callSlackApi } from "eve/channels/slack";
 
 import { slackHistoryLimits } from "../../lib/slack-config";
@@ -14,14 +18,41 @@ import { memberAuth } from "./whatsapp-auth";
 const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/tools"));
 const { dynamicEvaluate } = requireEve("#dynamic/definition.js");
 const source = {
-  botToken: "test-bot-token", slackTeamId: "TLOCAL", channelId: "CLOCAL", triggerTs: "1700000000.123456",
+  botToken: "test-bot-token", slackTeamId: "T" + randomUUID().replaceAll("-", "").toUpperCase(), channelId: "CLOCAL", triggerTs: "1700000000.123456",
 };
 const { botToken, slackTeamId, channelId, triggerTs } = source;
-const current = memberAuth("waka-slack", { orgId: "org", userId: "user", memberId: "member" }, {
+const orgId = randomUUID(), userId = randomUUID();
+const current = memberAuth("waka-slack", { orgId, userId, memberId: `m-${orgId}-${userId}` }, {
   slackTeamId, slackUserId: "USENDER", slackThreadId: slackContinuationToken({ channelId, threadTs: "1699999900.000001" }),
 });
 const ctx = { session: { auth: { current } }, channel: { metadata: { triggeringMessageTs: triggerTs } } };
-const connection = { botToken, slackTeamId, organizationId: "org" } as NonNullable<ReturnType<typeof slackWebhookContext.getStore>>["connection"];
+before(async () => {
+  process.env.CHANNEL_SECRET_KEY ||= "slack-history-tests-only";
+  await makeTestOrg(orgId);
+  await makeTestUser(userId);
+  await makeTestMember(orgId, userId);
+  await db.insert(tables.slackConnection).values({
+    organizationId: orgId, slackTeamId, slackTeamName: "Local", appId: "AAPP", botUserId: "UBOT",
+    botTokenSealed: sealChannelSecret(botToken),
+  });
+});
+after(async () => {
+  await dropTestOrgs([orgId]);
+  await dropTestUsers([userId]);
+  await db.$client.end();
+});
+
+// Keep current-channel tests in an unverified room and count data requests separately from audience checks.
+const transport: { fetch: typeof fetch } = { fetch: async () => assert.fail("Unexpected Slack request") };
+const slackFetch = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+  const url = String(input);
+  if (url === "https://slack.com/api/conversations.info") return Response.json({ ok: true, channel: { id: channelId } });
+  if (url === "https://slack.com/api/users.info") return Response.json({ ok: false, error: "user_not_found" });
+  return transport.fetch(input, init);
+});
+after(() => slackFetch.mock.restore());
+
+const connection = { botToken: "obsolete", slackTeamId, organizationId: orgId } as NonNullable<ReturnType<typeof slackWebhookContext.getStore>>["connection"];
 const read = (input: Parameters<typeof readCurrentSlackChannelHistory>[1], request: typeof callSlackApi) =>
   slackWebhookContext.run({ connection }, () => readCurrentSlackChannelHistory(current, input, triggerTs, request));
 
@@ -142,7 +173,7 @@ test("denied, malformed, timed out and rate limited reads fail open without disc
     assert.match((await loadTopLevelSlackChannelContext({ ...source, request: async () => { throw error; } }))!, /reason="read_failed"/);
   }
   assert.match((await loadTopLevelSlackChannelContext({ ...source, request: async () => ({ ok: true, messages: botToken }) }))!, /reason="read_failed"/);
-  const fetch = t.mock.method(globalThis, "fetch", async () => new Response("private_message", { status: 429, headers: { "retry-after": "1" } }));
+  const fetch = t.mock.method(transport, "fetch", async () => new Response("private_message", { status: 429, headers: { "retry-after": "1" } }));
   assert.match((await loadTopLevelSlackChannelContext(source))!, /reason="rate_limited"/);
   assert.equal(fetch.mock.callCount(), 1);
   assert.equal(logs.length, 9);
@@ -153,8 +184,8 @@ test("denied, malformed, timed out and rate limited reads fail open without disc
   assert.equal(logs.length, 9);
 });
 
-test("Eve offers history and files only to interactive Slack channel sessions and rechecks auth at execution", async t => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true, messages: [] }));
+test("Unverified Slack rooms have only current-channel tools and recheck auth at execution", async t => {
+  const fetch = t.mock.method(transport, "fetch", async () => Response.json({ ok: true, messages: [] }));
   const evaluate = dynamicEvaluate(historyTool);
   const tools = await evaluate(ctx);
   assert.deepEqual(Object.keys(tools), ["read_slack_channel_history", "read_slack_channel_file"]);
@@ -225,7 +256,7 @@ const privateUrl = "https://files.slack.com/files-pri/chart.png";
 const localFile = { id: fileId, name: "chart.png", channels: [channelId], mimetype: "image/png", url_private: privateUrl };
 
 function fileReader(t: TestContext, download: typeof fetch) {
-  const fetch = t.mock.method(globalThis, "fetch", download);
+  const fetch = t.mock.method(transport, "fetch", download);
   const writeFiles = t.mock.fn(async () => {});
   const getSandbox = t.mock.fn(async () => ({ writeFiles }));
   const load = (fields: Record<string, unknown> = {}, maxBytes?: number, abortSignal?: AbortSignal) =>
@@ -247,7 +278,7 @@ test("the registered tool gets files.info and writes only the matching channel's
     { channels: [channelId] }, { groups: [channelId] },
     { shares: { public: { [channelId]: [{ ts: "5.1" }] } } }, { shares: { private: { [channelId]: [{ ts: "5.2" }] } } },
   ]) {
-    const fetch = t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    const fetch = t.mock.method(transport, "fetch", async (url: URL, init: RequestInit) => {
       calls.push([String(url), new Headers(init.headers).get("authorization"), String(init.body ?? ""), init.redirect]);
       return url.pathname === "/api/files.info" ? Response.json({ ok: true, file: {
         ...localFile, channels: [], ...membership, name: "../dir\\..sales chart.png", size: bytes.length,
@@ -347,6 +378,32 @@ test("Slack errors, sign-in pages and failed HTTP requests expose no private dat
   fetch.mock.mockImplementation(async () => new Response(botToken, { status: 403 }));
   assert.deepEqual(await load(), { error: "Slack file download failed." });
   assert.equal(getSandbox.mock.callCount(), 0);
+});
+
+test("removal during file lookup or download prevents the next step", async t => {
+  const remove = () => db.delete(tables.member).where(eq(tables.member.organizationId, orgId));
+  for (const duringDownload of [false, true]) {
+    const download = t.mock.method(transport, "fetch", async () => {
+      await remove();
+      return new Response("file");
+    });
+    const writeFiles = t.mock.fn(async () => {});
+    try {
+      const result = await readCurrentSlackChannelFile(current, { fileId }, {
+        request: async () => {
+          if (!duringDownload) await remove();
+          return { ok: true, file: localFile };
+        },
+        getSandbox: async () => ({ writeFiles }),
+      });
+      assert.match(result.error!, /access is no longer available/);
+      assert.equal(download.mock.callCount(), Number(duringDownload));
+      assert.equal(writeFiles.mock.callCount(), 0);
+    } finally {
+      download.mock.restore();
+      await makeTestMember(orgId, userId);
+    }
+  }
 });
 
 test("cancelling the turn aborts the Slack download before the sandbox write", async t => {

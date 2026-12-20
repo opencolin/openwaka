@@ -72,7 +72,9 @@ export async function verifyScheduledRun(identity: SessionIdentity, segmentId: s
       (identity.memberId !== null && identity.memberId !== segment.chat.threadRootId)) {
     throw new Error("whatsapp_not_linked");
   }
-  await checkScheduledRecipient({ orgId: identity.orgId, userId, memberId: segment.chat.threadRootId, waUserId, threadId });
+  const recipient = { orgId: identity.orgId, userId, memberId: segment.chat.threadRootId };
+  await checkScheduledRecipient({ ...recipient, waUserId, threadId });
+  return recipient;
 }
 
 export async function checkScheduledRecipient(input: {

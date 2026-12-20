@@ -6,7 +6,7 @@ import { bounded, until } from "./observe";
 import { has } from "./flows";
 
 export default defineEval<typeof config>({
-  description: "Blocked credits are localized and private where needed, while DM help is always free.",
+  description: "Blocked credits are localized and private where needed, while DM help and thread controls are always free.",
   tags: ["slack-billing"],
   timeoutMs: 180_000,
   async test(t) {
@@ -40,7 +40,14 @@ export default defineEval<typeof config>({
         t.log(JSON.stringify({ mode, outcome: trace.outcome, notices: notices.map(n => n.text.slice(0, 110)) }));
         f.check(trace.outcome === "cancelled" && !f.models.length && await cost() === "0" &&
           await balance() === (low ? "100000" : "0"), mode + " cancelled before inference and debit");
-        if (follow) { f.check(!notices.length, "quiet follow suppressed"); continue; }
+        if (follow) {
+          f.check(!notices.length, "quiet follow suppressed");
+          await f.message("!mute", { channel, thread, follow });
+          await f.message("!stop", { channel, thread });
+          f.check(!!await f.cache("mute", channel, thread) && f.accepted.length === start && !f.models.length &&
+            await cost() === "0" && await balance() === "0", "thread controls work silently at zero balance");
+          continue;
+        }
         const text = notices[0]?.text ?? "";
         const copy = low ? admin ? /niedrig/ : /余额较低/ : admin ? /kein Guthaben/ : locale ? /积分已用完/ : /out of credits/;
         f.check(notices.length === 1 && copy.test(text) && text.includes("/billing") === admin, mode + " credit copy and admin-only billing URL");

@@ -18,7 +18,7 @@ A team is the group of people who share one Waka: its skills, team files, team c
 - Admin: manages the team. Admins invite and remove people, change roles, edit team settings, connect Slack, manage team skills, team connected accounts and custom MCP servers, and, when billing is on, change the plan and buy credits.
 - Member: uses Waka in web chat and in the chat apps they link, sees the member list and the team settings, adds their own private connected accounts, and manages their own scheduled tasks.
 
-The creator is an admin. Every team needs at least one. In verified internal chats, ask Waka for your role, the admins’ names and emails, or a colleague’s email or Slack ID.
+The creator is an admin. Every team needs at least one. In verified internal chats, ask Waka for your role, the admins’ names and emails, or a colleague’s email or Slack ID. Scheduled tasks in those chats can look up colleagues too.
 
 Search by name, email or Slack handle. Waka can also find full members of the connected Slack workspace who have never used Waka. Results may be incomplete in large workspaces. A match tells you nothing about channel membership. Lookup is unavailable in Slack Connect, guest and unverified chats.
 
@@ -30,7 +30,7 @@ If email is set up, Waka sends each invitation by email. Otherwise, the admin co
 
 ## How to use it
 
-- Invite by email (admins): on Members, choose Invite people. On the Email tab, paste up to 20 addresses at once, separated by commas, spaces or new lines, and pick Admin or Member. Each address gets its own invitation.
+- Invite by email (admins): on Members, choose Invite people. On the Email tab, paste up to 20 addresses at once, separated by commas, spaces or new lines, and pick Admin or Member. Use each person's own email address. Each address can have one pending invitation at a time.
 - On the Invite link tab, admins can create a link that lets anyone with a Waka account join as a member. Reset or disable a leaked link. The old link stops working immediately and existing members stay. When someone leaves or is removed, the link turns off automatically.
 - The Invites tab shows roles, senders and expiration dates. Admins can copy links, revoke invitations or resend by email if configured. Pending invitations lapse when the sender loses admin rights or leaves, or when the recipient leaves or is removed.
 - Accepting: open the link. If you are signed out, sign in or create an account on that page and you are added when you return. An email invitation works only for the invited address; signed in with another account, you are asked to switch. You can also decline an invitation.
