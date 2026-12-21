@@ -1,5 +1,5 @@
 import type { Fields } from "../slack/assertions";
-import { id, type Case, type Session } from "./fixture";
+import { id, inSession, type Case, type Session } from "./fixture";
 
 // At direct boundaries use the shipped schema and definition. Eve supplies these
 // callbacks in native runs. The tests only replace transport or sandbox I/O.
@@ -24,7 +24,8 @@ export function tool<T = Fields>(f: Case, session: Session, definition: { inputS
     response: (responder: Session, interactionId: string, attributes: Fields = {}) => def.approval.response({ ...ctx,
       request: { callId, interactionId, toolInput: parsed, principal: session.auth.current },
       response: { decision: "approve", principal: { ...responder.auth.current, attributes: { ...responder.auth.current.attributes, ...attributes } } } }),
-    execute: (approved = false) => def.execute(parsed, { ...ctx, ...(approved && { approval: { decision: "approve" } }) }),
+    execute: (approved = false) => inSession(session, (_, current) =>
+      def.execute(parsed, { ...ctx, session: current, ...(approved && { approval: { decision: "approve" } }) })),
   };
 }
 
