@@ -107,6 +107,11 @@ export function installTypedApprovals(input: {
     event: { data: { interactionId: string; request?: { kind?: string; prompt?: string; options?: readonly ApprovalOption[] } } },
     ctx: EventCtx,
   ) => {
+    if (ctx.session?.auth?.current?.attributes.scheduledOccurrenceId && event.data.request?.kind === "budget") {
+      // The SDK checks its prompt queue on every commit until cancellation. Suppress this prompt throughout.
+      ctx.state.shownPromptId = event.data.interactionId;
+      return;
+    }
     const userId = ctx.session?.auth?.current?.attributes.userId;
     const fallback = typeof userId === "string" ? await memberLocale(userId) : "en";
     const locale = inferApprovalLocale(event.data.request?.prompt, fallback);

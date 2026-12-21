@@ -415,7 +415,7 @@ test("scheduled hook uses session.auth.current, preserves shared personal sessio
       cancel: (reason?: string) => cancelled.push(reason ?? ""),
     } as never;
 
-    await pausedHandler({ data: {} } as never, ctx);
+    await pausedHandler({ data: { turnId: "turn", awaiting: [] } } as never, ctx);
     assert.equal(cancelled.length, 1);
     assert.match(cancelled[0], /Telegram chat/);
     assert.equal(ended.length, 0);
@@ -466,6 +466,73 @@ test("scheduled hook uses session.auth.current, preserves shared personal sessio
     assert.deepEqual(ended, ["Scheduled run settled."]);
     const row = await db.query.message.findFirst({ where: { id: segmentId } }).then(requireRow);
     assert.equal(row.status, "done");
+  }
+});
+
+test("only a scheduled budget pause records the usage limit and sends one notice in either settlement order", async t => {
+  t.mock.property(process, "env", { ...process.env, TELEGRAM_BOT_TOKEN: "test" });
+  const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/channels"));
+  const { ContextContainer, contextStorage } = requireEve("#context/container.js");
+  const { SessionKey } = requireEve("#context/keys.js");
+  const { emptySessionView, foldLine } = requireEve("#protocol/session-projection/fold.js");
+  const { snapshotOf } = requireEve("#protocol/session-projection/session-view.js");
+  const adapter = Reflect.get(telegramChannel, "adapter");
+  const chat = await ensureChat({ platform: "telegram", channelId: telegramThreadId(telegramUserId),
+    threadRootId: memberId, organizationId: orgId, chatType: "p2p" });
+  const at = new Date(Math.floor(Date.now() / 60_000) * 60_000 - 60_000);
+  for (const [kind, hookFirst, locale, expected] of [
+    ["budget", true, "en", /usage limit.*smaller.*admin/],
+    ["budget", false, "zh", /用量上限.*拆.*管理员/],
+    ["budget", true, "de", /Nutzungslimit.*kleinere.*Admin/],
+    ["approval", true, "en", /hit an error/],
+  ] as const) {
+    await db.update(tables.user).set({ locale }).where(eq(tables.user.id, userId));
+    const reminder = await createReminder({
+      organizationId: orgId, createdByUserId: userId, chatId: chat.id, title: "Digest", instruction: "Check.",
+      visibility: "personal", timeZone: "UTC", schedule: { kind: "once", at: at.toISOString().slice(0, 16) },
+      now: new Date(at.getTime() - 60_000),
+    });
+    const jobs: Parameters<Parameters<typeof dispatchDueReminders>[0]>[0][] = [];
+    await dispatchDueReminders(async job => { jobs.push(job); }, undefined, { reminderIds: [reminder.id] });
+    const current = jobs[0].auth;
+    const id = String((current.attributes as Record<string, unknown>).scheduledSegmentId);
+    const row = () => db.query.message.findFirst({ where: { id } }).then(requireRow);
+    const turnId = "turn";
+    const paused = { type: "turn.paused", data: { turnId, awaiting: [{ interactionId: "pending" }] } } as const;
+    const facts = [
+      { type: "turn.started", data: { turnId, follows: null, cause: { deliveryId: "delivery" } } },
+      { type: "interaction.opened", data: { interactionId: "pending", subject: { turnId }, request: { kind, prompt: "Continue?" } } },
+      paused,
+    ] as const;
+    const view = emptySessionView();
+    for (const fact of facts) foldLine(view, { facts: [fact] }, view.position, { retention: "operational" });
+    const session = { sessionId: "test", auth: { current } };
+    const context = new ContextContainer();
+    context.set(SessionKey, session);
+    const notices: string[] = [];
+    const telegram = { chatId: telegramUserId, async post(text: string) { notices.push(text); return { id: "notice" }; } };
+    const channelCtx = { session, view, state: {}, telegram };
+    if (kind === "budget") {
+      await contextStorage.run(context, () => adapter["interaction.opened"](facts[1], channelCtx));
+      assert.deepEqual(notices, [], "a scheduled run cannot answer a continuation prompt");
+    }
+    const cancel = t.mock.fn();
+    const ctx = { session, view: snapshotOf(view), cancel } as never;
+    await scheduledHook.events["turn.paused"]!(paused, ctx);
+    assert.equal(cancel.mock.callCount(), 1);
+    assert.equal((await row()).error, kind === "budget" ? "turn_limit_reached" : null);
+
+    const settled = { type: "turn.settled", data: { turnId, outcome: "cancelled" } } as const;
+    const hook = () => scheduledHook.events["turn.settled"]!(settled, ctx);
+    const channel = () => contextStorage.run(context, () => adapter["turn.settled"](settled, channelCtx));
+    if (hookFirst) await hook();
+    await Promise.all([channel(), channel()]);
+    if (!hookFirst) await hook();
+    assert.equal((await row()).status, "failed");
+    assert.equal((await row()).error, kind === "budget" ? "turn_limit_reached" : "eve_turn_cancelled");
+    assert.equal(notices.length, 1);
+    assert.match(notices[0], /Digest/);
+    assert.match(notices[0], expected);
   }
 });
 

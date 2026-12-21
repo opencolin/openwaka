@@ -489,6 +489,13 @@ test("an internal approval stays in the thread", async t => {
   assert.equal(f.notices.length, 0);
 });
 
+test("Slack does not ask to continue a scheduled run at its usage limit", async t => {
+  const f = await fixture(t, "en", false, "CROOM", false, true);
+  Object.assign(f.tool.session.auth.current.attributes, { scheduledOccurrenceId: "occurrence" });
+  await f.emit("interaction.opened", { ...approval, request: { ...approval.request, kind: "budget" } });
+  assert.equal(f.posts.length + f.all("chat.postMessage").length + f.notices.length, 0);
+});
+
 for (const native of [false, true]) {
   test(`external approvals open and settle only in the DM ${native ? "with" : "without"} im:write`, async t => {
     const f = await fixture(t);

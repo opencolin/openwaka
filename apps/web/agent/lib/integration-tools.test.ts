@@ -21,7 +21,7 @@ import { conversationKey, suggestedBudgetMicros } from "./aisa-budget";
 import { memberAuth, whatsappAuth } from "./whatsapp-auth";
 import { slackRoomFixture } from "./slack-room-fixture";
 import { sessionIdentity } from "./identity";
-import { record } from "./tool-support";
+import { CALL_FAILED, record } from "./tool-support";
 import dynamicAisa, { aisaTools } from "../tools/aisa";
 import { connectorTools } from "../tools/connectors";
 import { redactResponse, teamMcpConnections } from "../connections/mcp";
@@ -903,6 +903,59 @@ test("AIsa locates rejected inputs without reflecting messages, credentials or a
     ["forecast", 1, "city", "invalid_arguments"], ["forecast", 2, undefined, "rate_limited"],
   ]);
   assert.match(String(record(result.calls?.[1])?.message), /do not retry automatically/);
+});
+
+test("AIsa quotes and runs show only bounded, redacted reasons for provider and lookup failures", async t => {
+  const orgId = randomUUID();
+  await db.insert(tables.organization).values({ id: orgId, name: "Lookup", slug: orgId });
+  const ctx = context(await member(orgId));
+  const env = { NODE_ENV: "test", AISA_API_KEY: "fixture.key" } as const;
+  const input = { calls: [{ tool: "forecast", arguments: {} }] };
+  let error: unknown;
+  t.mock.method(globalThis, "fetch", async () => {
+    const item = error === undefined
+      ? { successful: true, data: { currency: "USD", estimated_cost_micros_usd: 100 } }
+      : { successful: false, error };
+    return Response.json({ id: 1, result: { structuredContent: { results: [{ call_id: "c1", ...item }] } } });
+  });
+  const { aisa_quote } = aisaTools(env)!;
+  const output = await aisa_quote.execute(input, ctx);
+  const quote = { callId: "q", name: "aisa_quote", kind: "tool", label: "Quote", state: "completed", input, output } as CallObservation;
+  const { aisa_run } = aisaTools(env, [quote])!;
+  async function check(reason: unknown, code: string, expected: string | RegExp) {
+    error = reason;
+    const result = await aisa_run.execute(input, ctx);
+    assert.ok("calls" in result);
+    const item = result.calls?.[0];
+    assert.ok(item && !item.ok);
+    assert.equal(item.error, code);
+    if (typeof expected === "string") assert.equal(item.message, expected);
+    else assert.match(item.message, expected);
+    assert.ok(item.message.length <= 200 && item.message.isWellFormed());
+    assert.doesNotMatch(JSON.stringify(result), /fixture|private|hidden/);
+    await assert.rejects(async () => aisa_quote.execute(input, ctx), {
+      message: `AIsa could not quote item #1 (forecast, ${code}). ${item.message}`,
+    });
+  }
+  await check("  Missing\n  required\t header  ", "aisa_failed", "Missing required header");
+  await check({ code: "not_found", message: "No listing for\nthis region. Bearer hidden" }, "not_found", /^No listing for this region\./);
+  await check({ message: " ", detail: "Rejected fixture.key sk-hidden ak-hidden api_key=hidden https://private:hidden@example.test/path" }, "aisa_failed", /^Rejected .*example\.test\/path/);
+  await check({ details: { message: "Unsupported market. " + "x".repeat(300) } }, "aisa_failed", "Unsupported market. " + "x".repeat(180));
+  await check({ message: "Denied. Authorization: Basic hidden\nCookie: one=hidden; two=private" }, "aisa_failed", /^Denied\./);
+  await check({ message: 'Denied. {"token":"hidden", "password": "hidden private"} x-api-key: hidden apikey=hidden secret=private' }, "aisa_failed", /^Denied\./);
+  await check({ message: 'Denied. {"token":"Bearer hidden","password": "private value"}' }, "aisa_failed", /^Denied\./);
+  await check({ message: "x".repeat(192) + " fixture.key" }, "aisa_failed", /^x{192}/);
+  await check("fixture.key", "aisa_failed", CALL_FAILED);
+  await check({ details: { other: "private" } }, "aisa_failed", CALL_FAILED);
+  for (const cause of [{ status: 401 }, { status: 403 }, { type: "authentication" }, { type: "permission" }]) {
+    await check({ ...cause, message: "private" }, "aisa_unavailable", CALL_FAILED);
+  }
+  for (const cause of [{ type: "payment" }, { status: 402 }]) {
+    await check({ ...cause, message: "private" }, "insufficient_balance", CALL_FAILED);
+  }
+  for (const cause of [{ status: 429, code: "not_found" }, { type: "rate_limit" }, { code: "rate_limited" }]) {
+    await check({ ...cause, message: "private" }, "rate_limited", /do not retry automatically/);
+  }
 });
 
 test("aisa_run saves image bytes before projection and preserves confirmed charges on a failed save", async t => {

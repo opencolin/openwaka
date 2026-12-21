@@ -222,6 +222,14 @@ test("a team scheduled task delivers its web file to the recipient's private wor
 });
 
 test("web sends one localized failure notice per occurrence, even when the first delivery fails", async (t) => {
+  const limited = await dueRun();
+  const notices: string[] = [];
+  await settleWebScheduledRun(limited.sent.auth, "SESSION_USAGE_LIMIT_REACHED", "", async ({ text }) => { notices.push(text); });
+  assert.equal((await limited.row()).error, "turn_limit_reached");
+  assert.deepEqual(notices, [
+    "A tarefa “Stock <check>” atingiu o limite de uso desta execução. Divida a tarefa em etapas menores ou peça a um administrador para aumentar o limite.",
+  ]);
+
   const failedTurn = await dueRun();
   const id = (await failedTurn.row()).id;
   await db.update(tables.message).set({ error: "credits_exhausted" }).where(eq(tables.message.id, id)).returning().then(([row]) => requireRow(row));

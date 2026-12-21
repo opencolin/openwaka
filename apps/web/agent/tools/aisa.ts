@@ -251,22 +251,40 @@ function rpcResult(text: string, isSse: boolean) {
 function failure(value: unknown) {
   const error = record(value);
   if (error?.type === "payment" || error?.status === 402) return "insufficient_balance";
-  if (error?.type === "authentication" || error?.type === "permission") return "aisa_unavailable";
+  if (error?.type === "authentication" || error?.type === "permission" || error?.status === 401 || error?.status === 403) return "aisa_unavailable";
   if (error?.type === "validation" || error?.code === "invalid_arguments") return "invalid_arguments";
-  if (error?.code === "not_found") return "not_found";
   if (error?.type === "rate_limit" || error?.code === "rate_limited" || error?.status === 429) return "rate_limited";
+  if (error?.code === "not_found") return "not_found";
   return "aisa_failed";
+}
+
+function rejectionSummary(reason: unknown, apiKey: string) {
+  const source = record(reason);
+  for (const value of [reason, source?.message, source?.detail, record(source?.details)?.message]) {
+    if (typeof value !== "string") continue;
+    // Redact before clipping. An authorization or cookie header can contain several credentials.
+    const text = (apiKey ? value.replaceAll(apiKey, "[redacted]") : value)
+      .replace(/:\/\/[^\s/?#]+@/g, "://")
+      .replace(/\b(?:authorization|cookie)["']?\s*[:=]\s*[^\r\n]*/gi, "[redacted]")
+      .replace(/\b(?:Bearer\s+|(?:sk|ak)-)[^\s"',;&]+/gi, "[redacted]")
+      .replace(/(?:\b|_)(?:x-api-key|api[_-]?key|token|secret|password)["']?\s*[:=]\s*(?:"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|[^\s&,;]+)/gi, "[redacted]")
+      .replace(/\s+/g, " ").trim();
+    const summary = text.slice(0, 200).replace(/[\uD800-\uDBFF]$/, "");
+    if (/[\p{L}\p{N}]/u.test(summary.replaceAll("[redacted]", ""))) return summary;
+  }
+  return CALL_FAILED;
 }
 
 function itemFailure(call: Batch["calls"][number], index: number, reason: unknown, apiKey: string) {
   const error = failure(reason);
   const source = record(reason);
   const field = source?.field ?? record(source?.details)?.field;
-  // Only reflect a short, known argument name. Provider messages can echo secrets or entire requests.
+  // Only reflect a short, known argument name.
   const safe = typeof field === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field) &&
     Object.hasOwn(call.arguments, field) && !field.includes(apiKey);
   const message = error === "rate_limited" ? "Temporarily unavailable. Report the gap and do not retry automatically."
     : error === "invalid_arguments" ? "Call aisa_get_schema for the complete current schema, even after a partial search result. Correct the indicated field before quoting again."
+    : error === "aisa_failed" || error === "not_found" ? rejectionSummary(reason, apiKey)
     : CALL_FAILED;
   return { tool: call.tool.replaceAll(apiKey, "[redacted]"), itemIndex: index + 1,
     ...(safe ? { field } : {}), error, message };

@@ -332,6 +332,7 @@ const defaultSettled = handlers["interaction.settled"];
 handlers["interaction.opened"] = async (event, ctx) => {
   resetTelegramProgressForInteraction(ctx.state);
   const { interactionId, request, subject } = event.data;
+  if (request?.kind === "budget" && isScheduledTelegramTurn(ctx.session?.auth?.current)) return;
   if (request?.kind === "approval" && typeof request.prompt === "string") {
     if (ctx.state.wakaPendingApprovals?.[interactionId]) return;
     const member = signInMember(ctx.session?.auth?.current?.attributes);

@@ -34,7 +34,7 @@ Deduction spends the grants in this order: grants that expire, earliest expiry f
 - `WAKA_TURN_USD_LIMIT` (default 1): what one turn spends since it started or since its last approval ([turn-limits.ts](../apps/web/agent/lib/turn-limits.ts)).
 - `WAKA_TURN_MINUTES_LIMIT` (default 15): how long one turn has worked since it started or since a member last answered one of its prompts. It also bounds a step that the runtime replays after a crash or timeout, whose lost calls Eve's usage totals no longer include.
 
-A scheduled run cannot be asked, so it fails at a cap (`SESSION_USAGE_LIMIT_REACHED`), or is cancelled as needing input when it runs in a chat's session. See [agent.md](agent.md#entry-point).
+Scheduled runs stop at any of these limits. The [failure notice](scheduled-tasks.md#delivery) suggests splitting the task into smaller steps or asking an admin to raise the limit.
 
 With `WAKA_MODEL_BASE_URL` no cost is reported, so the two USD caps never pause a turn; `WAKA_TURN_MINUTES_LIMIT` still does ([env.md](deploy/env.md)).
 

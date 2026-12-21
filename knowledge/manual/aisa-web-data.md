@@ -39,7 +39,7 @@ The budget applies only to you in this conversation or Slack thread for seven da
 - Scheduled tasks cannot answer approvals on the spot. By default, a lookup that would bring the run above US$0.30 is refused in a scheduled run unless you pre-approve a per-run AIsa data budget on that task when creating or editing it. Setting the task's budget to US$0.00 blocks paid or uncapped lookups on it.
 - With billing on, Waka refuses a lookup whose quote is more than the team's remaining credits and tells you the team does not have enough credits. When the balance reaches zero, Waka cannot take requests until credits are added. Admins get a link to the Billing page; other members are asked to contact an admin.
 - If a paid call times out, it may still have run and been charged. In chat and in budgeted scheduled runs, Waka blocks retrying the same timed-out call and pauses further paid calls after two uncapped timed-out batches in the same run.
-- If the data service rejects a call, Waka says it could not check rather than guessing.
+- If a service rejects a lookup or a price request, Waka can explain why when the service gives a reason it can share. Otherwise, Waka tells you what it could not verify.
 
 ## Common misconceptions
 

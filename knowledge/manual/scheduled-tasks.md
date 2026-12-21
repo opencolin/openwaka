@@ -35,7 +35,8 @@ Available in signed-in web chat, linked WhatsApp, Telegram and iMessage chats, S
 - Cancel: permanent, after approval. To stop for now, pause; missed slots are skipped.
 - Email: when email is set up, a task that delivers to web chat also emails you the start of each new result and a notice when a run fails. See [Emails from Waka](email-notifications.md).
 - Use Run now again within a minute and Waka may show the same run and its result. Wait a minute before trying again. The Runs tab refreshes an unfinished selection for up to two minutes. Only active tasks you can still manage can run.
-- If a Telegram run fails, open Chat apps from its history. Relink your account if disconnected. If the bot is missing, ask an admin to configure it.
+- If a run hits its usage limit, Waka stops and sends a notice. Split the task into smaller steps or ask an admin to raise the limit.
+- If delivery to Telegram fails, open Chat apps from the run history. Relink your account or ask an admin to set up the bot.
 - Export CSV downloads the latest 50 runs plus the selected run if it is older. For web chat, run history shows the filenames of delivered files and PDF exports. For Slack and private messaging chats it shows status and reason only, with messages and filenames hidden.
 - Editing another field keeps the exact budget. You can enter up to six decimal places in USD. A copy of a future one-off keeps its original instant. If a clock change makes that time ambiguous, check the zone shown in the form.
 

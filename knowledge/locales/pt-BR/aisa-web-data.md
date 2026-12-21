@@ -2,7 +2,7 @@
 id: aisa-web-data
 title: Dados da web em tempo real e chamadas pagas da AIsa
 summary: A Waka busca na web por conta própria e usa chamadas pagas da AIsa para dados em tempo real (empresas, preços, redes sociais, finanças) e para gerar imagens ou vídeos, informando o preço antes.
-source: 35a0e7c0891c
+source: 2f2464284a4d
 ---
 
 ## O que faz
@@ -33,7 +33,7 @@ O orçamento vale só para você nesta conversa ou thread do Slack por sete dias
 - Tarefas agendadas não podem responder a aprovações na hora. Por padrão, consultas que levariam a execução acima de US$ 0,30 são recusadas em execuções agendadas, a menos que você pré-aprove um orçamento de dados AIsa por execução ao criar ou editar a tarefa. Definir o orçamento da tarefa como US$ 0,00 bloqueia consultas pagas ou sem teto garantido.
 - Com a cobrança ativada, a Waka recusa uma consulta cujo orçamento passa dos créditos que restam à equipe e avisa que a equipe não tem créditos suficientes. Quando o saldo chega a zero, a Waka não aceita pedidos até que créditos sejam adicionados. Admins recebem um link para a página "Cobrança"; os outros membros são orientados a falar com um admin.
 - Se uma chamada paga passar do tempo limite, ela pode ter rodado e sido cobrada mesmo assim. No chat e em execuções agendadas com orçamento, a Waka bloqueia repetir a mesma chamada que atingiu o tempo limite e interrompe novas chamadas pagas após dois lotes sem teto com tempo limite excedido na mesma execução.
-- Se o serviço de dados rejeitar uma chamada, a Waka diz que não conseguiu verificar em vez de chutar.
+- Se um serviço recusar uma consulta ou um pedido de preço, a Waka pode explicar o motivo quando o serviço fornecer uma explicação que possa ser compartilhada. Caso contrário, a Waka informa o que não conseguiu verificar.
 
 ## Equívocos comuns
 

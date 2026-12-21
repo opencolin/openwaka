@@ -490,6 +490,7 @@ const slack = slackChannel({
       },
       async "interaction.opened"(event, ctx, next) {
         const attrs = ctx.session.auth.current?.attributes;
+        if (attrs?.scheduledOccurrenceId && event.data.request.kind === "budget") return;
         const userId = attrs?.userId;
         const fallback = typeof userId === "string" ? await memberLocale(userId) : "en";
         const request = event.data.request;

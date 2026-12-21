@@ -223,6 +223,33 @@ test("Telegram only accepts the offered budget on its own message and removes al
   assert.equal(await click(data), undefined);
 });
 
+test("the Chat SDK skips the usage prompt only for a scheduled run", async t => {
+  const { active } = await whatsappForTest(t, "104");
+  const adapter = Reflect.get(active.channel, "adapter");
+  const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/channels"));
+  const { ContextContainer, contextStorage } = requireEve("#context/container.js");
+  const { SessionKey } = requireEve("#context/keys.js");
+  const { emptySessionView, foldLine } = requireEve("#protocol/session-projection/fold.js");
+  const view = emptySessionView();
+  const line = { facts: [{ type: "interaction.opened", data: { interactionId: "limit", subject: { turnId: "turn" },
+    request: { kind: "budget", prompt: "Continue?" } } }] };
+  foldLine(view, line, view.position, { retention: "operational" });
+  const post = t.mock.fn(async () => ({ id: "prompt" }));
+  const thread = { id: "whatsapp:104:200", adapter: active.whatsapp, post };
+  for (const scheduledOccurrenceId of ["occurrence", undefined]) {
+    const context = new ContextContainer();
+    const session = { sessionId: "test", auth: { current: { attributes: { scheduledOccurrenceId } } } };
+    context.set(SessionKey, session);
+    const ctx = { state: {}, thread, view, session };
+    await contextStorage.run(context, async () => {
+      await adapter["interaction.opened"](line.facts[0], ctx);
+      await adapter.committed(line, ctx);
+      await adapter.committed({ facts: [{ type: "turn.paused", data: { turnId: "turn", awaiting: [{ interactionId: "limit" }] } }] }, ctx);
+    });
+    assert.equal(post.mock.callCount(), scheduledOccurrenceId ? 0 : 1);
+  }
+});
+
 test("WhatsApp numbered budget replies require the displayed offer and keep denial in third position", async t => {
   const { active } = await whatsappForTest(t, "103");
   const adapter = Reflect.get(active.channel, "adapter");

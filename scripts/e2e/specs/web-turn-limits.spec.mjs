@@ -17,7 +17,7 @@ function lastUserText(prompt) {
 }
 
 /**
- * A fake AI Gateway. `plan(said, prompt)` returns { tool, cost, delayMs } for a `manual` tool call, or { text, cost }
+ * A fake AI Gateway. `plan(said, prompt)` returns { tool, cost, delayMs } for a tool call, or { text, cost }
  * for the reply. Every language-model request is recorded with the member text it answers.
  */
 async function startGateway(plan) {
@@ -37,7 +37,7 @@ async function startGateway(plan) {
     if (step.delayMs) await new Promise((resolve) => setTimeout(resolve, step.delayMs));
     const usage = { inputTokens: { total: 10, noCache: 10 }, outputTokens: { total: 5, text: 5 } };
     const parts = step.tool
-      ? [{ type: "tool-call", toolCallId: step.tool, toolName: "manual", input: JSON.stringify({ action: "list" }) }]
+      ? [{ type: "tool-call", toolCallId: step.tool, toolName: step.name ?? "manual", input: JSON.stringify(step.input ?? { action: "list" }) }]
       : [{ type: "text-start", id: "r" }, { type: "text-delta", id: "r", delta: step.text }, { type: "text-end", id: "r" }];
     parts.push({ type: "finish", finishReason: { unified: step.tool ? "tool-calls" : "stop" }, providerMetadata: { gateway: { cost: step.cost } }, usage });
     res.writeHead(200, { "content-type": "text/event-stream" }).end(parts.map(sse).join(""));
@@ -119,6 +119,39 @@ test("a turn pauses once it spends its own limit, continues on Approve, and the 
     await gateway.stop();
   }
 }, { timeout: 300_000 });
+
+test("a scheduled turn at its usage limit fails with one notice and no continuation prompt", async (t) => {
+  const owner = await t.user("Scheduled Limit Owner");
+  const team = await t.team(owner, "Scheduled Limit");
+  const instruction = "#e2e costly scheduled check";
+  const gateway = await startGateway((said, prompt) => said.includes(instruction) && !prompt.includes("limit-step")
+    ? { tool: "limit-step", name: "list_docs", input: {}, cost: "1.20" } : { text: "Unexpected continuation.", cost: "0.001" });
+  let web;
+  try {
+    web = await startTurnLimitWeb(t, gateway, { WAKA_TURN_USD_LIMIT: "1" });
+    const path = `/api/orgs/${team.id}/reminders`;
+    const { reminder } = await t.api(owner, path, {
+      method: "POST",
+      body: { title: "Digest", instruction, schedule: { kind: "interval", everyMinutes: 60 }, platform: "web" },
+    });
+    await t.api(owner, `${path}/${reminder.id}/run`, { method: "POST" });
+    const tick = await fetch(web.url + "/eve/v1/dev/schedules/reminders", { method: "POST" });
+    t.assert.equal(tick.status, 200, await tick.text());
+    const messages = await t.waitFor(async () => {
+      const { messages } = await t.api(owner, "/eve/v1/web");
+      return messages.length > 0 && messages;
+    }, { timeout: 60_000, message: "scheduled limit notice" });
+    t.assert.equal(messages.length, 1);
+    t.assert.match(messages[0].parts[0].text, /Digest.*usage limit.*smaller steps.*admin/);
+    const run = (await t.api(owner, path)).items.find(item => item.id === reminder.id).runs[0];
+    t.assert.equal(run.status, "failed");
+    t.assert.equal(run.reason, "turn_limit_reached");
+    t.assert.equal(gateway.requests.filter(said => said.includes(instruction)).length, 1);
+  } finally {
+    await web?.stop();
+    await gateway.stop();
+  }
+}, { timeout: 180_000 });
 
 test("a turn that works past its time limit pauses, and an approval restarts the clock", async (t) => {
   const owner = await t.user("Turn Time Owner");
