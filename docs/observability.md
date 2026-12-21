@@ -165,7 +165,7 @@ Use the same project for both so a visit and its conversions join up. Without a 
 | --- | --- | --- |
 | `$pageview`, `$pageleave` | Browser | Page load and client navigation. |
 | `waka_entry_clicked` | Browser | A public landing-page entry button. Properties: `signed_in`, `placement` (`navigation`, `hero`, `use_cases`, `getting_started`, `bottom`, `pricing`), `destination` (the link’s first page, such as `/chat` or `/login`). Signed-out clicks include `post_login_destination` for the intended page after sign-in. Both use page categories without prompts, query strings or fragments. |
-| `waka_signed_up` | Server | A web user is created. Sets the person property `email`. The event UUID is also `event_id`, `method` is `google`, `aisa`, `email_otp`, `password` or `other`, and the timestamp is the account creation time. See [Google Ads attribution](#google-ads-attribution). |
+| `waka_signed_up` | Server | A web user is created. Sets the person property `email`. The event UUID is also `event_id`, `method` is `google`, `aisa`, `email_otp`, `password` or `other`, and the timestamp is the account creation time. See [Google Ads](#google-ads-attribution) and [Meta Ads](#meta-ads-attribution). |
 | `waka_signed_in` | Server | A session is created, including OAuth. |
 | `waka_team_created` | Server | A team is created, including the automatic first team. Properties: `org_id`. |
 | `waka_member_invited` | Server | A team member sends an email invitation. Properties: `org_id`, `method` (`email`). |
@@ -287,11 +287,28 @@ Use a link's change or reconnect property for relinking. Derive setup milestones
 
 ### Google Ads attribution
 
-Set `WAKA_GOOGLE_ADS_ATTRIBUTION=1` and server PostHog credentials at build time and runtime. No Google Ads script runs. The [public site](../apps/web/components/landing/google-ads-consent.tsx) asks signed-out visitors arriving with a valid click whether to allow attribution. Only **Allow** writes a host-only, SameSite=Lax cookie scoped to `/api/auth` (Secure on HTTPS), so a Google or AIsa redirect can return to the same host. Declining clears any pending click. Do Not Track and Global Privacy Control suppress the prompt and attribution at sign-up. The browser SDK masks personal campaign parameters on Google click URLs before saving them, and removes Google click fields from browser events. The landing request time in the browser is the best available approximation of the ad click time.
+Set `WAKA_GOOGLE_ADS_ATTRIBUTION=1` and server PostHog credentials at build time and runtime. No Google Ads script runs. The [public site](../apps/web/components/landing/ad-consent.tsx) asks signed-out visitors arriving with a valid click whether to allow attribution. Only **Allow** writes a host-only, SameSite=Lax cookie scoped to `/api/auth` (Secure on HTTPS), so a Google or AIsa redirect can return to the same host. Declining clears that platform's pending click only. Do Not Track and Global Privacy Control suppress the prompt and attribution at sign-up. The browser SDK masks personal campaign parameters on Google and Meta click URLs and removes click fields from browser events. The landing request time in the browser is the best available approximation of the ad click time.
 
 The [sign-up hook](../apps/web/lib/auth/auth.ts) sends one of `gclid`, `gbraid` or `wbraid` (in that order) and `click_time` (UTC ISO 8601) directly on the event. It saves the [attribution](../apps/web/lib/analytics/attribution.ts) against the new user ID in `chat_state_cache` until 90 days after landing. Expired entries are ignored and pruned on subsequent attributed sign-ups and payments. Account deletion removes the association. Signing in clears the pending cookie without changing an existing account's attribution.
 
 For a [PostHog Google Ads destination](https://posthog.com/docs/data-pipelines/destinations/google-ads), use separate offline actions and filter on `product = waka` and a supported click ID **on the event**. Set the three click inputs to `{event.properties.gclid}`, `{event.properties.gbraid}` and `{event.properties.wbraid}`. Remove the destination's person-property defaults, including the email input, and keep the phone input empty. Map the event timestamp to conversion time. For registration use `waka_signed_up` and `event_id`. For purchases use `waka_payment_received` with `kind` in `subscription_started`, `top_up`, mapping `transaction_id`, `value` and `currency_code`. Only the buyer's own click qualifies. Organic events, payments without a known buyer, renewals, upgrades and automatic top-ups have no click properties. Do not enable forwarding for test projects.
+
+### Meta Ads attribution
+
+The [Meta Ads source](https://posthog.com/docs/data-pipelines/sources/meta-ads) imports spend and performance into PostHog. Select the ad account ID there, leave the platform attribution settings at their defaults and verify the account, currency, time zone and first `campaign_stats` sync. Use consistent UTM campaign tags on landing links for reporting. Connecting the source does not forward events to Meta.
+
+Set `WAKA_META_ADS_ATTRIBUTION=1` with server PostHog credentials at build time and runtime. A single valid `fbclid` uses the same consent, privacy and 90-day retention rules as Google, with its own cookie and cache entry. Waka sends `fbc` (`fb.1.<landing milliseconds>.<original click ID>`) and `click_time` on the existing sign-up and eligible buyer payment events. This retention limit does not change Meta's attribution window. A `fbclid` by itself does not prove paid traffic.
+
+Google click parameters take precedence on mixed links. Partner links do not trigger a Meta prompt. If both platforms have separate approved visits, the most recent valid landing wins at sign-up (Google on a tie). Signing in consumes both pending cookies. An event never carries both platforms' IDs. Disabling a channel stops attaching its click to payments without reassigning them.
+
+For optional [Meta Ads Conversions](https://posthog.com/docs/data-pipelines/destinations/meta-ads), configure the Pixel/Dataset ID and access token in PostHog. Filter on `product = waka` and **event** `fbc` present. Set action source to `website` and map `{event.properties.fbc}` to user data `fbc` without hashing. Remove person-property defaults and never forward the whole payload. Use the event timestamp in Unix seconds and map:
+
+| Waka event | Meta event | Event ID | Additional fields |
+| --- | --- | --- | --- |
+| `waka_signed_up` | `CompleteRegistration` | `event_id` | Use the same Pixel ID and event name as the browser for deduplication. |
+| `waka_payment_received` with `kind` of `subscription_started` or `top_up` | `Purchase` | `transaction_id` | `value` and `currency_code` → `value` and `currency`. |
+
+Use Meta Test Events to validate the destination before live delivery. The app does not send conversions directly to the Conversions API or confirm acceptance by Meta.
 
 ### Deploy clicks
 
@@ -335,7 +352,9 @@ Before PostHog's first pageview the browser reads the current session ([browser-
 
 ## Meta Pixel
 
-`NEXT_PUBLIC_META_PIXEL_ID` (a numeric Meta Pixel ID, inlined at build time) mounts the Meta Pixel base snippet in `<head>`, tracks App Router `PageView` transitions, and fires `CompleteRegistration` once after a new public account signs up (signaled by a short-lived `waka_meta_reg` cookie set on user creation and cleared immediately on the client). Leaving it unset or non-numeric renders no script, cookie or `<noscript>` beacon. Published and private Docs (`/p/*`), 404 pages, and token-bearing routes (`/invite/*`, `/join/*`, `/connect/*`, `/connector/callback`, plus `/login?next=` targets pointing to them) never load the pixel or emit registration events. Redeploy after changing the variable.
+`NEXT_PUBLIC_META_PIXEL_ID` is the numeric Pixel/Dataset ID, inlined at build time. Standalone, it mounts the base snippet in `<head>`, tracks App Router `PageView` transitions and fires `CompleteRegistration` once after public sign-up. With [Meta Ads attribution](#meta-ads-attribution) enabled, there is no automatic snippet or `<noscript>` beacon. Pixel starts only on **Allow** for Meta or on the return from a Meta-attributed sign-up. The client consumes the short-lived `waka_meta_reg` cookie once, passing the same `eventID` as the PostHog sign-up instead of a standalone flag.
+
+No valid Pixel ID means no Pixel script, registration cookie or beacon. Published and private Docs (`/p/*`), 404 pages, and token-bearing routes (`/invite/*`, `/join/*`, `/connect/*`, `/connector/callback`, plus `/login?next=` targets pointing to them) never load the pixel or emit registration events. Redeploy after changing the variable.
 
 ## Real-user performance
 

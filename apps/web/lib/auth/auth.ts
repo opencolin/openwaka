@@ -37,7 +37,7 @@ import { createDubClient, dubPlugin, qualifyDubLead } from "../analytics/dub";
 import { captureProductEvent } from "../analytics/product-server";
 import { captureConversion, conversionId } from "../analytics/server";
 import { signupAttribution } from "../analytics/attribution";
-import { GOOGLE_CLICK_COOKIE, GOOGLE_CLICK_PATH } from "../analytics/google-click";
+import { CLICK_COOKIES, CLICK_PATH } from "../analytics/ad-click";
 import { bestEffortNotice, sendNotice } from "../notification-emails";
 import { META_PIXEL_REGISTRATION_COOKIE, metaPixelId } from "../analytics/meta-pixel";
 import { isPublicDestination, isPublicRegistration } from "../analytics/private-links";
@@ -326,12 +326,13 @@ function buildAuth(passwordSignIn: boolean) {
               : ctx?.params?.id === "google" || ctx?.params?.id === "aisa" ? ctx.params.id : "other";
             const uuid = conversionId("waka_signed_up", user.id);
             // The provider's Referer cannot tell an invitation callback from a public sign-up.
-            const raw = ctx?.getCookie(GOOGLE_CLICK_COOKIE);
-            const oauth = raw && (method === "google" || method === "aisa") ? await getOAuthState() : null;
+            const google = ctx?.getCookie(CLICK_COOKIES.google);
+            const meta = ctx?.getCookie(CLICK_COOKIES.meta);
+            const oauth = (google || meta) && (method === "google" || method === "aisa") ? await getOAuthState() : null;
             const publicReturn = !oauth || isPublicDestination(oauth.newUserURL || oauth.callbackURL, authBaseURL());
             const click = publicReturn && !isPlaceholderEmail(user.email) && isPublicRegistration(headers)
               && headers?.get("sec-gpc") !== "1" && headers?.get("dnt") !== "1"
-              ? await signupAttribution(user.id, raw, user.createdAt) : undefined;
+              ? await signupAttribution(user.id, { google, meta }, user.createdAt) : undefined;
             captureConversion("waka_signed_up", user.id, user.email, {
               event_id: uuid, method, ...click,
             }, { uuid, timestamp: user.createdAt });
@@ -339,9 +340,9 @@ function buildAuth(passwordSignIn: boolean) {
             if (
               ctx
               && metaPixelId(process.env.NEXT_PUBLIC_META_PIXEL_ID)
-              && isPublicRegistration(ctx.headers ?? ctx.request?.headers)
+              && (process.env.WAKA_META_ADS_ATTRIBUTION === "1" ? click?.fbc : isPublicRegistration(headers))
             ) {
-              ctx.setCookie(META_PIXEL_REGISTRATION_COOKIE, "1", {
+              ctx.setCookie(META_PIXEL_REGISTRATION_COOKIE, click?.fbc ? uuid : "1", {
                 path: "/",
                 maxAge: 600,
                 sameSite: "lax",
@@ -356,7 +357,9 @@ function buildAuth(passwordSignIn: boolean) {
         create: {
           after: async (session, ctx) => {
             // A returning account also consumes the click so it cannot follow a different person on this browser.
-            if (ctx?.getCookie(GOOGLE_CLICK_COOKIE)) ctx.setCookie(GOOGLE_CLICK_COOKIE, "", { path: GOOGLE_CLICK_PATH, maxAge: 0 });
+            for (const name of Object.values(CLICK_COOKIES)) {
+              if (ctx?.getCookie(name)) ctx.setCookie(name, "", { path: CLICK_PATH, maxAge: 0 });
+            }
             captureConversion("waka_signed_in", session.userId);
           },
         },

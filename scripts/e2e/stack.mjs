@@ -57,6 +57,8 @@ const BLANKED = [
   // Allow private networking only for this process's fake MCP (fake-mcp.mjs), configured by the extra below.
   "WAKA_MCP_ALLOW_PRIVATE",
   "WAKA_GOOGLE_ADS_ATTRIBUTION",
+  "WAKA_META_ADS_ATTRIBUTION",
+  "NEXT_PUBLIC_META_PIXEL_ID",
   "POSTHOG_KEY",
   "NEXT_PUBLIC_POSTHOG_KEY",
   "POSTHOG_HOST",
