@@ -19,11 +19,12 @@ export default defineEval<typeof config>({
 
       const link = `https://team.slack.com/archives/${f.rooms.private}/p${root?.ts.replace(".", "")}`;
       const next = f.models.length;
-      f.script = (_, i) => i === next ? [{ toolName: "post_to_slack_channel", input: { threadTs: link, text: "Totals confirmed." } }] : "Replied.";
-      const reply = await begin(f, "#e2e Reply to " + link + " with Totals confirmed.", { channel: f.rooms.dm });
+      const text = `<@${f.users.bob}> Totals confirmed.`;
+      f.script = (_, i) => i === next ? [{ toolName: "post_to_slack_channel", input: { threadTs: link, text } }] : "Replied.";
+      const reply = await begin(f, "#e2e Reply to " + link + " with " + text, { channel: f.rooms.dm });
       const replies = reply.posts.filter(m => m.channel === f.rooms.private);
       f.check(replies.length === 1 && replies[0].thread_ts === root?.ts &&
-        replies[0].text === "Totals confirmed.\n\n_From Alice Chen via Waka_", "DM request replies once in the linked channel thread");
+        replies[0].text === text + "\n\n_From Alice Chen via Waka_", "DM request preserves the mention in one attributed thread reply");
       f.check(reply.posts.some(m => m.channel === f.rooms.dm && m.text === "Replied."), "thread confirmation returns to the DM");
 
       for (const name of ["room", "connect"] as const) {

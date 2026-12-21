@@ -289,6 +289,27 @@ const SLACK_ANGLE_PIPE_TAG_RE = /^<(?:@[UW][A-Z0-9]{8,14}|#[CG][A-Z0-9]{8,14}|![
 const SLACK_USER_TAG_RE = /^<@([UW][A-Z0-9]{8,14})(?:\|[^>\r\n]+)?>/;
 const SLACK_LINK_TAG_RE = /^<(https?:\/\/[^\s<>|]+)(?:\|([^>\r\n]+))?>/i;
 
+export function slackMarkdownChunks(markdown: string) {
+  let text = linkifySlackMarkdown(markdown);
+  const parts: string[] = [];
+  const limit = SLACK_MARKDOWN_BLOCK_MAX_CHARS;
+  while (text.length > limit) {
+    let end = text.lastIndexOf("\n", limit - 1) + 1;
+    if (end < limit / 2) end = text.lastIndexOf(" ", limit - 1) + 1;
+    if (end < limit / 2) end = /[\uD800-\uDBFF]/.test(text[limit - 1]) ? limit - 1 : limit;
+    // A hard cut or a space in a display name can split a user tag.
+    const start = text.lastIndexOf("<@", end - 1);
+    if (start > 0) {
+      const tag = SLACK_USER_TAG_RE.exec(text.slice(start));
+      if (tag && start + tag[0].length > end) end = start;
+    }
+    parts.push(text.slice(0, end));
+    text = text.slice(end);
+  }
+  if (text) parts.push(text);
+  return parts;
+}
+
 type TableAlign = "left" | "center" | "right";
 type ParsedTable = {
   startLine: number;

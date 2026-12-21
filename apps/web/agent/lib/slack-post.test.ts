@@ -128,10 +128,20 @@ test("DM requests use joined channels, bounded name lookup and verified private 
   assert.equal(await f.tools(), null);
 });
 
+test("channel posts preserve Slack mentions and wrap only bare Slack user IDs", async t => {
+  const f = await setup(t, "DDM");
+  const text = "<@U0123ALEX> <@W01234SAM|Sam> @U0123RORY quoted “@Alex” @twitter_handle alex@example.com";
+  assert.equal((await f.send("#other", text)).status, "posted");
+  const [message] = f.all();
+  assert.equal(message.thread_ts, undefined);
+  assert.equal(message.markdown_text,
+    "<@U0123ALEX> <@W01234SAM|Sam> <@U0123RORY> quoted “@Alex” @twitter_handle alex@example.com\n\n_From Member via Waka_");
+});
+
 test("DM requests post attributed replies and follow the destination root, not the child", async t => {
   const f = await setup(t, "DDM");
   const events = captureProductEvents(t);
-  const result = await f.send("#other", "Confirmed.", threadTs);
+  const result = await f.send("#other", "<@U0123ALEX> Confirmed.", threadTs);
   assert.equal(result.status, "posted");
   assert.equal(result.threadTs, threadTs);
   assert.equal(await readWakaSlackPost(f.connection.id, "COTHER", threadTs), result.ts);
@@ -139,10 +149,10 @@ test("DM requests post attributed replies and follow the destination root, not t
   const sent = await events.next();
   assert.equal(sent.event, "waka_reply_delivery_finished");
   assert.equal(sent.properties.outcome, "sent");
-  assert.doesNotMatch(JSON.stringify(sent), /COTHER|Confirmed|1797783817|From Member/);
+  assert.doesNotMatch(JSON.stringify(sent), /COTHER|U0123ALEX|Confirmed|1797783817|From Member/);
   await f.send("#other", "已确认。", threadTs);
   assert.deepEqual(f.all().map(m => [m.channel, m.thread_ts, m.markdown_text]), [
-    ["COTHER", threadTs, "Confirmed.\n\n_From Member via Waka_"],
+    ["COTHER", threadTs, "<@U0123ALEX> Confirmed.\n\n_From Member via Waka_"],
     ["COTHER", threadTs, "已确认。\n\n_由 Member 通过 Waka 发送_"],
   ]);
 });
@@ -159,12 +169,15 @@ test("only a different thread in the same channel needs attribution, exactly onc
   ]);
 });
 
-test("every part of a long reply goes to the target thread with a single footer at the end", async t => {
+for (const [length, mention] of [
+  [11_995, "<@U0123ALEX>"], [11_982, "<@U0123ALEX|Alex Kim>"],
+] as const) test(`long replies keep ${mention} intact in the target thread with one footer`, async t => {
   const f = await setup(t);
-  const text = "a".repeat(12_001);
-  assert.equal((await f.send("COTHER", text, threadTs)).status, "posted");
+  const prefix = "a".repeat(length);
+  assert.equal((await f.send("COTHER", prefix + mention, threadTs)).status, "posted");
   assert.deepEqual(f.all().map(m => m.thread_ts), [threadTs, threadTs]);
-  assert.equal(f.all().map(m => m.markdown_text).join(""), text + "\n\n_From Member via Waka_");
+  assert.equal(f.all()[1].markdown_text, mention + "\n\n_From Member via Waka_");
+  assert.equal(f.all()[0].markdown_text, prefix);
 });
 
 test("channel attribution uses the member locale and a safe name when available", async t => {

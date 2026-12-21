@@ -1088,8 +1088,10 @@ test("Slack channel history, internal teammate lookup and DM approvals reach the
       container: { type: "message", channel_id: dm, message_ts: card.ts }, message: { ts: card.ts },
       actions: [{ ...button, action_ts: `${slackBase + 2}.000100` }],
     }) }).toString(), "application/x-www-form-urlencoded");
-    const review = await waitFor(() => posts.find(p => JSON.stringify(p).includes("waka_ext_review_post")), { message: "DM preview after approval" });
-    t.assert.equal(review.channel, memberId);
+    // The preview goes to the requester first. Slack receives the buttons in a subsequent update.
+    const review = await waitFor(() => updates.find(p => JSON.stringify(p).includes("waka_ext_review_post")), { message: "DM preview after approval" });
+    t.assert.equal(review.channel, dm);
+    t.assert.ok(posts.some(p => p.channel === memberId && p.ts === review.ts));
     t.assert.ok(JSON.stringify(review.blocks).includes("Discussed."));
     t.assert.ok(updates.some(p => p.channel === dm && p.ts === card.ts));
     t.assert.ok(!posts.some(p => p.channel === shared));

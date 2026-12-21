@@ -19,7 +19,7 @@ import type { SlackReviewRecipient } from "./chat-audience";
 import { memberLocale } from "./connector-sign-in";
 import { slackDeliveryTarget } from "./slack-auth";
 import { readSlackRoom, slackChannelHasMember, SLACK_VERIFICATION_MS } from "./slack-channel-meta";
-import { buildSlackReplyPayload, linkifySlackMarkdown } from "./slack-markdown";
+import { buildSlackReplyPayload, slackMarkdownChunks } from "./slack-markdown";
 import { teamAdminsForOrg } from "./runtime-capabilities";
 import { resolveSlackMember } from "./slack-member";
 import { fetchSlack, slackWebhookContext } from "./slack-webhook";
@@ -320,20 +320,6 @@ async function saveReview(id: string, review: Review, expiresAt = expires()) {
   `);
 }
 
-// Slack limits all Markdown blocks in one message to 12,000 characters combined.
-function chunks(text: string) {
-  const parts: string[] = [];
-  while (text.length > 12_000) {
-    let end = text.lastIndexOf("\n", 11_999) + 1;
-    if (end < 6_000) end = text.lastIndexOf(" ", 11_999) + 1;
-    if (end < 6_000) end = /[\uD800-\uDBFF]/.test(text[11_999]) ? 11_999 : 12_000;
-    parts.push(text.slice(0, end));
-    text = text.slice(end);
-  }
-  if (text) parts.push(text);
-  return parts;
-}
-
 // Use the same Markdown for the preview and delivery, even when the model omitted a link or all text.
 function replyParts(review: Review, publicOrigin?: string | null) {
   // Keep the stored draft and its team links intact in case posting fails and the requester retries.
@@ -345,7 +331,7 @@ function replyParts(review: Review, publicOrigin?: string | null) {
   }) : review.docs;
   const links = docs.filter(doc => !text.includes(doc.url))
     .map(doc => `[${doc.title.replace(/[\\[\]<>]/g, "\\$&")}](${doc.url})`);
-  return chunks(linkifySlackMarkdown([text, ...links].filter(Boolean).join("\n\n")));
+  return slackMarkdownChunks([text, ...links].filter(Boolean).join("\n\n"));
 }
 
 function replyBody(markdownText: string) {
@@ -599,7 +585,7 @@ export async function reviewSlackPost(target: SlackReviewRecipient & Pick<Review
 export async function postSlackChannelMessage(token: string, channel: string, text: string, signal: AbortSignal, threadTs?: string) {
   const { postSlackMessage } = await import("@chat-adapter/slack/api");
   let ts: string | undefined;
-  for (const part of chunks(linkifySlackMarkdown(text))) {
+  for (const part of slackMarkdownChunks(text)) {
     signal.throwIfAborted();
     const message = await postSlackMessage({ ...slackApi(token), channel, ...(threadTs ? { threadTs } : {}), ...replyBody(part) });
     if (!message.id) throw new Error("slack_send_failed");
