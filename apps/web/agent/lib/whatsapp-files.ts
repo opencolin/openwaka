@@ -8,6 +8,13 @@ import { reminderChatOf, type SessionIdentity } from "./identity";
 import { SCRATCH_WORKSPACE, shellQuote } from "./workspace";
 
 export const CHAT_FILE_LIMIT = 25 * 1024 * 1024;
+export const SLACK_FILE_LIMIT = 100 * 1024 * 1024;
+
+export function chatFileSize(bytes: number) {
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1) return `${bytes} bytes`;
+  return Number.isInteger(mb) ? `${mb} MB` : `about ${mb.toFixed(2)} MB (${bytes} bytes)`;
+}
 
 function fileRecovery(directory: string) {
   return `Save an authorized deliverable under outputs/ relative to the active workspace (${directory}) and send that path. Keep paths private.`;
@@ -50,7 +57,7 @@ async function transcribeVoice(audio: Uint8Array, signal?: AbortSignal): Promise
   return text.trim();
 }
 
-async function readChatFile(sandbox: Pick<SandboxSession, "readFile">, path: string, signal?: AbortSignal) {
+async function readChatFile(sandbox: Pick<SandboxSession, "readFile">, path: string, signal?: AbortSignal, maxBytes = CHAT_FILE_LIMIT) {
   const stream = await sandbox.readFile({ path, signal });
   if (!stream) throw new Error("The file could not be found.");
   const reader = stream.getReader();
@@ -61,7 +68,7 @@ async function readChatFile(sandbox: Pick<SandboxSession, "readFile">, path: str
       const { value, done } = await reader.read();
       if (done) break;
       byteLength += value.byteLength;
-      if (byteLength > CHAT_FILE_LIMIT) throw new Error("The file exceeds the 25 MB limit.");
+      if (byteLength > maxBytes) throw new Error(`The file exceeds the ${chatFileSize(maxBytes)} limit.`);
       chunks.push(value);
     }
   } finally {
@@ -83,8 +90,8 @@ const legacyOfficeMimeTypes = new Map([
   [".ppt", "application/vnd.ms-powerpoint"],
 ]);
 
-export async function workspaceUpload(sandbox: Pick<SandboxSession, "readFile">, path: string, signal?: AbortSignal) {
-  const data = await readChatFile(sandbox, path, signal);
+export async function workspaceUpload(sandbox: Pick<SandboxSession, "readFile">, path: string, signal?: AbortSignal, maxBytes = CHAT_FILE_LIMIT) {
+  const data = await readChatFile(sandbox, path, signal, maxBytes);
   const mime = sniffContentType(data);
   const extension = posix.extname(path).toLowerCase();
   let mimeType: string | undefined = mime;

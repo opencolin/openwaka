@@ -15,7 +15,7 @@ ownerDoc: docs/channels.md
 
 DM Waka, mention it in a joined channel or reply in a followed thread. Waka reads the thread but keeps each person’s conversation separate.
 
-A top-level @mention can include up to 20 messages from the past 24 hours (15 per minute on some installations). Ask about older messages, threads and files, including images. Waka can flag limits.
+A top-level @mention can include up to 20 messages from the last 24 hours (15 per minute on some installations). Ask about older messages, threads, images or files. Waka can receive, read and send files up to 100 MB each.
 
 Waka greets new channels and lists team tools in verified internal channels with team accounts on. Auto follows the inviter’s language, then an admin’s, then English. Greetings, waves, DM `help`, `!stop` and `!mute` are free. Channel `help` is a regular request.
 

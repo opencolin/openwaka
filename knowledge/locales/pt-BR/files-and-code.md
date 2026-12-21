@@ -2,7 +2,7 @@
 id: files-and-code
 title: Arquivos, código e mídia
 summary: A Waka trabalha com arquivos no espaço da equipe e no seu espaço privado, executa código, lida com documentos e mídia, lê páginas públicas e envia arquivos no chat.
-source: 1ba03eb5e176
+source: 6055dcb6f242
 ---
 
 ## O que faz
@@ -40,7 +40,7 @@ Você pode mandar anexos no chat na web, no WhatsApp, no Telegram, no iMessage e
 - Em openwaka.com, quando um membro é removido da equipe, as conversas abertas dele perdem na hora o acesso aos arquivos.
 - Em openwaka.com, a Waka encontra arquivos pelo nome e busca dentro de arquivos de texto comuns de até cerca de 250 KB cada. Numa pasta grande, restrinja a busca por subpasta, nome ou tipo de arquivo.
 - Se o Waka enviar o mesmo arquivo mais de uma vez ao responder a um pedido, você recebe uma única cópia. Uma versão revisada pode chegar com o mesmo nome.
-- Os arquivos enviados podem ter até 25 MB. No chat na web, você recebe um link de download que só você consegue abrir, e imagens e vídeos também aparecem na resposta; no WhatsApp, no Telegram, no iMessage e no Slack, chega um anexo. Arquivos nunca são enviados automaticamente. Um download privado não publica um Doc da equipe. Peça para compartilhar se quiser. Se uma cópia anterior foi editada, use outro nome para anexar o original.
+- A Waka pode enviar arquivos de até 100 MB cada no Slack e de até 25 MB cada no chat na web, no WhatsApp, no Telegram e no iMessage. Se o arquivo for maior, comprima as imagens, divida os dados ou compartilhe só os trechos que quer alterar. No chat na web, você recebe um link de download que só você consegue abrir, e imagens e vídeos também aparecem na resposta. Nos outros chats, você recebe um anexo. Arquivos nunca são enviados automaticamente. Um download privado não publica um Doc da equipe. Peça para compartilhar se quiser. Se uma cópia anterior foi editada, use outro nome para anexar o original.
 - A leitura da web cobre só páginas públicas HTTP e HTTPS, não páginas que pedem login. Páginas longas são cortadas depois de uns 50 KB.
 - Só os admins da equipe podem alterar as habilidades da equipe, mesmo que elas fiquem guardadas junto com os arquivos da equipe.
 

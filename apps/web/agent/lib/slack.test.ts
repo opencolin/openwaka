@@ -387,6 +387,10 @@ test("Slack resolves a distinct token per workspace and fails closed without a k
   await assert.rejects(resolveSlackBotToken({}), /slack_not_configured/);
 });
 
+test("Slack accepts incoming attachments up to 100 MiB without restricting media types", () => {
+  assert.partialDeepStrictEqual(slack, { adapter: { uploadPolicy: { maxBytes: 100 * 1024 * 1024, allowedMediaTypes: "*" } } });
+});
+
 const route = slack.routes.find((entry) => entry.method === "POST");
 assert.ok(route && route.transport !== "websocket");
 const slackPostRoute = route;

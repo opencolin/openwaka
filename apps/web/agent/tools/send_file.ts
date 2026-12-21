@@ -12,7 +12,7 @@ import { isExternalSlackTurn, stageSlackFile } from "../lib/slack-external-revie
 import { localEvalWebChat } from "../lib/eval-environment";
 import { currentTelegramLink } from "../lib/telegram-auth";
 import { requireMember } from "../lib/tool-support";
-import { requireWhatsappFileThread, resolveChatFile, workspaceUpload } from "../lib/whatsapp-files";
+import { CHAT_FILE_LIMIT, requireWhatsappFileThread, resolveChatFile, SLACK_FILE_LIMIT, workspaceUpload } from "../lib/whatsapp-files";
 import { SCRATCH_WORKSPACE, waitForWorkspaceWriters, workspaceDirectory } from "../lib/workspace";
 
 type Download = { filename: string; url: string };
@@ -24,7 +24,7 @@ export function fileSender(previous: readonly Pick<CallObservation, "state" | "o
   ));
   const stepRequests = new Map<string, Promise<Download | void>>();
   return defineTool({
-    description: "Send a workspace file to the current chat. Wait for generation to complete successfully in a previous step. Save permitted deliverables in outputs/ and use the path relative to the working directory. In Web chat this delivers the private download link automatically. No additional publication is needed. The file must be 25 MB or smaller.",
+    description: "Send a workspace file to the current chat (up to 100 MB in Slack and 25 MB in other chats). Wait for generation to complete successfully in a previous step. Save permitted deliverables in outputs/ and use the path relative to the working directory. In Web chat this delivers the private download link automatically. No additional publication is needed.",
     inputSchema: z.object({ path: z.string().min(1) }),
     outputSchema: z.object({ sent: z.string(), receipt: z.string().optional(), filename: z.string().optional(), url: z.url().optional() }),
     toModelOutput: (output) => toolOutput.json({ sent: output.sent }),
@@ -36,7 +36,8 @@ export function fileSender(previous: readonly Pick<CallObservation, "state" | "o
       const sandbox = await ctx.getSandbox();
       await waitForWorkspaceWriters(ctx);
       const file = await resolveChatFile(sandbox, path, directory, ctx.abortSignal);
-      const upload = await workspaceUpload(sandbox, file, ctx.abortSignal);
+      const maxBytes = auth?.authenticator === "waka-slack" ? SLACK_FILE_LIMIT : CHAT_FILE_LIMIT;
+      const upload = await workspaceUpload(sandbox, file, ctx.abortSignal, maxBytes);
       ctx.abortSignal.throwIfAborted();
       const attrs = auth?.attributes;
       async function deliver(target: unknown, post: () => Promise<void | Download>) {
@@ -121,7 +122,7 @@ export function fileSender(previous: readonly Pick<CallObservation, "state" | "o
           const adapter = createSlackAdapter({
             botToken: connection.botToken,
             webClientOptions: {
-              retryConfig: { retries: 0 }, rejectRateLimitedCalls: true, timeout: 30_000,
+              retryConfig: { retries: 0 }, rejectRateLimitedCalls: true, timeout: 60_000,
               requestInterceptor: request => ({ ...request, signal: ctx.abortSignal }),
             },
           });

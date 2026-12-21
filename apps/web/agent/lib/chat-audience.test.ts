@@ -308,6 +308,42 @@ test("Slack stages scratch files, uploads internal files, rejects escaping symli
   assert.equal(post.mock.callCount(), 1);
 });
 
+test("send_file only raises the 25 MiB limit for an authenticated Slack chat", async t => {
+  const { SlackAdapter } = await import("@chat-adapter/slack");
+  const { makeContext, orgId, memberId, userId } = await slackWorkspace(t);
+  process.env.SLACK_SIGNING_SECRET = randomUUID();
+  const post = t.mock.method(SlackAdapter.prototype, "postMessage", async () => ({}));
+  const chunk = Buffer.alloc(1024 * 1024, "x");
+  const send = async (channel: "web" | "slack", mb: number) => {
+    const ctx = makeContext("CPUBLIC");
+    if (channel === "web") {
+      const current = memberAuth("waka-web", { orgId, memberId, userId });
+      ctx.session.auth = { current, initiator: current };
+    }
+    const path = channel === "slack" ? "/team/workspace/report.csv" : "/workspace/report.csv";
+    const sandbox = {
+      run: async () => ({ exitCode: 0, stdout: path, stderr: "" }),
+      readFile: async () => new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < mb; i++) controller.enqueue(chunk);
+          controller.enqueue(Buffer.from("\n"));
+          controller.close();
+        },
+      }),
+    };
+    return sendFile.execute({ path }, { ...ctx, getSandbox: async () => sandbox } as unknown as ToolContext);
+  };
+  await assert.rejects(send("web", 25), /25 MB limit/);
+  await assert.rejects(send("slack", 100), /100 MB limit/);
+  assert.equal(post.mock.callCount(), 0);
+  await send("slack", 25);
+  assert.equal(post.mock.callCount(), 1);
+  const message = post.mock.calls[0].arguments[1];
+  assert.ok(message && typeof message === "object" && "files" in message && message.files?.length);
+  const { data } = message.files[0];
+  assert.ok(Buffer.isBuffer(data) && data.length === 25 * chunk.length + 1);
+});
+
 test("a generated file finishes before duplicate send calls share one readable attachment", async t => {
   const { SlackAdapter } = await import("@chat-adapter/slack");
   const { makeContext } = await slackWorkspace(t);

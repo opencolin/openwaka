@@ -101,6 +101,7 @@ import { applySkillCommand, availableSkillNames } from "../lib/skill-command";
 import { isExternalSlackSender, memberScope, record, requireMember } from "../lib/tool-support";
 import { turnFailureNotice } from "../lib/turn-failure";
 import { memberAuth } from "../lib/whatsapp-auth";
+import { SLACK_FILE_LIMIT } from "../lib/whatsapp-files";
 
 function externalAuth(orgId: string, slackTeamId: string, slackUserId: string, slackThreadId: string) {
   const store = slackWebhookContext.getStore();
@@ -396,6 +397,7 @@ const renderingApprovals = new AsyncLocalStorage<ApprovalUxState["wakaPendingApp
 
 const slack = slackChannel({
   botName: "Waka",
+  uploadPolicy: { maxBytes: SLACK_FILE_LIMIT },
   turnPolicy: "steer",
   messageContext: { users: {
     name: true,
