@@ -26,7 +26,7 @@ Main pages:
 
 Settings pages:
 
-- Team: the team's name and avatar, the name Waka uses in chats, its reply language and the team time zone.
+- Team: the team's name and avatar, the name Waka uses in chats, its reply language and the team time zone. Set the [communication style and workspace instructions or start a brand kit](personalization-and-brand-kit.md).
 - Members: everyone on the team, with their role, join date and whether they linked WhatsApp, Telegram or iMessage.
 - Billing: the team's credits and plan. It appears only when billing is turned on for your installation.
 - Profile: your name, email, language (English, Simplified Chinese, Brazilian Portuguese or German) and time zone, the teams you belong to, Leave team, Delete account and Sign out.

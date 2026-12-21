@@ -370,6 +370,9 @@ export const organization = pgTable("organization", {
   // Fixed at creation, so billing can issue the grant after the creator leaves.
   starterCreditsEligible: boolean().default(true).notNull(),
   replyLanguage: text(),
+  // Null means standard tone and no standing instructions.
+  personality: text(),
+  workspaceInstructions: text(),
   wakaName: text(),
   // Null inherits deployment settings. The two command fields also accept "default" to disable the override.
   defaultModel: text(),

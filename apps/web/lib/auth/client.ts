@@ -29,6 +29,8 @@ export const authClient = createAuthClient({
           additionalFields: {
             wakaName: { type: "string", required: false },
             replyLanguage: { type: "string", required: false },
+            personality: { type: "string", required: false },
+            workspaceInstructions: { type: "string", required: false },
             timeZone: { type: "string", required: false },
           },
         },

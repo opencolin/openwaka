@@ -13,17 +13,15 @@ ownerDoc: docs/auth-and-teams.md
 
 ## What it does
 
-Each team has shared space and each member has private space.
-
-Private to you (teammates and admins cannot open it):
+Only you can open your private space.
 
 - Slack posts and approval cards are visible in their channel. For other channels or threads, Waka adds your name if available. Only you can approve your requests. Muting keeps history. DM relays need approval.
 - Files, accounts, tasks and personal memory. Only one-to-one chats use personal memory.
 
 Shared with the whole team:
 
-- Team files, skills, accounts, tasks and memory.
-- Every Doc starts team-only, including during Slack review. Anyone with the link can read it after the creator or an admin makes it public, including via the approval button in Slack.
+- Team files, skills, accounts, tasks, memory, workspace instructions and brand kit.
+- Docs start team-only, even during Slack review. Once the creator or an admin shares a Doc publicly, including by Slack approval, anyone with the link can read it.
 - Members lists names, emails, roles, join dates and link status for WhatsApp, Telegram and iMessage, never numbers or usernames.
 - In verified internal chats and tasks, the [directory](team-members-and-roles.md) shows names, emails and Slack IDs, even for full Slack members who haven’t joined Waka.
 

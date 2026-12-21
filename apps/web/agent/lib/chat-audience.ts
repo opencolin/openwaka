@@ -217,6 +217,13 @@ export function teamAudience(audience: SlackAudience) {
   return audience === "direct" || audience === "public" || audience === "private" || audience === "group";
 }
 
+/** Shared files can be enabled in Slack Connect. Standing instructions and automatic branding stay internal. */
+export function workspaceGuidanceAllowed(auth: MemberAuth, room: ChatAudience) {
+  const attrs = auth.current?.attributes;
+  if (!room.teamAllowed || !teamAudience(room.audience)) return false;
+  return attrs?.scheduledOccurrenceId ? attrs.scheduledVisibility === "org" : Boolean(memberScope(auth)?.memberId);
+}
+
 // Team resources can also be enabled in Slack Connect. Workspace discovery and DMs cannot.
 export function internalSlackMember(auth: MemberAuth, room: ChatAudience) {
   const scope = memberScope(auth);

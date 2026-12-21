@@ -18,6 +18,10 @@ The agent is an Eve agent in [`apps/web/agent/`](../apps/web/agent). Eve discove
 
 **Hooks.** [`hooks/credits.ts`](../apps/web/agent/hooks/credits.ts) gates and charges turns (see [Credits](#credits)). [`hooks/scheduled.ts`](../apps/web/agent/hooks/scheduled.ts) cancels scheduled runs that pause for input and completes silent non-web runs. Channels record [failures and notices](scheduled-tasks.md#delivery). Web records completion after writing the result to chat history. [`hooks/turn-limits.ts`](../apps/web/agent/hooks/turn-limits.ts) marks where each turn starts for the turn limits.
 
+## Workspace personalization
+
+[Workspace personalization](../apps/web/agent/instructions/workspace-personalization.ts) reads the current team's preferences once per turn. Warm adds a tone directive in every chat. Standard adds none. Only verified internal member chats and internal team tasks receive standing instructions and the reminder to read the [brand kit](skills.md#waka-provided-skills) for styled work. Personal tasks, Slack Connect (even with team access), guest rooms and unverified rooms omit both. Team guidance cannot override safety, truthfulness, privacy or confirmation requirements.
+
 ## Model selection
 
 The [dynamic model](../apps/web/agent/agent.ts) [resolves the choice](../apps/web/agent/lib/model-selection.ts) once per turn with Eve memoization. Turn-tagged state carries the chosen ID, name, command and whether it applied to the Slack renderer. A change during a tool call takes effect on the next turn.
@@ -53,6 +57,8 @@ The Slack audience limits in [Channels](channels.md#chats) apply to the tools be
 | `read_doc` | Retrieves a published Doc's exact Markdown source, local images and attachments into a unique workspace draft directory for editing. | Chats and internal scheduled runs with team access. |
 | [`delete_doc`](../apps/web/agent/tools/docs.ts) | Permanently deletes a Doc by `docId` after the requester confirms. The prompt names the Doc and warns when the public link will stop working. Missing or unauthorized targets are refused before approval. | The creator or a team admin in a direct chat or verified internal Slack room. Never in Slack Connect, review turns, scheduled runs or subagents. |
 | `export_doc_pdf` | Exports a published Doc from the current team by link, ID or matching title. Sends a PDF file in WhatsApp, Telegram, iMessage and Slack, or a download link in web chat. | Chats and internal scheduled runs with team access and direct delivery. |
+| [`workspace_instructions`](../apps/web/agent/tools/workspace_instructions.ts) | Reads the team's communication style, standing instructions, character limit and caller's admin status. | Verified internal interactive member chats. |
+| `update_workspace_instructions` | Changes one or both [preferences](auth-and-teams.md#roles) with a localized approval card. Rechecks audience and membership before saving. | Same chats, requesting admin only. |
 | [`slack_channel_settings`](../apps/web/agent/tools/slack_channel_settings.ts) | Lists joined Slack channels, model choices and defaults. Includes external posting settings when [Slack Connect permissions](channels.md#slack-connect-permissions) are enabled. | Team admins in web chat or a Slack DM with Slack connected and either model selection or external controls available. |
 | `update_slack_channel_settings` | Sets or clears a joined channel’s model after approval. Enabled external posting controls can change reply and new-post modes in external channels only. Approval binds the workspace, installation, channel ID and model, including across renames and restarts. A replacement channel needs fresh approval. Who may ask Waka stays a console setting. Admins can also use **Post and stop asking here** for both posting modes. | Same as `slack_channel_settings`. |
 | [`post_to_slack_channel`](../apps/web/agent/tools/slack_post.ts) | Sends an explicitly requested [channel post or targeted reply](channels.md#thread-behavior). Omit `threadTs` for a new post or pass a root timestamp or Slack message permalink. For another channel or thread, Waka adds the member’s name when available. A conversational DM draft shows names. For intended mentions, Waka uses known `<@USER_ID>` tags in the tool input. Any required review then preserves the text and destination through approval. Ordinary replies stay in their thread. | Interactive Slack members with team access, or authorized outside participants in their current channel with automatic new posts. |
@@ -102,6 +108,7 @@ This is the availability reference for [agent tools](../apps/web/agent/tools). T
 | `manual`, `ask_question` | Yes | Yes | — | — |
 | `connect_chat_app` | Web or Slack DM | — | — | — |
 | `list_team_members` | Yes | — | Yes | Yes |
+| `workspace_instructions`, `update_workspace_instructions` | Member read, admin update with approval | — | — | — |
 | `list_docs`, `read_doc`, `publish_doc` | Yes | Team access | Member rights | Team rights and [creator checks](scheduled-tasks.md#how-a-run-executes) |
 | `export_doc_pdf` | Yes | Automatic replies | Yes | Yes |
 | `delete_doc` | Creator or admin, with approval | — | — | — |

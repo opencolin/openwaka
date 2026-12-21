@@ -405,6 +405,33 @@ function localizeSlackSettledControls(
   };
 }
 
+function chunkPlainText(text: string, maxChars = 2900): string[] {
+  if (!text) return [];
+  const chunks: string[] = [];
+  let current = "";
+  const pushPiece = (piece: string) => {
+    const chars = Array.from(piece);
+    for (let start = 0; start < chars.length; start += maxChars) {
+      chunks.push(chars.slice(start, start + maxChars).join(""));
+    }
+  };
+  for (const line of text.split("\n")) {
+    const candidate = current ? `${current}\n${line}` : line;
+    if (Array.from(candidate).length <= maxChars) {
+      current = candidate;
+      continue;
+    }
+    if (current) {
+      chunks.push(current);
+      current = "";
+    }
+    if (Array.from(line).length <= maxChars) current = line;
+    else pushPiece(line);
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
 function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, locale: Locale, structured: boolean, dm: boolean): readonly SlackBlock[] {
   const localized = localizeSlackOpenBlock(blocks, locale) as SlackBlock[];
   const offer = dm ? undefined : offeredBudget(prompt);
@@ -416,9 +443,11 @@ function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, 
   const shortHeading = (heading?.length ?? 0) <= 140;
   const title = shortHeading ? heading : { en: "Review this request", zh: "请核对这项操作", "pt-BR": "Confira esta solicitação", de: "Anfrage prüfen" }[locale];
   const details = (shortHeading ? detailLines : lines).join("\n");
-  const detailText = dm
-    ? { type: "mrkdwn", verbatim: true, text: truncateSlackMrkdwn(slackDmPreview(shortHeading ? detailLines : lines, shortHeading ? 1 : 2), 2900) }
-    : structured ? { type: "plain_text", text: details } : { type: "mrkdwn", text: truncateSlackMrkdwn(escapeSlackMrkdwn(details), 2900) };
+  const detailBlocks: SlackBlock[] = !details ? [] : dm
+    ? [{ type: "section", text: { type: "mrkdwn", verbatim: true, text: truncateSlackMrkdwn(slackDmPreview(shortHeading ? detailLines : lines, shortHeading ? 1 : 2), 2900) } }]
+    : structured
+      ? chunkPlainText(details, 2900).map((chunk) => ({ type: "section", text: { type: "plain_text", text: chunk } }))
+      : [{ type: "section", text: { type: "mrkdwn", text: truncateSlackMrkdwn(escapeSlackMrkdwn(details), 2900) } }];
   function buttons(elements: SlackBlock[]) {
     if (!offer) return elements;
     return elements.flatMap(button => button.value === "approve" ? [button, {
@@ -432,7 +461,7 @@ function localizeSlackOpenBlocks(blocks: readonly SlackBlock[], prompt: string, 
     const childBlocks = (block.child_blocks as SlackBlock[]).flatMap((child) => {
       if (child.type === "actions" && Array.isArray(child.elements)) return [{ ...child, elements: buttons(child.elements) }];
       if (child.type !== "rich_text") return [child];
-      return details ? [{ type: "section", text: detailText }] : [];
+      return detailBlocks;
     });
     return {
       ...block,
@@ -466,7 +495,7 @@ export function localizeSlackApprovalCard(
   // Eve's Slack container otherwise puts the full prompt in its short title and shows raw arguments below it.
   const tool = card.interaction.call?.name;
   const dm = tool === "send_slack_dm";
-  const structured = dm || tool === "connector_execute_action" || tool === "connector_execute_batch" || tool === "aisa_run" || tool === "aisa_set_budget" || tool === "delete_doc";
+  const structured = dm || tool === "connector_execute_action" || tool === "connector_execute_batch" || tool === "aisa_run" || tool === "aisa_set_budget" || tool === "delete_doc" || tool === "update_workspace_instructions";
   const scheduledTask = tool === "schedule_task" || tool === "update_scheduled_task" || tool === "cancel_scheduled_task";
   if (kind === "approval" && locale === "en" && !structured && !scheduledTask) return parts;
 

@@ -13,11 +13,10 @@ ownerDoc: docs/channels.md
 
 ## What it does
 
-Waka asks before acting. Declining cancels the action. These checks always apply.
+Declining cancels the action. Waka asks before these actions.
 
-These actions wait for approval:
-
-- Every Slack DM you ask Waka to send, including replies to a teammate and messages to yourself. Check the recipient and preview.
+- Every Slack DM, including replies and messages to yourself. Check the recipient and preview.
+- An admin changing the team’s communication style or workspace instructions in chat.
 - Connected apps ask before sending, forwarding, posting, broadcasting, inviting people, sharing access, requesting payment, issuing fiscal documents such as Brazilian NF-e or NFS-e invoices, or running destructive actions. Calendar changes with participants or notifications enabled also ask.
 - Disconnecting a connected third-party account from chat. The approval names the service, account name, and whether it is personal or team.
 - On a custom MCP server, any tool the server does not mark as read-only.

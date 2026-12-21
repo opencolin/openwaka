@@ -59,7 +59,7 @@ function assertOrgRole(role: string) {
 const SIGN_IN_CODE_TTL_SECONDS = 600;
 
 /**
- * Validate team name, avatar, Waka name, reply language and time zone on creation and settings updates
+ * Validate team profile and Waka preferences on creation and settings updates
  * (lib/team-settings.ts).
  * Return 400 with the field's error code for invalid input. Otherwise write normalized values, trimming excess
  * whitespace and storing an empty Waka name as null.
@@ -473,6 +473,8 @@ function buildAuth(passwordSignIn: boolean) {
               starterCreditsEligible: { type: "boolean", required: false, input: false, returned: false },
               wakaName: { type: "string", required: false, input: true },
               replyLanguage: { type: "string", required: false, input: true },
+              personality: { type: "string", required: false, input: true },
+              workspaceInstructions: { type: "string", required: false, input: true },
               // IANA name, checked with isIanaTimeZone in teamPatchOrThrow (the organization routes skip field validators).
               timeZone: { type: "string", required: false, input: true },
               inviteToken: { type: "string", required: false, input: false, returned: false },

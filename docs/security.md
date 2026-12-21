@@ -23,6 +23,7 @@ In [Slack Connect channels](channels.md#slack-connect-permissions) that accept e
 
 | Action | Rule | Code |
 | --- | --- | --- |
+| Workspace style and instructions | An admin must approve each chat update. The tool checks current membership, role and internal audience again at execution. | [workspace_instructions.ts](../apps/web/agent/tools/workspace_instructions.ts) |
 | Slack DM | Every send, including to yourself. Only the requester can approve. The card binds the sender, recipient, installation and message. Delivery checks the live source audience and active full-member recipient again. | [slack_dm.ts](../apps/web/agent/tools/slack_dm.ts) |
 | Connector action | Always for `destructive`. For `write`, when the catalog operation sends, posts, publishes, broadcasts, notifies, invites, shares, requests payment or issues a fiscal document such as a Brazilian NF-e, NFS-e, NFC-e or CT-e. Calendar and meeting writes also ask when nested inputs include participants or enable notifications. | [connectors.ts](../apps/web/agent/tools/connectors.ts) |
 | Custom MCP tool | Every tool, unless its server marks it read-only and not destructive | [mcp.ts](../apps/web/agent/connections/mcp.ts) |

@@ -1,6 +1,13 @@
-import type { Locale } from "./locale";
+import { LOCALES, type Locale } from "./locale";
 
 export type ApprovalDecision = "approve" | "deny";
+
+export const WORKSPACE_APPROVAL_COPY = {
+  en: { question: "Change settings for the whole team?", standard: "Standard", warm: "Warm", style: "Communication style", instructions: "Workspace instructions", clear: "Clear instructions" },
+  zh: { question: "要为整个团队更改设置吗？", standard: "标准", warm: "亲切", style: "沟通风格", instructions: "工作区指令", clear: "清空指令" },
+  "pt-BR": { question: "Alterar as configurações de toda a equipe?", standard: "Padrão", warm: "Acolhedor", style: "Estilo de comunicação", instructions: "Instruções do espaço de trabalho", clear: "Apagar instruções" },
+  de: { question: "Einstellungen für das gesamte Team ändern?", standard: "Standard", warm: "Herzlich", style: "Kommunikationsstil", instructions: "Anweisungen für den Arbeitsbereich", clear: "Anweisungen löschen" },
+};
 
 export const APPROVAL_COPY: Record<Locale, {
   usageLimitPrompt: string;
@@ -91,6 +98,10 @@ export function inferApprovalLocale(prompt: string | undefined, fallback: Locale
     if (/^Executar (?:\d+ consulta|esta chamada paga|\d+ chamadas pagas)|^Definir um orçamento de dados AIsa/.test(prompt)) return "pt-BR";
     if (/^(?:Diese Datenabfrage|\d+ Datenabfragen|Diesen kostenpflichtigen Aufruf|\d+ kostenpflichtige Aufrufe) für voraussichtlich|^Ein AIsa-Datenbudget von/.test(prompt)) return "de";
     if (/^Set a US\$.* AIsa data budget|^Run .* for an estimated US\$.*\n[\s\S]*Optional conversation budget/.test(prompt)) return "en";
+    // The instructions preview may be in a different language from the card.
+    for (const locale of LOCALES) {
+      if (prompt.startsWith(WORKSPACE_APPROVAL_COPY[locale].question)) return locale;
+    }
     // Lookup keywords can be in a different language from the member's approval controls.
     if (/^Run (?:this data lookup|\d+ data lookups|this paid request|\d+ paid requests) for an estimated US\$/.test(prompt)) return fallback;
     // Connector headings start with a localized verb. Quoted text and recipient names can be in any language.

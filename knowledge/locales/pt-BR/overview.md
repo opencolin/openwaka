@@ -2,7 +2,7 @@
 id: overview
 title: O que é a Waka
 summary: A Waka é a colega de IA da sua equipe. Cada membro fala com ela no privado pelo chat na web, WhatsApp, Telegram, iMessage ou Slack, e ela usa as habilidades, arquivos e apps da equipe.
-source: b204e6ae4c01
+source: 8efb82874325
 ---
 
 ## O que faz
@@ -12,6 +12,8 @@ A Waka é uma colega de IA que a equipe inteira compartilha. Há uma Waka por eq
 Cada membro fala com a Waka individualmente. O seu histórico de conversa é seu: ele não passa para outros membros nem para outras equipes, mesmo quando várias pessoas falam com a Waka na mesma thread do Slack.
 
 Ela pode responder perguntas, trabalhar com arquivos, publicar Docs, rodar tarefas agendadas, lembrar fatos duradouros, seguir as habilidades da equipe e usar os apps conectados.
+
+Você pode [personalizar a Waka](personalization-and-brand-kit.md) com o tom da equipe, instruções permanentes e um kit de marca compartilhado para apresentações e relatórios.
 
 ## Disponibilidade e pré-requisitos
 

@@ -19,6 +19,8 @@ Each member talks to Waka on their own. Your conversation history is yours: it d
 
 It can answer questions, work with files, publish Docs, run scheduled tasks, remember durable facts, follow team skills and use connected apps.
 
+You can [personalize Waka](personalization-and-brand-kit.md) with a team tone, standing instructions and a shared brand kit for presentations and reports.
+
 ## Availability and prerequisites
 
 You can talk to Waka in five places:
