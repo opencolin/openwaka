@@ -3,6 +3,9 @@ import {
   db,
   ensureChat,
   requireRow,
+  readParts,
+  scheduledTriggerOf,
+  scheduledTriggerParts,
   sealChannelSecret,
   tables,
   telegramThreadId,
@@ -20,6 +23,9 @@ import { telegramContinuationToken } from "eve/channels/telegram";
 import slackChannel from "../channels/slack";
 import telegramChannel from "../channels/telegram";
 import { memoryGrant } from "./memory-scope";
+import reportProblem from "../tools/report_problem";
+import { slackWorkspace } from "./slack-room-fixture";
+import { scheduledToolsContext } from "./scheduled-tools-fixture";
 import scheduledHook from "../hooks/scheduled";
 import taskMemory from "../memory/task";
 import { invalidateSlackConnections } from "../../lib/slack-connection";
@@ -376,6 +382,58 @@ test("scheduled Slack memory follows the current recipient's workspace role and 
       peer = "";
       assert.equal(await check("organization"), undefined);
     }
+  }
+});
+
+test("Telegram reports a missing file as blocked and Slack reports mixed source coverage as partial", async t => {
+  const eve = createRequire(createRequire(import.meta.url).resolve("eve/tools"));
+  const { dynamicEvaluate } = eve("#dynamic/definition.js");
+  const { SessionKey } = eve("#context/keys.js");
+  const { ContextContainer, contextStorage } = eve("#context/container.js");
+  const { emptySessionView } = eve("#protocol/session-projection/fold.js");
+  for (const platform of ["telegram", "slack"] as const) {
+    const slack = platform === "slack";
+    let principal;
+    if (slack) {
+      const workspace = await slackWorkspace(t);
+      const { ctx } = await scheduledToolsContext(workspace, "CPUBLIC:123.456");
+      principal = ctx.session.auth.current;
+    } else {
+      const threadId = telegramThreadId(telegramUserId);
+      const chat = await ensureChat({ organizationId: orgId, platform, channelId: threadId, threadRootId: memberId, chatType: "p2p" });
+      const turnId = randomUUID(), segmentId = randomUUID();
+      const fields = { organizationId: orgId, chatId: chat.id, turnId };
+      const parts = scheduledTriggerParts({ reminderId: randomUUID(), title: "Check folder", instruction: "Find the report.", scheduledAt: new Date(), timeZone: "UTC" });
+      await db.insert(tables.message).values({ ...fields, id: turnId, role: "user", createdByUserId: userId, parts: JSON.parse(JSON.stringify(parts)) });
+      await db.insert(tables.message).values({ ...fields, id: segmentId, role: "assistant", status: "unknown", parts: [] });
+      principal = telegramAuth({ orgId, userId, memberId, boundAt }, telegramUserId, { scheduledSegmentId: segmentId, scheduledOccurrenceId: randomUUID(), threadId });
+    }
+    const outcome = slack ? "partial" : "blocked";
+    const text = slack ? "Checked the order feed. The partner site was unavailable." : "I could not locate the report. Which folder contains it?";
+    const session = { id: randomUUID(), auth: { current: principal, initiator: principal }, turn: { id: randomUUID() } };
+    const tool = dynamicEvaluate(reportProblem)({ session });
+    await tool.execute({ outcome, problem: slack ? "missing_tool" : "instruction_unclear", what: "Private diagnostic" }, { session });
+    const container = new ContextContainer();
+    container.set(SessionKey, session);
+    const posts: unknown[] = [];
+    const post = async (body: unknown) => { posts.push(body); return { id: "posted" }; };
+    const attrs: Record<string, string | undefined> = principal.attributes;
+    const teamId = attrs.slackTeamId;
+    const segmentId = attrs.scheduledSegmentId;
+    assert.ok(segmentId);
+    const state = slack ? { channelId: "CPUBLIC", threadTs: "123.456", installationTeamId: teamId, postedInThread: true } : {};
+    const context = { state, session, view: emptySessionView(),
+      thread: { post }, slack: { channelId: "CPUBLIC", threadTs: "123.456", teamId }, telegram: { chatId: telegramUserId, post },
+    };
+    const adapter = Reflect.get(slack ? slackChannel : telegramChannel, "adapter");
+    await contextStorage.run(container, () => adapter["content.completed"]({
+      type: "content.completed", data: { partId: "reply", kind: "text", phase: "reply", value: text }, scope: { turnId: session.turn.id },
+    }, context));
+    assert.deepEqual(posts, [text]);
+    const segment = await db.query.message.findFirst({ where: { id: segmentId }, with: { turn: true } }).then(requireRow);
+    assert.equal(segment.status, "done");
+    assert.equal(scheduledTriggerOf(readParts(segment.turn.parts))?.taskOutcome, outcome);
+    assert.deepEqual(readParts(segment.parts).map(part => part.type), ["tool-post_message"]);
   }
 });
 

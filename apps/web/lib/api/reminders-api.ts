@@ -23,6 +23,7 @@ import {
   toolNameOf,
   type MessagePart,
   type RunStatus,
+  type ScheduledTaskOutcome,
   webThreadId,
 } from "@waka/db";
 import { onceAtInZone, parseLocalDateTime, wallToInstant } from "@waka/db/reminder-schedule";
@@ -112,6 +113,7 @@ export type ReminderRunView = {
   durationMs: number | null;
   /** One of RUN_STATUSES in @waka/db/turn-outcome, which says what each value means. */
   status: RunStatus;
+  taskOutcome?: ScheduledTaskOutcome;
   reason: string | null;
   channel: string | null;
   runAt: string;
@@ -242,7 +244,7 @@ async function loadReminderRuns(
   for (const occurrence of occurrences) {
     const turn = occurrence.messageId ? byTurn.get(occurrence.messageId) : undefined;
     // The shared rule (turn-outcome.ts): the occurrence until its turn starts, then the turn's outcome.
-    const { status, reason } = runOf(occurrence, turn ? summarizeTurn(turn.rows) : null, occurrence.reminder.executionMode);
+    const { status, reason, taskOutcome } = runOf(occurrence, turn ? summarizeTurn(turn.rows) : null, occurrence.reminder.executionMode);
     let messages: string[] = [];
     let files: string[] = [];
     let durationMs: number | null = null;
@@ -258,6 +260,7 @@ async function loadReminderRuns(
       triggeredBy: personView(occurrence.triggeredBy),
       durationMs,
       status,
+      taskOutcome,
       reason,
       channel: turn?.platform ?? destinations.get(occurrence.reminderId) ?? "whatsapp",
       runAt,

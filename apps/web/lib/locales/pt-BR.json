@@ -564,6 +564,8 @@
   "remindersRunStatusAwaitingReply": "Aguardando resposta no WhatsApp",
   "remindersRunStatusDelivered": "Enviada",
   "remindersRunStatusCompleted": "Concluída",
+  "remindersTaskBlocked": "Tarefa bloqueada",
+  "remindersTaskPartial": "Parcialmente concluída",
   "remindersRunStatusDelivering": "Em execução",
   "remindersRunStatusSkipped": "Ignorada",
   "remindersRunStatusMissed": "Não realizada",

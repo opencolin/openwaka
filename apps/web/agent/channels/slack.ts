@@ -58,7 +58,7 @@ import { downloadLink, publishedDocPdf } from "../lib/doc-export";
 import { creditNotice } from "../lib/credit-notice";
 import { deliverFinalReply } from "../lib/final-reply";
 import { sessionIdentity } from "../lib/identity";
-import { failScheduledRun, finishScheduledRun } from "../lib/scheduled-result";
+import { failScheduledRun, finishScheduledRun, scheduledDeliveryParts } from "../lib/scheduled-result";
 import { scheduledSessionAddress } from "../lib/scheduled-run";
 import { slackDeliveryTarget, verifySlackScheduledRun } from "../lib/slack-auth";
 import {
@@ -744,17 +744,17 @@ const slack = slackChannel({
           );
           return;
         }
-        const text = linkifySlackMarkdown(data.value);
-        const tablePayload = buildSlackReplyPayload(text);
         try {
           const recipient = await scheduledReviewRecipient(ctx, segmentId);
+          const text = linkifySlackMarkdown(data.value);
+          const tablePayload = buildSlackReplyPayload(text);
           if (recipient) {
             const turnId = scope?.turnId ?? ctx.session.turn.id;
             if (!turnId || !await reviewSlackReply(ctx, turnId, data.value, recipient)) throw new Error("slack_preview_failed");
           } else {
             await deliverFinalReply("slack", () => postCompletedSlackReply(ctx.channel, tablePayload ?? text), undefined, agentActor(auth, ctx.session.id + ":" + data.partId));
           }
-          await finishScheduledRun(segmentId, null);
+          await finishScheduledRun(segmentId, null, recipient ? [] : scheduledDeliveryParts(segmentId, data.value, []));
         } catch (error) {
           const reason = error instanceof Error && /^slack_[a-z_]+$/.test(error.message) ? error.message : "slack_send_failed";
           if (reason === "slack_send_failed") {

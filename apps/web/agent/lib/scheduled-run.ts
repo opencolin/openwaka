@@ -87,7 +87,7 @@ export function scheduledTriggerText(job: ScheduledRunJob): string {
     : job.aisaBudgetMicros === 0
       ? " Pre-approved AIsa data budget for this run: US$0.00 (paid or uncapped AIsa calls are blocked on this task; use confirmed free calls or existing data only)."
       : ` Pre-approved AIsa data budget for this run: up to ${formatAisaUsd(job.aisaBudgetMicros)}. Paid AIsa calls within this total run automatically; stay within this cap and deliver with available data if reached.`;
-  const common = `Your reply goes to this ${channel} conversation. For a periodic check, review current data first. Reply only if a notification is needed, otherwise use no_reply.${budgetNote} If an action needs human approval, ask the owner to request it in chat and skip it on this run.`;
+  const common = `Your reply goes to this ${channel} conversation. For a periodic check, review current data first. Use no_reply only after a successful check establishes that no notification is needed. Report any unresolved checks with report_problem and explain them in your reply.${budgetNote} If an action needs human approval, ask the owner to request it in chat and skip it on this run.`;
   if (job.contextMode === "conversation") {
     return [
       `[Scheduled task “${job.title}” is due at ${when}. Continue in the language of the original ${channel} conversation. For a follow-up, begin even the final handoff with a short localized follow-up label. ${common}]`,
