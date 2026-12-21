@@ -228,6 +228,8 @@ pnpm e2e web-smoke --list        # list tests without starting the stack
 | `--bail` | Stop at the first failure |
 | `--list` | List the tests and exit |
 
+For headless Firefox, install it with `pnpm exec playwright-core install firefox` and run `WAKA_E2E_BROWSER=firefox pnpm e2e web-billing-usage --report`.
+
 Chrome is found in this order: `CHROME_PATH`, Playwright's cached `chrome-headless-shell`, then system Chrome ([`browser.mjs`](../scripts/e2e/browser.mjs)). Install the headless shell with `pnpm exec playwright-core install chromium-headless-shell`. The exit code is 1 when any test fails.
 
 ### The stack

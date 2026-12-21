@@ -36,7 +36,7 @@ Settings:
 
 - **Team** (`/team`): all members can set their personal model and start brand kit setup in chat. Admins manage the name, avatar, agent display name, communication style, workspace instructions, workspace and command models, and team deletion.
 - **Members** (`/members`): members and pending invitations. Admins invite by email or share an invitation link, change roles and remove members; anyone can leave. Roles are admin and member.
-- **Billing** (`/billing`): credits, plan, top-ups. Exists only when billing is enabled on the deployment; otherwise the page is a 404 and the link is hidden.
+- **Billing** (`/billing`): credits, personal or team usage, plan, top-ups. Exists only when billing is enabled on the deployment; otherwise the page is a 404 and the link is hidden.
 - **Profile** (`/account`): name, email, language, time zone, teams, sign out.
 
 Standalone pages (no sidebar): sign-in, create team, pick team, accept invitation or join link, and the 404 page.

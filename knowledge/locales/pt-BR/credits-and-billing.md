@@ -1,8 +1,8 @@
 ---
 id: credits-and-billing
 title: Créditos e cobrança
-summary: Como funcionam os créditos pré-pagos da equipe: o que consome créditos, onde ver o saldo, os planos Grátis e Team, quem usa a página "Cobrança" e o que acontece no zero.
-source: b01993c013ed
+summary: Consulte o saldo da equipe, o plano e o uso de créditos em Cobrança ou no chat. Veja quem pode consultar os detalhes, o que consome créditos e o que acontece ao chegar a zero.
+source: 8b520c65d221
 ---
 
 ## O que faz
@@ -26,7 +26,7 @@ As etapas podem ser liberadas em qualquer ordem, e uma etapa liberada continua v
 
 ## Disponibilidade e pré-requisitos
 
-A cobrança está ativa em openwaka.com. Com a cobrança desativada, o uso do espaço não é medido, não é preciso recarregar e a página de Cobrança e os créditos ficam ocultos. Outros serviços ainda podem cobrar. Planos, recargas e faturas exigem pagamentos online (Stripe). Sem o Stripe, a página mostra o saldo e o administrador da instalação adiciona os créditos.
+A cobrança está ativa em openwaka.com. Com a cobrança desativada, o uso do espaço não é medido, não é preciso recarregar e a página de Cobrança e os créditos ficam ocultos. Outros serviços ainda podem cobrar. Planos, recargas e faturas exigem pagamentos online (Stripe). Sem o Stripe, a página mostra o saldo e o uso, e o administrador da instalação adiciona os créditos.
 
 Onde ver seus créditos:
 
@@ -37,6 +37,8 @@ Todos da equipe podem abrir a página "Cobrança". Membros veem o saldo, o plano
 
 ## Como usar
 
+- Em Cobrança, abra Uso ao lado de Visão geral para ver o gasto diário em 7, 30 ou 90 dias ou no ciclo atual. Sem ciclo ativo, aparecem os últimos 30 dias. Admins veem o uso da equipe por membro, tarefa agendada e canal. As tarefas privadas de outras pessoas aparecem juntas, sem título. Membros veem apenas o próprio uso. Gastos antigos podem não ter o nome da tarefa.
+- Em qualquer conversa interna verificada, pergunte ao Waka pelo saldo, plano ou detalhamento do uso. Valem as mesmas permissões. Em conversas compartilhadas, os nomes das tarefas privadas ficam ocultos. A consulta não está disponível no Slack Connect, em conversas com convidados ou sem verificação, nem em tarefas agendadas. Se o saldo acabar, abra Cobrança.
 - Planos: a equipe começa no plano Grátis. Um admin pode fazer upgrade para o Team, que adiciona créditos todo mês. A página "Cobrança" lista os tamanhos de plano com preços e créditos mensais. Os preços são em dólares americanos, ou em reais para equipes no Brasil.
 - Para uma equipe no plano Grátis, a quantidade mensal de créditos escolhida na página inicial ou na página de preços já aparece selecionada em Cobrança, se estiver disponível. Um admin pode conferir o preço local, mudar a seleção e confirmar o upgrade. A escolha por si só não inicia uma assinatura.
 - Ao iniciar uma assinatura do Team, um admin pode inserir um código promocional no checkout da Stripe. Os códigos não valem para recargas nem mudanças de plano.

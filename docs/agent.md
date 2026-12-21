@@ -41,6 +41,7 @@ The Slack audience limits in [Channels](channels.md#chats) apply to the tools be
 | Tool | What it does | Available |
 | --- | --- | --- |
 | `manual` | Lists shipped manual topics or reads up to three by ID. Both actions report capabilities verified for the current audience. Account, server and skill names are hidden in externally shared rooms, rooms containing guests and rooms whose membership cannot be verified. Internal Slack rooms see team connections only. A failed lookup is marked unavailable. | Interactive chats. |
+| [`usage_balance`](../apps/web/agent/tools/usage_balance.ts) | Reads [credits, plan and usage](billing.md#billing-page) from local records. No approval or Stripe request. | Verified internal interactive chats. Checks membership and audience again at execution. |
 | [`list_team_members`](../apps/web/agent/tools/team_members.ts) | Searches names, real email addresses, Slack handles and IDs. [Directory results](../apps/web/agent/lib/team-directory.ts) distinguish team members from other full Slack workspace members. Team members come first (50 results by default, 100 maximum). | Verified internal chats and scheduled runs. Discovery and execution check the member or scheduled recipient and audience. |
 | `search_files` | Recursively finds filenames or matching lines in one authorized team, member or read-only linked-member workspace. Answers already present in the conversation come directly from chat history. | Vercel sessions with workspace mounts. |
 | `bash` | Runs a shell command in the session sandbox, starting in the working directory below. | Every chat and scheduled run. |
@@ -107,6 +108,7 @@ This is the availability reference for [agent tools](../apps/web/agent/tools). T
 | `search_files` | Mounted spaces | Enabled team space | Member and team | Team only |
 | `manual`, `ask_question` | Yes | Yes | — | — |
 | `connect_chat_app` | Web or Slack DM | — | — | — |
+| `usage_balance` | Yes | — | — | — |
 | `list_team_members` | Yes | — | Yes | Yes |
 | `workspace_instructions`, `update_workspace_instructions` | Member read, admin update with approval | — | — | — |
 | `list_docs`, `read_doc`, `publish_doc` | Yes | Team access | Member rights | Team rights and [creator checks](scheduled-tasks.md#how-a-run-executes) |

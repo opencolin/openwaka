@@ -50,7 +50,7 @@ What members can do, and what is reserved for admins:
 - Skills: only admins add, import, edit, turn on or off, or delete team skills, and turn built-in skills on or off.
 - Team lets everyone choose their [personal model](model-selection.md). Only admins change shared settings, transfer admin or delete the team.
 - Members: everyone sees the list. Only admins invite people, manage invitations and the invite link, change roles and remove people.
-- Billing: everyone sees the balance and the current plan, and members can ask an admin for more credits. Only admins change the plan, buy credits, set up automatic top-ups and see invoices.
+- Billing: everyone sees the balance and the current plan, and members can ask an admin for more credits. Only admins change the plan, buy credits, set up automatic top-ups and see invoices. Billing also shows your own usage, or team usage by member, scheduled task and channel for admins.
 - Profile: always your own; each person edits only their own profile.
 
 ## Limits and boundaries
