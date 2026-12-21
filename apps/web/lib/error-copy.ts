@@ -77,6 +77,8 @@ const CODE_KEYS: Record<string, TranslationKey> = {
   // Team settings
   TEAM_NAME_INVALID: "errorTeamName",
   WAKA_NAME_INVALID: "errorWakaName",
+  PERSONALITY_INVALID: "errorInvalidInput",
+  WORKSPACE_INSTRUCTIONS_INVALID: "errorInvalidInput",
   REPLY_LANGUAGE_INVALID: "errorInvalidInput",
   TIME_ZONE_INVALID: "errorInvalidInput",
   LOGO_INVALID: "teamAvatarInvalid",

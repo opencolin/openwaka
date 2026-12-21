@@ -35,6 +35,8 @@ Admins can also switch an account they can see between private and team: an admi
 
 Check the service name in Integrations if Waka cannot find it. Reconnect your own private accounts there or in chat. For a team account Waka directs members to an admin without sending a sign-in link. When the only account of the selected type has expired, Waka reconnects it under the same name with the same access unless you ask for another account. If several have expired, specify which one. Finish any sign-in in progress within an hour.
 
+If a report needs a project ID, Waka can tell you which detail is missing before contacting the service. If access is denied because a permission is missing, choose an account with access or reconnect your private account on Integrations. For a team account, ask a team admin. If your team uses its own sign-in app for this service, first ask a team admin to enable the required permission in the service’s connection settings on Integrations.
+
 ## Limits and boundaries
 
 - Scheduled team tasks only use team accounts, never anyone's private account. Your personal scheduled tasks can use your private accounts.

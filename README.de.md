@@ -24,7 +24,7 @@ Wenn Sie mich nützlich finden, geben Sie mir bitte [**einen Stern ⭐**](https:
 ## Warum OpenWaka?
 
 - **Ein KI-Mitarbeiter pro Team, nicht ein Bot pro Person.** Skills, Docs, Dateien und verbundene Apps richten Sie einmal ein, und alle Unterhaltungen der Mitglieder nutzen sie.
-- **Private Unterhaltungen.** Jedes Mitglied spricht allein mit Waka. Der Verlauf gelangt nie zu anderen Mitgliedern oder Teams, auch nicht in einem gemeinsamen Slack-Thread.
+- **Private Chats und gemeinsame Threads.** Einzelchats bleiben privat. Teammitglieder können Anfragen im selben Slack-Thread standardmäßig ergänzen. Nur die anfragende Person kann eine Aktion freigeben.
 - **Fragt vorher, wenn sich etwas schwer rückgängig machen lässt.** Senden, Veröffentlichen, Löschen, Bezahlen und wiederkehrende Aufgaben warten im Chat auf die Freigabe eines Mitglieds ([was freigegeben werden muss](docs/security.md#actions-that-need-a-members-approval)).
 
 Vom Agenten bis zur Team-Konsole können Sie den Code einsehen, die Arbeitsweise von Waka ändern und [Ihre eigene Kopie](#auf-vercel-bereitstellen) auf Vercel bereitstellen.

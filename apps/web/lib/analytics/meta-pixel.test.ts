@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  hasMetaPixelRegistrationCookie,
+  metaPixelRegistration,
   isMetaPixelExcludedUrl,
   META_PIXEL_REGISTRATION_COOKIE,
   metaPixelId,
@@ -118,13 +118,13 @@ describe("Meta Pixel CompleteRegistration and Dub sign-up helpers", () => {
     }
   });
 
-  it("matches only an exact waka_meta_reg=1 cookie entry", () => {
+  it("accepts only the standalone flag or an exact registration event UUID", () => {
     assert.equal(META_PIXEL_REGISTRATION_COOKIE, "waka_meta_reg");
-    assert.equal(hasMetaPixelRegistrationCookie("waka_meta_reg=1"), true);
-    assert.equal(hasMetaPixelRegistrationCookie("foo=bar; waka_meta_reg=1; baz=2"), true);
-    assert.equal(hasMetaPixelRegistrationCookie(""), false);
-    assert.equal(hasMetaPixelRegistrationCookie("waka_meta_reg=0"), false);
-    assert.equal(hasMetaPixelRegistrationCookie("other_waka_meta_reg=1"), false);
-    assert.equal(hasMetaPixelRegistrationCookie("waka_meta_reg=12"), false);
+    const id = "4fa5ec68-60ba-87ff-856a-f6c27321e045";
+    assert.equal(metaPixelRegistration(`foo=bar; waka_meta_reg=${id}; baz=2`), id);
+    assert.equal(metaPixelRegistration("waka_meta_reg=1"), "1");
+    for (const value of ["", "waka_meta_reg=0", "other_waka_meta_reg=1", "waka_meta_reg=12", `waka_meta_reg=${id}x`]) {
+      assert.equal(metaPixelRegistration(value), undefined);
+    }
   });
 });

@@ -1,17 +1,19 @@
 ---
 id: overview
 title: Was Waka ist
-summary: Waka ist der gemeinsame KI-Kollege Ihres Teams. Jedes Mitglied spricht privat mit ihm, im Web-Chat, in WhatsApp, Telegram, iMessage oder Slack. Er nutzt die Skills, Dateien und Apps des Teams.
-source: 8cae21a0e71c
+summary: Waka ist der KI-Kollege Ihres Teams. Chatten Sie privat oder arbeiten Sie in Slack-Threads mit den Skills, Dateien und verbundenen Apps des Teams zusammen.
+source: 8a67355041d0
 ---
 
 ## Überblick
 
 Waka ist ein KI-Kollege, den ein ganzes Team gemeinsam nutzt. Es gibt einen Waka pro Team: Skills, Dateien, Docs und verbundene Apps werden einmal für das Team eingerichtet, und die Unterhaltungen aller Mitglieder nutzen sie. Admins können dem Agenten des Teams einen anderen Anzeigenamen geben; „Waka“ ist der Standard.
 
-Jedes Mitglied spricht für sich allein mit Waka. Ihr Unterhaltungsverlauf gehört Ihnen: Er gelangt weder zu anderen Mitgliedern noch zu anderen Teams, auch dann nicht, wenn mehrere Personen im selben Slack-Thread mit Waka sprechen.
+Ihr privater Chatverlauf bleibt bei Ihnen. In einem Thread in einem [Slack](channel-slack.md)-Kanal oder einer Gruppennachricht können Teammitglieder standardmäßig die Arbeit anderer fortsetzen. Die Unterhaltungen der Teams bleiben getrennt.
 
 Waka kann Fragen beantworten, mit Dateien arbeiten, Docs veröffentlichen, geplante Aufgaben ausführen, sich dauerhafte Fakten merken, Team-Skills befolgen und verbundene Apps nutzen.
+
+Sie können [Waka anpassen](personalization-and-brand-kit.md) und für Ihr Team den Ton, dauerhafte Anweisungen und ein gemeinsames Markenkit für Präsentationen und Berichte festlegen.
 
 ## Verfügbarkeit und Voraussetzungen
 
@@ -24,6 +26,8 @@ Sie können an fünf Orten mit Waka sprechen:
 Welche Tools verfügbar sind (Webdaten, Integrationen, MCP-Server des Teams), hängt davon ab, was Ihre Installation und Ihr Team eingerichtet haben.
 
 ## Verwendung
+
+Sie können [ein Modell wählen](model-selection.md) oder für eine einzelne Anfrage `!fast` oder `!deep` verwenden.
 
 Schreiben Sie Waka so, wie Sie einem Kollegen schreiben würden. Waka antwortet in der Sprache Ihrer letzten Nachricht. Fehlt in einer Quelle ein Fakt, versucht Waka andere Quellen, die er lesen kann. Bleibt eine Lücke, sagt er Ihnen, was er gefunden hat und wo er gesucht hat. Nach einer Prüfung kann er einen konkreten nächsten Schritt anbieten, etwa die Follow-up-E-Mail zu entwerfen oder die Tracking-Tabelle zu aktualisieren. Sie entscheiden, ob diese Änderungen gemacht werden.
 
@@ -42,6 +46,6 @@ Jeder dieser Punkte hat einen eigenen Artikel: geplante Aufgaben, Gedächtnis, D
 
 ## Häufige Irrtümer
 
-- „Alle im Team sehen meinen Chat.“ Nein. Jedes Mitglied hat eine private Unterhaltung. Geteilt wird nur, was bewusst im Team-Bereich, im Team-Gedächtnis oder in einem Team-Doc gespeichert wurde.
+- Andere Teammitglieder können Ihre privaten Chats nicht öffnen. Sie können Team-Docs lesen, auch Berichte, die Waka aus einem privaten Chat heraus veröffentlicht.
 - „Jede Chat-App ist ein anderer Assistent.“ Nein. Alle fünf Orte erreichen denselben Team-Agenten mit denselben Skills, Dateien und Verbindungen.
 - „Waka kann jedes meiner Konten sehen.“ Nein. Er kann nur die Verbindungen nutzen, die Sie oder Ihr Team hinzugefügt haben.

@@ -2,7 +2,7 @@
 id: skills
 title: Habilidades
 summary: Habilidades são procedimentos escritos que ensinam a Waka a fazer um tipo de trabalho, de arquivos do Office e relatórios de pesquisa aos fluxos da sua equipe.
-source: 18d24a46d011
+source: 7a587b164435
 ---
 
 ## O que faz
@@ -12,6 +12,7 @@ Uma habilidade é um procedimento curto por escrito, com scripts e arquivos de r
 A Waka vem com estas habilidades nativas, todas ativadas por padrão:
 
 - Documentos do Word: criar, ler e editar arquivos e modelos do Word.
+- O [kit de marca](personalization-and-brand-kit.md) reúne diretrizes e materiais reutilizáveis. Comece nas configurações da equipe.
 - PDF: ler, juntar, dividir, preencher, colocar marca d'água, criar e fazer OCR de arquivos PDF.
 - PowerPoint: criar, ler e editar apresentações e modelos.
 - Excel: criar, limpar, corrigir e converter planilhas e arquivos CSV.

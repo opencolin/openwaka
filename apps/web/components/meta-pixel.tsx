@@ -3,9 +3,10 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
-  hasMetaPixelRegistrationCookie,
   isMetaPixelExcludedUrl,
   META_PIXEL_REGISTRATION_COOKIE,
+  metaPixelRegistration,
+  startConsentedPixel,
 } from "@/lib/analytics/meta-pixel";
 
 declare global {
@@ -31,22 +32,22 @@ export function MetaPixelRouteTracker() {
   useEffect(() => {
     if (!pathname) return;
     const excluded = isMetaPixelExcludedUrl(pathname, window.location.search);
-    if (hasMetaPixelRegistrationCookie(document.cookie)) {
+    const alreadyLoaded = typeof window.fbq === "function";
+    const registration = metaPixelRegistration(document.cookie);
+    if (registration) {
       clearRegistrationCookie();
-      if (!excluded && typeof window.fbq === "function") {
-        window.fbq("track", "CompleteRegistration");
+      if (!excluded) {
+        if (registration === "1") window.fbq?.("track", "CompleteRegistration");
+        else {
+          startConsentedPixel();
+          window.fbq?.("track", "CompleteRegistration", {}, { eventID: registration });
+        }
       }
     }
-    if (lastTrackedPath.current === null) {
-      lastTrackedPath.current = pathname;
-      return;
-    }
-    if (lastTrackedPath.current === pathname) return;
+    // Starting Pixel for this registration already queued the page view, even on a client-side redirect.
+    const previous = lastTrackedPath.current;
     lastTrackedPath.current = pathname;
-    if (excluded) return;
-    if (typeof window.fbq === "function") {
-      window.fbq("track", "PageView");
-    }
+    if (alreadyLoaded && previous && previous !== pathname && !excluded) window.fbq?.("track", "PageView");
   }, [pathname]);
 
   return null;

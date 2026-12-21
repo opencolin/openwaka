@@ -60,6 +60,21 @@ scripts/                    Dev, test, e2e and build scripts
 
 Good places to start are the [good first issues](https://github.com/openwaka/openwaka/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22). Ask questions in [GitHub Discussions](https://github.com/openwaka/openwaka/discussions) or on [Discord](https://discord.gg/2gqB7tdAzh).
 
+## Agree on larger changes first
+
+Open an issue and wait for a maintainer to agree before you write code for:
+
+- a new channel, messaging provider or external service integration;
+- changes to permissions, approvals, privacy, billing or who can see team data;
+- a new user-facing feature, tool or skill;
+- a database schema change ([rules below](#database-schema-changes)).
+
+Use the [feature request form](https://github.com/openwaka/openwaka/issues/new?template=feature_request.yml). Describe the problem, the proposed behavior, what is out of scope, and how you will test it against the real service. A maintainer replies with one of: go ahead, go ahead with a narrower scope, or not planned. Link the issue from the pull request.
+
+Bug fixes, documentation, translations and small improvements to existing behavior need no prior issue.
+
+A large pull request opened without an agreed issue may be closed, even if the code is good. Every merged feature is code the maintainers keep working as providers and the product change, so we merge what fits the roadmap and what we can test and support.
+
 ## Before you open a pull request
 
 - Run `pnpm lint`, `pnpm typecheck` and `pnpm test`. CI runs the same checks on every pull request.
@@ -74,6 +89,19 @@ Good places to start are the [good first issues](https://github.com/openwaka/ope
 - One topic per branch and pull request.
 - Fill in the pull request template: for each affected area, what triggers the change and the behavior before and after, with links to the docs page and the tests. For a refactor, say behavior is unchanged. List each check you ran, with its result, under **Validation**.
 - Maintainers review and merge.
+
+## What a pull request needs before merge
+
+The checks above apply to every pull request. On top of them, what a change must show before it can merge depends on its risk. [Verification levels](docs/testing.md#verification-levels) lists the levels each kind of change requires.
+
+| Change | Needs before merge |
+| --- | --- |
+| Bug fix, docs, translation, small change to existing behavior | Deterministic tests and a filled-in template |
+| Calls to an external service, or a channel or messaging provider | An agreed issue, plus evidence of a real-service test under **Validation**: what you sent, what came back, and screenshots or message links. Without credentials, write "Not run". A maintainer then runs the test, and the pull request stays open until they have |
+| Permissions, approvals, privacy, billing, team data | An agreed issue and a security review by a maintainer. Describe who can see or do what before and after, including people outside the team |
+| New channel or large feature | All of the above, and the feature lands behind a [feature flag](docs/observability.md#feature-flags) that defaults to off. Maintainers turn it on after testing it in production |
+
+Stacked pull requests that depend on an unmerged one are reviewed after the base merges.
 
 ## Database schema changes
 

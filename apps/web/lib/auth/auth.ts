@@ -37,7 +37,7 @@ import { createDubClient, dubPlugin, qualifyDubLead } from "../analytics/dub";
 import { captureProductEvent } from "../analytics/product-server";
 import { captureConversion, conversionId } from "../analytics/server";
 import { signupAttribution } from "../analytics/attribution";
-import { GOOGLE_CLICK_COOKIE, GOOGLE_CLICK_PATH } from "../analytics/google-click";
+import { CLICK_COOKIES, CLICK_PATH } from "../analytics/ad-click";
 import { bestEffortNotice, sendNotice } from "../notification-emails";
 import { META_PIXEL_REGISTRATION_COOKIE, metaPixelId } from "../analytics/meta-pixel";
 import { isPublicDestination, isPublicRegistration } from "../analytics/private-links";
@@ -59,7 +59,7 @@ function assertOrgRole(role: string) {
 const SIGN_IN_CODE_TTL_SECONDS = 600;
 
 /**
- * Validate team name, avatar, Waka name, reply language and time zone on creation and settings updates
+ * Validate team profile and Waka preferences on creation and settings updates
  * (lib/team-settings.ts).
  * Return 400 with the field's error code for invalid input. Otherwise write normalized values, trimming excess
  * whitespace and storing an empty Waka name as null.
@@ -326,12 +326,13 @@ function buildAuth(passwordSignIn: boolean) {
               : ctx?.params?.id === "google" || ctx?.params?.id === "aisa" ? ctx.params.id : "other";
             const uuid = conversionId("waka_signed_up", user.id);
             // The provider's Referer cannot tell an invitation callback from a public sign-up.
-            const raw = ctx?.getCookie(GOOGLE_CLICK_COOKIE);
-            const oauth = raw && (method === "google" || method === "aisa") ? await getOAuthState() : null;
+            const google = ctx?.getCookie(CLICK_COOKIES.google);
+            const meta = ctx?.getCookie(CLICK_COOKIES.meta);
+            const oauth = (google || meta) && (method === "google" || method === "aisa") ? await getOAuthState() : null;
             const publicReturn = !oauth || isPublicDestination(oauth.newUserURL || oauth.callbackURL, authBaseURL());
             const click = publicReturn && !isPlaceholderEmail(user.email) && isPublicRegistration(headers)
               && headers?.get("sec-gpc") !== "1" && headers?.get("dnt") !== "1"
-              ? await signupAttribution(user.id, raw, user.createdAt) : undefined;
+              ? await signupAttribution(user.id, { google, meta }, user.createdAt) : undefined;
             captureConversion("waka_signed_up", user.id, user.email, {
               event_id: uuid, method, ...click,
             }, { uuid, timestamp: user.createdAt });
@@ -339,9 +340,9 @@ function buildAuth(passwordSignIn: boolean) {
             if (
               ctx
               && metaPixelId(process.env.NEXT_PUBLIC_META_PIXEL_ID)
-              && isPublicRegistration(ctx.headers ?? ctx.request?.headers)
+              && (process.env.WAKA_META_ADS_ATTRIBUTION === "1" ? click?.fbc : isPublicRegistration(headers))
             ) {
-              ctx.setCookie(META_PIXEL_REGISTRATION_COOKIE, "1", {
+              ctx.setCookie(META_PIXEL_REGISTRATION_COOKIE, click?.fbc ? uuid : "1", {
                 path: "/",
                 maxAge: 600,
                 sameSite: "lax",
@@ -356,7 +357,9 @@ function buildAuth(passwordSignIn: boolean) {
         create: {
           after: async (session, ctx) => {
             // A returning account also consumes the click so it cannot follow a different person on this browser.
-            if (ctx?.getCookie(GOOGLE_CLICK_COOKIE)) ctx.setCookie(GOOGLE_CLICK_COOKIE, "", { path: GOOGLE_CLICK_PATH, maxAge: 0 });
+            for (const name of Object.values(CLICK_COOKIES)) {
+              if (ctx?.getCookie(name)) ctx.setCookie(name, "", { path: CLICK_PATH, maxAge: 0 });
+            }
             captureConversion("waka_signed_in", session.userId);
           },
         },
@@ -457,11 +460,21 @@ function buildAuth(passwordSignIn: boolean) {
         // See schema.ts for the organization and member extension fields below.
         // Only /api/orgs/{orgId}/invite-link reads or writes inviteToken. Better Auth does not expose it.
         schema: {
+          member: {
+            additionalFields: {
+              defaultModel: { type: "string", required: false, input: false, returned: false },
+            },
+          },
           organization: {
             additionalFields: {
+              defaultModel: { type: "string", required: false, input: false, returned: false },
+              fastModel: { type: "string", required: false, input: false, returned: false },
+              deepModel: { type: "string", required: false, input: false, returned: false },
               starterCreditsEligible: { type: "boolean", required: false, input: false, returned: false },
               wakaName: { type: "string", required: false, input: true },
               replyLanguage: { type: "string", required: false, input: true },
+              personality: { type: "string", required: false, input: true },
+              workspaceInstructions: { type: "string", required: false, input: true },
               // IANA name, checked with isIanaTimeZone in teamPatchOrThrow (the organization routes skip field validators).
               timeZone: { type: "string", required: false, input: true },
               inviteToken: { type: "string", required: false, input: false, returned: false },

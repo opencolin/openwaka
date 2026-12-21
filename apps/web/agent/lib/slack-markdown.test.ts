@@ -1,7 +1,38 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildSlackReplyPayload, linkifySlackMarkdown } from "./slack-markdown";
+import { buildSlackMentionLookup, buildSlackReplyPayload, linkifySlackMarkdown, slackMarkdownChunks } from "./slack-markdown";
+
+describe("Slack workspace mentions", () => {
+  const mentions = buildSlackMentionLookup([
+    { slackUserId: "U00000001", slackDisplayName: " Maya Lin ", slackRealName: "MAYA LIN" },
+    { slackUserId: "W00000002", slackHandle: "maya", slackRealName: "Sam Patel" },
+    { slackUserId: "U00000003", slackHandle: "alex", slackDisplayName: "Alex Chen", slackRealName: "Shared" },
+    { slackUserId: "U00000004", slackDisplayName: "alex chen", slackHandle: "SHARED", slackRealName: "U00000001" },
+    { slackUserId: "U00000005", slackDisplayName: "Channel", slackHandle: "here", slackRealName: "EVERYONE" },
+    { slackUserId: "U00000006", slackDisplayName: "A", slackHandle: "bad@name", slackRealName: "Two\nLines" },
+  ]);
+
+  it("matches the longest name, real name or handle and keeps explicit Slack IDs authoritative", () => {
+    const input = "@Maya Lin 地图做好了，@MAYA LIN：请@sam patel查收。\n@maya. @U00000001\n@maya lin";
+    const expected = "<@U00000001> 地图做好了，<@U00000001>：请<@W00000002>查收。\n<@W00000002>. <@U00000001>\n<@U00000001>";
+    assert.equal(linkifySlackMarkdown(input, { mentions }), expected);
+    assert.deepEqual(slackMarkdownChunks(input, { mentions }), [expected]);
+    assert.equal(linkifySlackMarkdown("@maya"), "@maya");
+    const table = buildSlackReplyPayload("| Owner | Task |\n| --- | --- |\n| @Maya Lin | Review |", { mentions });
+    assert.match(JSON.stringify(table?.blocks), /"user_id":"U00000001"/);
+  });
+
+  it("never guesses from a prefix, ambiguous name, broadcast, address or protected Markdown", () => {
+    const text = [
+      "@Maya Linx @maya_x @maya.com @maya@example.com user@maya.com @openwaka @A @bad@name @Two\nLines",
+      "@alex chen @shared @here @everyone @channel @vercel",
+      "`@Maya Lin` [@maya](https://example.test) <@U00000001> <@U00000001|@maya> <https://example.test/@maya> <https://example.test|@Maya Lin>",
+      "```", "@Maya Lin", "```",
+    ].join("\n");
+    assert.equal(linkifySlackMarkdown(text, { mentions }), text);
+  });
+});
 
 describe("linkifySlackMarkdown", () => {
   it("wraps bare URLs adjacent to Chinese full-width punctuation", () => {

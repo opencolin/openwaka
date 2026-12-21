@@ -32,6 +32,7 @@ test("web: console tasks default to personal task mode with simplified form, sho
   const team = await t.team(owner, "Task Mode Team");
   const requests = [];
   let saved = false;
+  let gap = null;
 
   const gateway = createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/v1/models/catalog") {
@@ -51,6 +52,15 @@ test("web: console tasks default to personal task mode with simplified form, sho
     if (said.includes("opened web chat with you for the first time")) return void res.end(reply("intro", INTRO));
     if (!said.includes(INSTRUCTION)) return void res.end(reply("chat", said.includes(SECRET) ? `Noted ${SECRET}.` : `echo: ${said}`));
     requests.push({ input, tools: (input.tools ?? []).map((tool) => tool.name) });
+    // #e2e A delivered message may be reporting a gap, not a successful check.
+    if (gap) {
+      const id = "gap-" + gap;
+      if (input.prompt.some((message) => message.role === "tool" && message.content.some((part) => part.toolCallId === id))) {
+        return void res.end(reply(id + "-reply", gap === "blocked" ? "Could not check the vendor file." : "Checked release notes. Could not check the vendor file."));
+      }
+      return void res.end(sse({ type: "tool-call", toolCallId: id, toolName: "report_problem",
+        input: JSON.stringify({ problem: "source_unavailable", outcome: gap, what: "Missing vendor file" }) }) + sse(finish(true)));
+    }
     // #e2e task-memory: the first run saves a finding to task memory, the second must recall it.
     const result = input.prompt.some((message) => message.role === "tool" && message.content.some((part) => part.toolCallId === "task-note"));
     if (!saved && !result) {
@@ -143,6 +153,29 @@ test("web: console tasks default to personal task mode with simplified form, sho
     await page.getByText("Separately each time", { exact: true }).waitFor();
     await page.getByText("Private", { exact: true }).waitFor();
     await t.screenshot(page, "detail-mode", { caption: "任务详情页确认网页端新建的任务默认私有且每次独立运行。" });
+
+    gap = "blocked";
+    await run(3, 3);
+    gap = "partial";
+    await run(4, 1);
+    gap = null;
+    t.assert.match(JSON.stringify(requests.at(-1).input.prompt), /Recent runs of this task, newest first[^"]*blocked/);
+    await page.goto(`${web.url}/reminders/${task.id}?tab=runs`);
+    const runs = page.getByRole("tabpanel");
+    for (const label of ["Task blocked", "Partially completed", "Completed"]) {
+      await runs.getByText(label, { exact: true }).first().waitFor();
+    }
+    t.assert.equal(await runs.getByText("Sent", { exact: true }).count(), 0);
+    t.assert.equal(await runs.getByText("Completed", { exact: true }).count(), 2);
+    t.assert.match(await runs.getByText("Partially completed", { exact: true }).getAttribute("class"), /text-orange/);
+    t.assert.match(await runs.getByText("Task blocked", { exact: true }).getAttribute("class"), /text-destructive/);
+    await t.screenshot(page, "task-outcomes", { caption: "All four messages arrived. The two latest runs report a partial check and a blocked check." });
+    await page.goto(web.url + "/chat");
+    await replies.getByText("Checked release notes. Could not check the vendor file.", { exact: true }).waitFor();
+    await replies.getByText("Could not check the vendor file.", { exact: true }).waitFor();
+    t.assert.equal(await replies.filter({ hasText: /Partially completed|Task blocked/i }).count(), 0);
+    await replies.getByText("Checked release notes. Could not check the vendor file.", { exact: true }).evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await t.screenshot(page, "task-gaps", { caption: "The notifications identify what Waka could not check." });
 
     // Link WhatsApp so the member has 2 target channels: Send to appears on create, while Who can see it and How it runs remain hidden.
     const [{ id: memberId }] = await t.query(

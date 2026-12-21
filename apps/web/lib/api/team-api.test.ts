@@ -99,6 +99,24 @@ async function linkWhatsapp(memberId: string, waUserId: string | null) {
 }
 
 describe("team settings validation", () => {
+  it("normalizes workspace preferences, preserving paragraphs and counting Unicode code points", () => {
+    for (const personality of [null, "standard", "warm"]) {
+      assert.deepEqual(normalizeTeamPatch({ personality }), { ok: true, data: { personality: personality === "warm" ? "warm" : null } });
+    }
+    for (const personality of ["Warm", "", "other", false, 1]) {
+      assert.deepEqual(normalizeTeamPatch({ personality }), { ok: false, error: "personality_invalid" });
+    }
+    for (const workspaceInstructions of [null, "", "  \n "]) {
+      assert.deepEqual(normalizeTeamPatch({ workspaceInstructions }), { ok: true, data: { workspaceInstructions: null } });
+    }
+    const text = "📋".repeat(4_000);
+    assert.deepEqual(normalizeTeamPatch({ workspaceInstructions: " " + text + " " }), { ok: true, data: { workspaceInstructions: text } });
+    assert.deepEqual(normalizeTeamPatch({ workspaceInstructions: " a\r\n\r\n  b  c " }), { ok: true, data: { workspaceInstructions: "a\n\n  b  c" } });
+    for (const workspaceInstructions of [text + "a", 5, {}]) {
+      assert.deepEqual(normalizeTeamPatch({ workspaceInstructions }), { ok: false, error: "workspace_instructions_invalid" });
+    }
+  });
+
   it("normalizes names, clears an empty Waka name, and rejects bad languages, logos and names", () => {
     assert.deepEqual(normalizeTeamPatch({ name: "  North \n wind ", wakaName: "  ", replyLanguage: null }), {
       ok: true,
@@ -127,6 +145,26 @@ describe("team settings validation", () => {
 });
 
 describe("team settings through Better Auth", () => {
+  it("lets only admins set and clear workspace preferences and lets members read them", async () => {
+    const auth = await getAuth();
+    const { organizationId, alice, bob } = await team();
+    const update = (headers: Headers, data: Record<string, unknown>) =>
+      call(() => auth.api.updateOrganization({ body: { organizationId, data }, headers, asResponse: true }));
+    const values = { personality: "warm", workspaceInstructions: "  Our team\r\n\r\nUse bullets. " };
+    assert.equal((await update(alice.headers, values)).status, 200);
+    assert.equal((await update(bob.headers, { personality: "standard", workspaceInstructions: "" })).status, 403);
+    assert.equal((await update(alice.headers, { personality: "other" })).body.code, "PERSONALITY_INVALID");
+    assert.equal((await update(alice.headers, { workspaceInstructions: "a".repeat(4001) })).body.code, "WORKSPACE_INSTRUCTIONS_INVALID");
+    const full = await call(() => auth.api.getFullOrganization({ query: { organizationId }, headers: bob.headers, asResponse: true }));
+    assert.equal(full.body.personality, "warm");
+    assert.equal(full.body.workspaceInstructions, "Our team\n\nUse bullets.");
+    const reset = await update(alice.headers, { personality: null, workspaceInstructions: null });
+    assert.equal(reset.status, 200);
+    const saved = await db.query.organization.findFirst({ where: { id: organizationId } }).then(requireRow);
+    assert.equal(saved.personality, null);
+    assert.equal(saved.workspaceInstructions, null);
+  });
+
   it("lets an admin rename the team and set its avatar, Waka name and reply language; a member cannot", async () => {
     const auth = await getAuth();
     const t = await team();

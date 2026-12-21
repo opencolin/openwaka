@@ -24,7 +24,7 @@ Se eu te ajudei, [**me dê uma estrela ⭐**](https://github.com/openwaka/openwa
 ## Por que escolher o OpenWaka?
 
 - **Uma funcionária de IA por equipe, não um bot por pessoa.** Habilidades, documentos, arquivos e apps conectados são configurados uma vez, e todas as conversas da equipe usam esses recursos.
-- **Conversas privadas.** Cada pessoa conversa com a Waka individualmente. O histórico não passa de uma pessoa para outra nem entre equipes, mesmo em uma conversa compartilhada no Slack.
+- **Conversas privadas e threads compartilhadas.** As conversas individuais são privadas. Por padrão, colegas podem complementar pedidos na mesma thread do Slack. Só quem fez o pedido pode aprovar a ação.
 - **Pede aprovação antes do que é difícil desfazer.** Envios, publicações, exclusões, pagamentos e tarefas recorrentes esperam a aprovação de alguém da equipe no chat ([o que precisa de aprovação](docs/security.md#actions-that-need-a-members-approval)).
 
 Com o OpenWaka, você tem acesso ao código de ponta a ponta, do agente ao console da equipe. Dá para adaptar a Waka à rotina da sua empresa e [hospedar sua própria versão](#como-publicar-na-vercel) na Vercel.

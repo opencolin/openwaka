@@ -48,7 +48,7 @@ export async function delivery(f: Case, kind: "file" | "pdf" | "linked") {
   const actor = await f.member(), tg = await telegram(f, actor);
   const { telegramAuth } = await import("../../agent/lib/telegram-auth");
   const current = telegramAuth(tg.current, tg.chatId), session = { id: id(), auth: { current, initiator: current } };
-  const { default: send } = await import("../../agent/tools/send_file");
+  const { fileSender } = await import("../../agent/tools/send_file");
   const { exportDocPdfTool } = await import("../../agent/tools/docs");
   const { readDocPdf } = await import("../../../../packages/db/src/docs");
   const gate = f.gate(), path = "/workspace/sample.txt", bytes = id();
@@ -64,7 +64,7 @@ export async function delivery(f: Case, kind: "file" | "pdf" | "linked") {
       });
       return tool(f, session, pdf, { doc: doc.doc.id }, id(), { channel }).execute();
     }
-    return tool(f, session, send, { path }, id(), { channel, getSandbox: async () => ({
+    return tool(f, session, fileSender(), { path }, id(), { channel, getSandbox: async () => ({
       run: async () => ({ exitCode: 0, stdout: path }),
       readFile: async () => { await gate.hold(f.signal); return new Response(bytes).body; },
     }) }).execute();

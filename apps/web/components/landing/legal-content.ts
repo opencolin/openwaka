@@ -135,7 +135,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
             ["OOMOL Connector", "OAuth token management for third-party apps only when a member explicitly connects them."],
             ["Messaging platforms (Meta WhatsApp Business Cloud API, Telegram, Slack)", "Deliver messages on the chat channels your team links. Each platform also handles that data under its own terms and privacy policy."],
             ["PostHog", "Agent operation traces and product analytics, including account ID, email, sign-up method and payment details (invoice ID, amount, currency and type)."],
-            ["Google Ads via PostHog", "If you allow it, a first-party cookie saves the ad click ID and landing time. For up to 90 days from that visit, we can match your sign-up, new subscription and manual top-ups to the ad and send these conversions to Google Ads. Declining does not affect access."],
+            ["Google Ads or Meta Ads via PostHog", "If you allow it, a first-party cookie saves the ad click ID and landing time. For up to 90 days we can match your sign-up, new subscription and manual top-ups to the ad and send these conversions to the platform named in the prompt. For Meta, the Pixel may also report page views and registration. Declining does not affect access."],
           ],
         },
         bullets: [
@@ -295,7 +295,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
             ["OOMOL Connector", "仅在成员主动连接第三方应用时托管其 OAuth 授权。"],
             ["聊天平台（Meta WhatsApp Business Cloud API、Telegram、Slack）", "在你的团队接入的聊天渠道上收发消息。各平台也会按其自身条款和隐私政策处理这些数据。"],
             ["PostHog", "接收 Agent 运行追踪和产品分析数据，包括账号 ID、邮箱、注册方式和支付信息（账单号、金额、币种和类型）。"],
-            ["通过 PostHog 对接 Google Ads", "经你允许后，我们用第一方 Cookie 保存广告点击 ID 和到访时间。在到访后的 90 天内，我们可以将你的注册、开通订阅和手动充值关联到这次点击，并向 Google Ads 回传转化。拒绝不影响使用。"],
+            ["通过 PostHog 对接 Google Ads 或 Meta Ads", "经你允许后，我们用第一方 Cookie 保存广告点击 ID 和到访时间。在到访后的 90 天内，我们可以将你的注册、开通订阅和手动充值关联到这次点击，并向提示中指明的平台回传转化。对于 Meta 广告，Meta Pixel 还可能记录页面浏览和注册。拒绝不影响使用。"],
           ],
         },
         bullets: ["组织如需为团队使用托管服务签署数据处理协议（DPA），可发信至 privacy@aisa.one 申请。"],
@@ -451,7 +451,7 @@ const PRIVACY_TRANSLATED: Record<Exclude<Locale, "de">, InfoDocument> = {
             ["OOMOL Connector", "Gestão de tokens OAuth apenas para integrações que o membro conectar explicitamente."],
             ["Plataformas de mensagens (API Cloud do WhatsApp Business da Meta, Telegram, Slack)", "Entregam as mensagens nos canais de chat que sua equipe vincular. Cada plataforma também trata esses dados conforme seus próprios termos e política de privacidade."],
             ["PostHog", "Rastros de execução do agente e análise de uso, incluindo ID da conta, e-mail, método de cadastro e dados de pagamento (ID da fatura, valor, moeda e tipo)."],
-            ["Google Ads via PostHog", "Com sua permissão, um cookie próprio salva o ID do clique no anúncio e o horário da visita. Por até 90 dias após a visita, podemos associar seu cadastro, nova assinatura e recargas manuais ao anúncio e enviar essas conversões ao Google Ads. Recusar não afeta seu acesso."],
+            ["Google Ads ou Meta Ads via PostHog", "Com sua permissão, um cookie próprio salva o ID do clique no anúncio e o horário da visita. Por até 90 dias, podemos associar seu cadastro, nova assinatura e recargas manuais ao anúncio e enviar essas conversões à plataforma indicada no aviso. No caso da Meta, o Pixel também pode registrar visualizações e cadastro. Recusar não afeta seu acesso."],
           ],
         },
         bullets: [

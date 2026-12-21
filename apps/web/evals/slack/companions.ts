@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import type { Fixture } from "./fixture";
 import { envelope, signed } from "./events";
-import { barrier, bounded } from "./observe";
+import { barrier, bounded, type Tool } from "./observe";
 import type { Fields } from "./assertions";
 
 // Deterministic companions exercise production hooks at interleavings that
@@ -36,12 +36,31 @@ export async function checkInterruptedText(f: Fixture) {
   }
 }
 
-export async function checkLateOpen(f: Fixture) {
-  const { default: slack } = await import("../../agent/channels/slack");
-  const adapter = Reflect.get(slack, "adapter");
-  for (const state of [{ wakaPromptOrder: ["pending"] }, { wakaSignIns: { pending: {} } }]) {
-    const late = await adapter.deliver({ message: "yes", auth: { attributes: { slackFollow: "true" } } }, { state });
-    f.check(late === undefined, "late-open race suppressed at adapter delivery");
+// Eve resolves file stubs after followThread reads the session and before adapter delivery.
+// Pause there until the first generation opens its real card.
+export async function checkLateOpen(f: Fixture, tools: Tool[], actor: "alice" | "bob", texts: string[]) {
+  const ts = f.ts(), generation = f.hold();
+  const pending = f.pending(tools, { actor, ts });
+  const replies: Promise<unknown>[] = [];
+  const gates = texts.map(() => barrier());
+  try {
+    await bounded(generation.entered, "generation before the card opens", f.signal);
+    for (const [index, text] of texts.entries()) {
+      const file = f.file(f.rooms.room, "note.txt", "text/plain", Buffer.from("Draft"));
+      const gate = gates[index];
+      f.before = async (op, fields) => {
+        if (op === "files.info" && fields.file === file.id) await gate.hold(f.signal);
+      };
+      replies.push(f.message(text, { actor, thread: ts, follow: true, files: [{ id: file.id }] }));
+      await bounded(gate.entered, "follow-up passed the webhook before the card opened", f.signal, 5_000);
+    }
+    generation.release();
+    return await pending;
+  } finally {
+    f.before = undefined;
+    generation.release();
+    for (const gate of gates) gate.release();
+    await Promise.all(replies);
   }
 }
 
@@ -76,15 +95,15 @@ export async function checkBeforeFirstPost(f: Fixture) {
   stream = [];
   await deliver();
   f.check(sends.length, "existing empty stream accepts a detail", 2);
-  stream.push({ type: "turn.started", data: { turnId: "current" } });
+  stream.push({ type: "turn.started", data: { turnId: "current", cause: { deliveryId: "first" } } });
   await deliver(false, f.users.bob);
-  f.check(sends.length, "another sender cannot bridge a mention", 2);
+  f.check(sends.length, "another member can steer before the first reply", 3);
   stream.push({ type: "turn.settled", data: { turnId: "current" } });
   await deliver();
-  f.check(sends.length, "idle session rejects a detail", 2);
+  f.check(sends.length, "idle session rejects a detail", 3);
   landPost = true;
   await deliver();
-  f.check(sends.length, "first post during lookup reopens follow", 3);
+  f.check(sends.length, "first post during lookup reopens follow", 4);
 }
 
 export async function checkHistoryLimits(f: Fixture) {

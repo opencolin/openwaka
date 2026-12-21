@@ -2,12 +2,14 @@
 id: online-docs
 title: Online-Docs
 summary: Waka kann formatierte Online-Docs mit Diagrammen, Codeblöcken, Bildern, Anhängen zum Download, Versionsverlauf und PDF-Export veröffentlichen, finden, aktualisieren und löschen.
-source: fac2ad68c187
+source: bfe228ff040b
 ---
 
 ## Überblick
 
 Wenn Sie um ein Dokument bitten, kann Waka es als Online-Doc veröffentlichen: eine formatierte Seite mit eigenem Link, Inhaltsverzeichnis, Tabellen, Codeblöcken mit Syntaxhervorhebung, Mermaid-Diagrammen und Charts, Bildern und optionalen Dateianhängen zum Download. Waka antwortet mit dem Link im Chat. Jedes Mitglied Ihres Teams kann das Doc öffnen, und die erstellende Person oder ein Team-Admin kann es direkt aktualisieren oder öffentlich teilen.
+
+Einen langen Bericht, eine Recherche oder Analyse veröffentlicht Waka auch ungefragt als Doc, in direkten Chats wie in Team-Chats, und hängt die Datendateien (etwa CSV oder Excel) an das Doc an, sofern Sie keine Datei verlangen. Ein neues Doc ist für alle Mitglieder Ihres Teams sichtbar.
 
 Waka kann auch bestehende Team-Docs nach Titel finden, eine veröffentlichte Version in einen Entwurf im Workspace laden, um gezielte Änderungen vorzunehmen, und unter demselben Link eine neue Version veröffentlichen. Jedes Doc behält seine Versionen, kann als HTML heruntergeladen oder als PDF exportiert werden und steht auf der Seite Docs der Web-Konsole.
 

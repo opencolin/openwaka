@@ -255,7 +255,7 @@ async function prepareReminderOccurrence(input: {
   return { outcome: "queued", reason: null };
 }
 
-export type RecentRunOutcome = { runAt: Date; outcome: "succeeded" | "failed"; reason: string | null };
+export type RecentRunOutcome = { runAt: Date; outcome: "succeeded" | "partial" | "blocked" | "failed"; reason: string | null };
 
 /** Matching executed runs read per page while looking for the latest finished ones. */
 const RECENT_RUN_SCAN = 20;
@@ -274,7 +274,7 @@ export async function recordRunAudience(turnId: string, organizationId: string, 
 
 /**
  * The latest finished runs of a task delivered to the same audience, newest first: runs that started a turn and ended
- * delivered or completed (succeeded) or failed. Excludes the given occurrence, runs still in progress, runs whose outcome
+ * delivered or completed (including partial and blocked checks) or failed. Excludes the given occurrence, runs still in progress, runs whose outcome
  * is unknown and occurrences that never started a turn (missed, skipped or failed before starting). Only the status and
  * reason, no message text or files.
  *
@@ -310,11 +310,11 @@ export async function recentRunOutcomes(reminderId: string, excludeOccurrenceId:
       const occurrence = occurrences.find((row) => row.id === id);
       const turn = rows.filter((row) => row.turnId === occurrence?.messageId);
       if (!occurrence || turn.length === 0 || turn.some((row) => row.chatId !== audience.chatId)) continue;
-      const { status, reason } = runOf(occurrence, summarizeTurn(turn.map((row) => ({ role: row.role, status: row.status, error: row.error, parts: readParts(row.parts) }))));
+      const { status, reason, taskOutcome } = runOf(occurrence, summarizeTurn(turn.map((row) => ({ role: row.role, status: row.status, error: row.error, parts: readParts(row.parts) }))));
       if (status !== "delivered" && status !== "completed" && status !== "failed") continue;
       outcomes.push({
         runAt: occurrence.executedAt ?? occurrence.scheduledAt,
-        outcome: status === "failed" ? "failed" : "succeeded",
+        outcome: status === "failed" ? "failed" : taskOutcome === "partial" || taskOutcome === "blocked" ? taskOutcome : "succeeded",
         reason: status === "failed" ? reason : null,
       });
       if (outcomes.length >= limit) break;

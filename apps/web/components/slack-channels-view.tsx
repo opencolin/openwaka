@@ -8,6 +8,8 @@ import { ArrowLeft, Hash, Loader2, Lock, RotateCw, ShieldCheck, TriangleAlert } 
 import { toast } from "sonner";
 import { cn } from "cn";
 
+import { ModelPicker } from "@/components/model-picker";
+import { modelDisplayName } from "@/lib/model-catalog";
 import { ChannelLogo } from "@/components/brand-icons";
 import { PageHeader, PageLoadError, SearchInput } from "@/components/page-header";
 import {
@@ -112,6 +114,10 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
 
   const baseline = loadState.status === "ready" ? loadState.data : null;
 
+  const showPosting = baseline?.externalPermissionsEnabled === true;
+  const catalog = baseline?.catalog ?? [];
+  const showModels = catalog.length > 0;
+  const editPosting = showPosting && draftToggle;
   React.useEffect(() => {
     if (!canManageOrg) return;
     let cancelled = false;
@@ -140,6 +146,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
       }
 
       setLoadState({ status: "ready", data: parsed });
+      if (!parsed.externalPermissionsEnabled || !parsed.channels.some(ch => ch.isExternal)) setTab("all");
       setDraftToggle(parsed.allowExternalChannels);
       setDraftPolicies(buildDraftPolicies(parsed.channels));
       setSaveError(null);
@@ -224,7 +231,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
           allowExternalChannels: draftToggle,
           channels: baseline.channels.map((ch) => {
             const draft = draftPolicies[ch.id];
-            return ch.isExternal && draft ? { ...ch, policy: normalizeChannelPolicy(draft) } : ch;
+            return draft ? { ...ch, policy: normalizeChannelPolicy(draft) } : ch;
           }),
         };
 
@@ -292,8 +299,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
         />
       ) : (
         <>
-          {/* Workspace Kill-Switch Card */}
-          <section className="rounded-xl border border-border bg-card p-4 sm:px-5">
+          {showPosting && <section className="rounded-xl border border-border bg-card p-4 sm:px-5">
             <div className="flex items-start justify-between gap-4 sm:items-center">
               <div className="min-w-0 space-y-1">
                 <h2 className="text-[15px] font-medium text-foreground">{t("slackChannelsKillSwitchTitle")}</h2>
@@ -319,7 +325,8 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                 <span>{t("slackChannelsPausedNote")}</span>
               </p>
             ) : null}
-          </section>
+          </section>}
+          {!showModels && <p className="text-sm text-muted-foreground">{t("modelSingleEndpoint")}</p>}
 
           {/* Channel Table Card */}
           <section className="overflow-hidden rounded-xl border border-border bg-card">
@@ -365,6 +372,8 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                         <TableHead className="px-4 text-[13px] font-medium text-muted-foreground">
                           {t("slackChannelsColChannel")}
                         </TableHead>
+                        {showModels && <TableHead className="px-4 text-[13px] text-muted-foreground">{t("modelChannel")}</TableHead>}
+                        {showPosting && <>
                         <TableHead className="px-4 text-[13px] font-medium text-muted-foreground">
                           {t("slackChannelsColWho")}
                         </TableHead>
@@ -374,6 +383,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                         <TableHead className="px-4 text-[13px] font-medium text-muted-foreground">
                           {t("slackChannelsColNewPosts")}
                         </TableHead>
+                        </>}
                         <TableHead className="px-4 text-right text-[13px] font-medium text-muted-foreground">
                           <span className="sr-only">{t("slackChannelsColAction")}</span>
                         </TableHead>
@@ -382,8 +392,8 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                     <TableBody>
                       {filteredChannels.map((channel) => {
                         const effectivePolicy = normalizeChannelPolicy(draftPolicies[channel.id] ?? channel.policy);
-                        const dirty = channel.isExternal && !policiesEqual(channel.policy, effectivePolicy);
-                        const paused = channel.isExternal && !draftToggle;
+                        const dirty = !policiesEqual(channel.policy, effectivePolicy);
+                        const paused = showPosting && channel.isExternal && !draftToggle;
 
                         return (
                           <TableRow
@@ -415,6 +425,10 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                               </p>
                             </TableCell>
 
+                            {showModels && <TableCell className="px-4 py-3.5 text-muted-foreground">
+                              {effectivePolicy.defaultModel ? modelDisplayName(effectivePolicy.defaultModel) : t("modelInherit")}
+                            </TableCell>}
+                            {showPosting && <>
                             <TableCell className={cn("px-4 py-3.5", paused && "opacity-55")}>
                               <WhoCell channel={channel} policy={effectivePolicy} t={t} />
                             </TableCell>
@@ -435,13 +449,14 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                               />
                             </TableCell>
 
+                            </>}
                             <TableCell className="px-4 py-3.5 text-right">
-                              {channel.isExternal ? (
+                              {showModels || (showPosting && channel.isExternal) ? (
                                 <Button
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  disabled={paused || saving}
+                                  disabled={(!showModels && paused) || saving}
                                   onClick={() => openEditDialog(channel)}
                                 >
                                   {t("slackChannelsEdit")}
@@ -463,8 +478,8 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                 <ul className="divide-y divide-divider-subtle md:hidden">
                   {filteredChannels.map((channel) => {
                     const effectivePolicy = normalizeChannelPolicy(draftPolicies[channel.id] ?? channel.policy);
-                    const dirty = channel.isExternal && !policiesEqual(channel.policy, effectivePolicy);
-                    const paused = channel.isExternal && !draftToggle;
+                    const dirty = !policiesEqual(channel.policy, effectivePolicy);
+                    const paused = showPosting && channel.isExternal && !draftToggle;
 
                     return (
                       <li
@@ -494,12 +509,12 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                             </p>
                           </div>
 
-                          {channel.isExternal ? (
+                          {showModels || (showPosting && channel.isExternal) ? (
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              disabled={paused || saving}
+                              disabled={(!showModels && paused) || saving}
                               onClick={() => openEditDialog(channel)}
                             >
                               {t("slackChannelsEdit")}
@@ -511,7 +526,11 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                           )}
                         </div>
 
-                        <dl className={cn("grid grid-cols-1 gap-2 text-[13px]", paused && "opacity-55")}>
+                        {showModels && <p className="flex justify-between gap-3 text-[13px]">
+                          <span className="text-muted-foreground">{t("modelChannel")}</span>
+                          {effectivePolicy.defaultModel ? modelDisplayName(effectivePolicy.defaultModel) : t("modelInherit")}
+                        </p>}
+                        {showPosting && <dl className={cn("grid grid-cols-1 gap-2 text-[13px]", paused && "opacity-55")}>
                           <div className="flex items-baseline justify-between gap-3">
                             <dt className="text-muted-foreground">{t("slackChannelsColWho")}</dt>
                             <dd className="text-right">
@@ -538,7 +557,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                               />
                             </dd>
                           </div>
-                        </dl>
+                        </dl>}
                       </li>
                     );
                   })}
@@ -547,11 +566,10 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
             )}
           </section>
 
-          {/* Always-enforced guardrails footer */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground">
+          {showPosting && <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <p>{t("slackChannelsGuardrailNote")}</p>
-          </div>
+          </div>}
         </>
       )}
 
@@ -592,7 +610,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
         </div>
       ) : null}
 
-      {/* Edit External Channel Dialog */}
+      {/* Edit Channel Dialog */}
       <Dialog
         open={Boolean(editingChannel && modalDraft)}
         onOpenChange={(open) => {
@@ -611,10 +629,15 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                   )}
                   <span className="truncate">{editingChannel.name}</span>
                 </DialogTitle>
-                <DialogDescription>{t("slackChannelsEditSubtitle")}</DialogDescription>
+                <DialogDescription>{editingChannel.isExternal && editPosting ? t("slackChannelsEditSubtitle") : t("modelChannels")}</DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4">
+              {showModels && <div className="space-y-2">
+                <p className="text-[13px] font-medium">{t("modelChannel")}</p>
+                <ModelPicker label={t("modelChannel")} catalog={catalog} inherit={t("modelInherit")}
+                  value={modalDraft.defaultModel ?? null} onChange={defaultModel => setModalDraft({ ...modalDraft, defaultModel })} />
+              </div>}
+              {editingChannel.isExternal && editPosting && <div className="space-y-4">
                 {/* Control 1: Who can prompt */}
                 <div className="space-y-2">
                   <p className="text-[13px] font-medium text-foreground">{t("slackChannelsColWho")}</p>
@@ -723,7 +746,7 @@ function SlackChannelsContent({ orgId, canManageOrg }: { orgId: string; canManag
                     </p>
                   </div>
                 ) : null}
-              </div>
+              </div>}
 
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={closeEditDialog}>

@@ -1,6 +1,9 @@
+import type { ModelOption } from "./model-catalog";
+
 export type SlackPostMode = "preview" | "auto";
 
 export type SlackChannelPolicy = {
+  defaultModel?: string | null;
   allowExternalPrompt: boolean;
   threadReplyMode: SlackPostMode;
   newPostsMode: SlackPostMode;
@@ -15,18 +18,15 @@ export type SlackManagedChannel = {
 };
 
 export type SlackChannelsResponse = {
+  catalog?: readonly ModelOption[];
+  externalPermissionsEnabled?: boolean;
   workspaceName: string;
   slackTeamId: string;
   allowExternalChannels: boolean;
   channels: SlackManagedChannel[];
 };
 
-type SlackChannelPolicyUpdate = {
-  channelId: string;
-  allowExternalPrompt: boolean;
-  threadReplyMode: SlackPostMode;
-  newPostsMode: SlackPostMode;
-};
+type SlackChannelPolicyUpdate = { channelId: string } & Partial<SlackChannelPolicy>;
 
 export type SlackChannelsPatchPayload = {
   allowExternalChannels?: boolean;
@@ -65,6 +65,7 @@ function parseChannelPolicy(raw: unknown): SlackChannelPolicy | null {
     return null;
   }
   return normalizeChannelPolicy({
+    ...(typeof value.defaultModel === "string" || value.defaultModel === null ? { defaultModel: value.defaultModel } : {}),
     allowExternalPrompt: value.allowExternalPrompt,
     threadReplyMode: value.threadReplyMode,
     newPostsMode: value.newPostsMode,
@@ -114,6 +115,8 @@ export function parseSlackChannelsResponse(body: unknown): SlackChannelsResponse
     channels.push(channel);
   }
   return {
+    catalog: Array.isArray(value.catalog) ? value.catalog : [],
+    externalPermissionsEnabled: value.externalPermissionsEnabled === true,
     workspaceName: value.workspaceName,
     slackTeamId: value.slackTeamId,
     allowExternalChannels: value.allowExternalChannels,
@@ -144,6 +147,7 @@ export function policiesEqual(a: SlackChannelPolicy, b: SlackChannelPolicy): boo
   const left = normalizeChannelPolicy(a);
   const right = normalizeChannelPolicy(b);
   return (
+    (left.defaultModel ?? null) === (right.defaultModel ?? null) &&
     left.allowExternalPrompt === right.allowExternalPrompt &&
     left.threadReplyMode === right.threadReplyMode &&
     left.newPostsMode === right.newPostsMode
@@ -177,18 +181,20 @@ export function computePendingPatch(
   const updates: SlackChannelPolicyUpdate[] = [];
 
   for (const channel of initial.channels) {
-    if (!channel.isExternal) continue;
     const draft = draftPolicies[channel.id];
     if (!draft) continue;
     const normalized = normalizeChannelPolicy(draft);
-    if (!policiesEqual(channel.policy, normalized)) {
-      updates.push({
-        channelId: channel.id,
-        allowExternalPrompt: normalized.allowExternalPrompt,
-        threadReplyMode: normalized.threadReplyMode,
-        newPostsMode: normalized.newPostsMode,
-      });
+    const update: SlackChannelPolicyUpdate = { channelId: channel.id };
+    if ((channel.policy.defaultModel ?? null) !== (normalized.defaultModel ?? null)) {
+      update.defaultModel = normalized.defaultModel ?? null;
     }
+    if (initial.externalPermissionsEnabled !== false && channel.isExternal &&
+        !policiesEqual({ ...channel.policy, defaultModel: normalized.defaultModel }, normalized)) {
+      update.allowExternalPrompt = normalized.allowExternalPrompt;
+      update.threadReplyMode = normalized.threadReplyMode;
+      update.newPostsMode = normalized.newPostsMode;
+    }
+    if (Object.keys(update).length > 1) updates.push(update);
   }
 
   const payload: SlackChannelsPatchPayload = {};

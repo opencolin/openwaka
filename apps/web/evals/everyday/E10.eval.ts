@@ -24,7 +24,11 @@ export default defineEval<typeof config>({
         const session = await webSession(web.actor, result.session.id);
         const state = await readConversation(conversationKey(session));
         const cost = all ? 0 : 90000;
-        f.check(output.ok === !all && output.spentMicros === cost && output.billedMicros === cost, "exact debit " + cost);
+        f.check([output.spentMicros, output.billedMicros], "exact debit " + cost, [cost, cost]);
+        const report = record(output.report);
+        f.check([output.ok, report.outcome, report.counts], "batch coverage " + cost, [
+          false, all ? "failed" : "partial", { succeeded: all ? 0 : 2, no_results: 0, failed: all ? 2 : 1, unknown: 0 },
+        ]);
         f.check(state.spent === cost && state.reserved === 0 && !state.unknown.length && warnings === paid.warnings.length,
           "no unknown exposure " + cost);
         f.check(items.length === calls.length && items.filter(i => !i.ok).every(i => i.error === "rate_limited") &&

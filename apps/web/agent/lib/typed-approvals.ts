@@ -2,11 +2,12 @@ import { approvalPresentation } from "./product-events";
 import type { Thread } from "chat";
 
 import { offeredBudget } from "../../lib/aisa-choices";
-import { inferApprovalLocale, parseTypedApprovalDecision } from "../../lib/approval-copy";
+import { parseTypedApprovalDecision } from "../../lib/approval-copy";
 import { batchCopy, batchRows, selectedIndices } from "../../lib/batch-selection";
 import {
   buildLocalizedChatSdkApproval,
   extractPlainMessageText,
+  interactionLocale,
   resolveTypedApprovalInput,
   trackOpenedInteraction,
   trackSettledInteraction,
@@ -14,7 +15,6 @@ import {
   type ApprovalOption,
   type ApprovalUxState,
 } from "./approval-ux";
-import { memberLocale } from "./connector-sign-in";
 
 type AdapterState = ApprovalUxState & {
   shownPromptId?: string;
@@ -107,9 +107,12 @@ export function installTypedApprovals(input: {
     event: { data: { interactionId: string; request?: { kind?: string; prompt?: string; options?: readonly ApprovalOption[] } } },
     ctx: EventCtx,
   ) => {
-    const userId = ctx.session?.auth?.current?.attributes.userId;
-    const fallback = typeof userId === "string" ? await memberLocale(userId) : "en";
-    const locale = inferApprovalLocale(event.data.request?.prompt, fallback);
+    if (ctx.session?.auth?.current?.attributes.scheduledOccurrenceId && event.data.request?.kind === "budget") {
+      // The SDK checks its prompt queue on every commit until cancellation. Suppress this prompt throughout.
+      ctx.state.shownPromptId = event.data.interactionId;
+      return;
+    }
+    const locale = await interactionLocale(event.data.request, ctx.session?.auth?.current?.attributes);
     trackOpenedInteraction(
       ctx.state,
       {

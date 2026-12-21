@@ -2,7 +2,7 @@
 id: skills
 title: 技能
 summary: 技能是写好的操作流程，教 Waka 怎么做某一类工作，从 Office 文件、调研报告到你们团队自己的工作流程。
-source: 18d24a46d011
+source: 7a587b164435
 ---
 
 ## 功能说明
@@ -12,6 +12,7 @@ source: 18d24a46d011
 Waka 自带以下内置技能，默认全部启用：
 
 - Word 文档：创建、读取和编辑 Word 文件和模板。
+- 在团队设置中整理[品牌资料](personalization-and-brand-kit.md)，方便重复使用品牌规范和素材。
 - PDF：读取、合并、拆分、填写、加水印、创建 PDF 文件，以及对 PDF 做文字识别（OCR）。
 - PowerPoint：创建、读取和编辑幻灯片和模板。
 - Excel：创建、清理、修复和转换电子表格和 CSV 文件。

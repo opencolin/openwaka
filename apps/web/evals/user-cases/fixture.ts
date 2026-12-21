@@ -165,12 +165,28 @@ export async function protocol(t: Context, run: (f: Case) => Promise<void>, cred
   }
 }
 
-export function inSession<T>(session: Session, run: (view: unknown) => T): T {
+type DirectSession = Session & { turn: { id: string; sequence: number } };
+
+function directTurn(session: Session) {
   const eve = createRequire(createRequire(resolve("package.json")).resolve("eve/channels/slack"));
   const { ContextContainer, contextStorage } = eve("#context/container.js");
   const { SessionKey } = eve("#context/keys.js");
   const { emptySessionView } = eve("#protocol/session-projection/fold.js");
+  const current = { ...session, turn: { id: id(), sequence: 1 } };
   const context = new ContextContainer();
-  context.set(SessionKey, session);
-  return contextStorage.run(context, () => run(emptySessionView()));
+  context.set(SessionKey, current);
+  return <T>(run: (view: unknown, current: DirectSession) => T): T =>
+    contextStorage.run(context, () => run(emptySessionView(), current));
+}
+
+// One fixture session represents one simulated turn. Its direct calls share Eve's tool state.
+const directTurns = new WeakMap<Session, ReturnType<typeof directTurn>>();
+
+export function inSession<T>(session: Session, run: (view: unknown, current: DirectSession) => T): T {
+  let enter = directTurns.get(session);
+  if (!enter) {
+    enter = directTurn(session);
+    directTurns.set(session, enter);
+  }
+  return enter(run);
 }

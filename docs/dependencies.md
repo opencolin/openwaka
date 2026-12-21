@@ -13,7 +13,7 @@
 
 ## npm advisories
 
-**npm registry** · 2026-12-17 09:36 UTC · Stale after 2026-12-18 09:36 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
+**npm registry** · 2026-12-21 15:22 UTC · Stale after 2026-12-22 15:22 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
 
 | Severity | Production (896) | All (1,303) |
 | --- | ---: | ---: |

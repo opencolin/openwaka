@@ -7,11 +7,12 @@ import { nodes, visibleText } from "./assertions";
 import { bounded, until } from "./observe";
 
 export default defineEval<typeof config>({
-  description: "Another member can work in the same root without inheriting a pending delete.",
+  description: "Personal-account mode keeps a pending delete and tool history with the requesting member.",
   tags: ["slack-live"],
   timeoutMs: 360_000,
   async test(t) {
     await fixture(t, "live", async f => {
+      await f.sql("UPDATE slack_connection SET allow_team_accounts_in_channels=false WHERE id=$1", f.installation);
       const secret = randomUUID(), channel = f.rooms.private;
       const doc = await f.doc("Obsolete launch memo", secret);
       await f.workspace("/team/workspace/launch.md", "Public launch is October 23, 2027.");

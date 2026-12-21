@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { APPROVAL_COPY } from "./approval-copy";
+import { LOCALES } from "./locale";
 import {
   SCHEDULED_HEADING,
   canRestoreDraft,
@@ -17,6 +19,7 @@ import {
   resolveChatMessagePrompt,
   scheduledReply,
   splitLeadingSkillCommand,
+  usageLimitText,
   withoutNarration,
 } from "@/lib/web-chat";
 
@@ -146,22 +149,32 @@ describe("splitLeadingSkillCommand", () => {
 });
 
 describe("parseChatPromptOptions", () => {
-  it("parses session usage-limit and AIsa approval prompts (live stream and reloaded markdown)", async () => {
-    const usageLive =
-      "This session has hit its usage limit. This is a guardrail against defective long-running sessions. If session activity looks fine, just approve to keep going.\n1. Approve\n2. Stop";
-    assert.deepEqual(parseChatPromptOptions(usageLive), {
-      kind: "approval",
-      body: "This session has hit its usage limit. This is a guardrail against defective long-running sessions. If session activity looks fine, just approve to keep going.",
-      options: [
-        { index: 1, label: "Approve", tone: "primary" },
-        { index: 2, label: "Stop", tone: "default" },
-      ],
-    });
-
+  it("keeps localized usage approvals and the chosen answer after a Markdown reload", async () => {
     const { parseMarkdown, stringifyMarkdown } = await import("chat");
-    const usageReloaded = stringifyMarkdown(parseMarkdown(usageLive)).trimEnd();
-    assert.deepEqual(parseChatPromptOptions(usageReloaded), parseChatPromptOptions(usageLive));
+    const options = [{ id: "approve", label: "Approve" }, { id: "deny", label: "Stop" }];
+    for (const locale of LOCALES) {
+      const copy = APPROVAL_COPY[locale];
+      const live = usageLimitText(options, locale);
+      const reloaded = stringifyMarkdown(parseMarkdown(live)).trimEnd();
+      assert.deepEqual(parseChatPromptOptions(live), {
+        kind: "approval", body: copy.usageLimitPrompt,
+        options: [
+          { index: 1, label: copy.approve, tone: "primary" },
+          { index: 2, label: copy.stop, tone: "default" },
+        ],
+      });
+      assert.deepEqual(parseChatPromptOptions(reloaded), parseChatPromptOptions(live));
+      for (const label of [copy.approve, copy.stop]) {
+        const messages = [{ id: "1", role: "assistant", text: reloaded }, { id: "2", role: "user", text: label }];
+        const resolved = resolveChatMessagePrompt({ messages, index: 0, busy: false, waiting: false, promptHistory: {} });
+        assert.equal(resolved?.selectedLabel, label);
+        assert.equal(resolved.disabled, true);
+      }
+    }
+    assert.equal(matchTypedPromptOption("继续", parseChatPromptOptions(usageLimitText(options, "zh"))!.options), "批准");
+  });
 
+  it("parses AIsa approval prompts", () => {
     const aisaWithNarration =
       "I quoted the batch at US$0.3600.\n\nRun these AIsa requests for an estimated US$0.3600?\n1. Approve\n2. Deny";
     assert.deepEqual(parseChatPromptOptions(aisaWithNarration), {

@@ -2,21 +2,24 @@
 id: data-and-privacy
 title: Dados e privacidade
 summary: O que colegas e admins podem ver na Waka, como equipes e espaços pessoais ficam separados, telemetria padrão em auto-hospedagem e como excluir sua conta ou equipe.
-source: 55aa76b1bdd3
+source: 05b99d50ee1f
 ---
 
 ## O que faz
 
 Cada equipe tem um espaço separado. Cada membro tem um espaço privado.
 
+Por padrão, a Waka pode usar mensagens e resultados anteriores de ferramentas para responder a colegas na mesma thread de um canal ou de uma DM em grupo do [Slack](channel-slack.md). Publicações e cartões de aprovação em uma thread do Slack ficam visíveis ali. Ao publicar em outro canal ou em outra conversa, a Waka inclui seu nome, se disponível. Só você pode aprovar seus pedidos. Silenciar uma thread mantém o histórico. A Waka pede sua aprovação antes de repassar uma resposta por DM.
+
 Privado para você (colegas e admins não conseguem abrir):
 
-- Seu histórico de conversas. Publicações e cartões de aprovação em uma thread do Slack ficam visíveis ali. Só você pode aprovar seus pedidos. Silenciar uma thread mantém o histórico. A Waka pede sua aprovação antes de repassar uma resposta por DM.
+- Seu histórico de conversas individuais.
 - Arquivos privados, contas conectadas, tarefas agendadas e memória pessoal. A Waka só usa essa memória em chats individuais.
 
 Compartilhado com a equipe toda:
 
 - Arquivos, habilidades, contas conectadas, tarefas agendadas e memória da equipe. A Waka pode ler essa memória em todo chat interno.
+- As [instruções do espaço de trabalho e o kit de marca](personalization-and-brand-kit.md) são compartilhados. Use um chat privado para preferências individuais.
 - Cada Doc começa restrito à equipe, mesmo durante a revisão no Slack. Se o autor ou um admin o tornar público, inclusive pelo botão no Slack, qualquer pessoa com o link poderá lê-lo.
 - Em "Membros", nome, e-mail, função, data de entrada e vínculos com WhatsApp, Telegram ou iMessage (só sim ou não, sem número ou nome de usuário).
 - Em conversas e tarefas internas verificadas, o [diretório](team-members-and-roles.md) mostra nomes, e-mails e IDs do Slack, inclusive de membros plenos do workspace que ainda não entraram na Waka.
@@ -29,7 +32,7 @@ Consulte a Política de Privacidade em openwaka.com. Na instalação própria, o
 
 Quando a análise de uso está ativa, a Waka mede por equipe o uso de recursos, as aprovações, os resultados das entregas e as etapas de pagamento. Esses eventos registram categorias, contagens e duração. Não incluem texto das conversas, nomes de arquivos ou credenciais. Desativar apenas os rastros do agente não desativa a análise de uso. O total selecionado na aprovação em lote independe do sucesso do envio. Ao salvar notas confidenciais, a Waka pode confirmar o destino e quem tem acesso sem repetir o conteúdo.
 
-Se você chegar por um anúncio do Google, pode recusar a medição de anúncios e continuar usando a Waka. Se permitir, a Waka pode associar seu cadastro, nova assinatura e compras manuais de créditos ao anúncio por até 90 dias.
+Se você chegar por um anúncio do Google ou da Meta, o aviso indica a plataforma. Você pode recusar a medição e continuar usando a Waka. Se permitir, a Waka pode associar seu cadastro, nova assinatura e compras manuais de créditos ao anúncio por até 90 dias.
 
 ## Como usar
 

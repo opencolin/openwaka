@@ -1,8 +1,8 @@
 ---
 id: credits-and-billing
 title: Guthaben und Abrechnung
-summary: So funktioniert das vorausbezahlte Team-Guthaben von Waka: was es verbraucht, wo Sie das Guthaben sehen, die Tarife Kostenlos und Team, wer die Abrechnung nutzen kann und was bei null passiert.
-source: 374ac0159e21
+summary: Prüfen Sie Teamguthaben, Tarif und Verbrauch in der Abrechnung oder im Chat. Erfahren Sie, wer Details sieht, was Credits kostet und was bei null passiert.
+source: 8b520c65d221
 ---
 
 ## Überblick
@@ -26,7 +26,7 @@ Die Schritte können in beliebiger Reihenfolge freigeschaltet werden. Ein freige
 
 ## Verfügbarkeit und Voraussetzungen
 
-Auf openwaka.com ist die Abrechnung aktiv. Ist sie aus, wird die Nutzung des Arbeitsbereichs nicht gemessen. Sie müssen nichts aufladen. Die Seite Abrechnung und das Guthaben sind ausgeblendet. Andere Dienste können weiterhin Gebühren verlangen. Tarife, Aufladen und Rechnungen erfordern Onlinezahlungen (Stripe). Ohne Stripe sehen Sie nur den Kontostand und der Betreiber fügt Guthaben hinzu.
+Auf openwaka.com ist die Abrechnung aktiv. Ist sie aus, wird die Nutzung des Arbeitsbereichs nicht gemessen. Sie müssen nichts aufladen. Die Seite Abrechnung und das Guthaben sind ausgeblendet. Andere Dienste können weiterhin Gebühren verlangen. Tarife, Aufladen und Rechnungen erfordern Onlinezahlungen (Stripe). Ohne Stripe sehen Sie den Kontostand und die Nutzung und der Betreiber fügt Guthaben hinzu.
 
 So sehen Sie Ihr Guthaben:
 
@@ -37,6 +37,8 @@ Alle im Team können die Seite Abrechnung öffnen. Mitglieder sehen das Guthaben
 
 ## Verwendung
 
+- Öffnen Sie in der Abrechnung neben Übersicht den Reiter Nutzung. Er zeigt den täglichen Verbrauch für 7, 30 oder 90 Tage oder den aktuellen Zyklus. Ohne laufenden Zyklus sehen Sie die letzten 30 Tage. Admins sehen die Teamnutzung nach Mitglied, geplanter Aufgabe und Kanal. Private Aufgaben anderer erscheinen zusammen ohne Titel. Mitglieder sehen nur ihre eigene Nutzung. Bei älteren Kosten kann der Aufgabenname fehlen.
+- Fragen Sie Waka in jedem verifizierten internen Chat nach Guthaben, Tarif oder Verbrauch. Es gelten dieselben Zugriffsrechte. In gemeinsamen Chats bleiben alle privaten Aufgabennamen verborgen. In Slack Connect, Chats mit Gästen, ungeprüften Chats und geplanten Aufgaben ist die Abfrage nicht verfügbar. Bei null Credits öffnen Sie die Abrechnung.
 - Tarife: Ein Team startet im Tarif Kostenlos. Ein Admin kann auf Team wechseln, das jeden Monat Guthaben hinzufügt. Die Seite Abrechnung listet die Tarifgrößen mit Preisen und monatlichem Guthaben auf. Die Preise gelten in US-Dollar, für Teams in Brasilien in brasilianischen Real.
 - In einem Team im Tarif Kostenlos wird das Monatsguthaben, das Sie auf der Startseite oder der Seite Preise wählen, in der Abrechnung vorausgewählt, sofern es verfügbar ist. Ein Admin kann den lokalen Preis prüfen, die Auswahl ändern und das Upgrade bestätigen. Die Auswahl eines Monatsguthabens allein startet nie ein Abo.
 - Beim Abschluss eines neuen Team-Abos kann ein Admin auf der Stripe-Zahlungsseite einen Aktionscode eingeben. Für Aufladungen und Tarifwechsel gelten keine Aktionscodes.
@@ -57,7 +59,7 @@ Alle im Team können die Seite Abrechnung öffnen. Mitglieder sehen das Guthaben
 - Solange eine Verlängerungsrechnung des Team-Tarifs unbezahlt ist, gewährt Waka nur eine begrenzte vorübergehende Kulanz (10 % des monatlichen Guthabens des Tarifs, höchstens 25 US-Dollar) für bis zu 7 Tage und zeigt auf der Seite Abrechnung ein Banner mit der Frist. Mit der Zahlung der Rechnung wird das übrige Tarif-Guthaben hinzugefügt und der volle Gültigkeitszeitraum wiederhergestellt. Bleibt sie unbezahlt, verfällt die nicht genutzte Kulanz. Bei einer teilweisen Erstattung oder einer Zahlungsanfechtung ist das verbleibende Guthaben aus dieser Rechnung auf seinen nicht erstatteten, nicht strittigen Anteil begrenzt. Bei einer vollständigen Erstattung, einer vollständigen Zahlungsanfechtung oder einer stornierten oder uneinbringlichen Rechnung entfällt das verbleibende Guthaben.
 - Für die Bitte an einen Admin um Guthaben muss auf der Installation E-Mail eingerichtet sein und mindestens ein Admin eine bestätigte E-Mail-Adresse haben.
 - Ein Team mit einem ausstehenden oder aktiven Stripe-Abonnement oder einer unbezahlten Pix-Upgrade-Rechnung kann nicht gelöscht werden (auch nicht über die Kontolöschung als einziger Admin), bis das Abonnement auf der Seite Abrechnung gekündigt ist. Siehe [Daten und Datenschutz](data-and-privacy.md).
-- Unabhängig vom Guthaben hält Waka mit einer Frage zum Nutzungslimit an, wenn eine einzelne Anfrage 1 US-Dollar an KI-Modellkosten verbraucht oder 15 Minuten gearbeitet hat, und wenn eine Unterhaltung insgesamt sehr viel verbraucht hat. Geben Sie frei, um fortzufahren, oder stoppen Sie. Ihre Installation kann diese Grenzen ändern. Siehe [Freigaben](approvals.md).
+- Standardmäßig pausiert Waka nach 15 Minuten Arbeit an einer Anfrage. Wählen Sie **Freigeben**, um fortzufahren, oder **Stoppen**, um die Anfrage zu beenden. Die Ausgabenlimits für Modellkosten pro Anfrage und pro Unterhaltung sind standardmäßig deaktiviert. Diese Einstellungen lassen sich ändern. Die Freigabe erhöht das Guthaben nicht und erlaubt keine kostenpflichtigen Abfragen. Siehe [Freigaben](approvals.md).
 
 ## Häufige Irrtümer
 

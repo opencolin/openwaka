@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { createRequire, registerHooks } from "node:module";
 import { test, type TestContext } from "node:test";
+import { db, tables } from "@waka/db";
+import { dropTestOrgs, dropTestUsers, makeTestOrg, makeTestUser } from "@waka/db/testing";
+import { eq } from "drizzle-orm";
+import { APPROVAL_COPY } from "../../lib/approval-copy";
 import telegram from "../channels/telegram";
 import { signInInstructions } from "./connector-sign-in";
 
@@ -221,6 +225,69 @@ test("Telegram only accepts the offered budget on its own message and removes al
   await adapter["interaction.settled"]({ data: { interactionId: "card", outcome: "accepted" } }, context);
   assert.deepEqual(keyboard.inline_keyboard, []);
   assert.equal(await click(data), undefined);
+});
+
+test("Telegram uses the member language for a budget check and retires its Stop callback", async t => {
+  const adapter = Reflect.get(telegram, "adapter");
+  const orgId = await makeTestOrg();
+  const userId = await makeTestUser();
+  t.after(async () => { await dropTestOrgs([orgId]); await dropTestUsers([userId]); });
+  await db.update(tables.user).set({ locale: "pt-BR" }).where(eq(tables.user.id, userId));
+  const posts: unknown[] = [];
+  const ctx = {
+    state: {}, session: { auth: { current: { attributes: { orgId, userId } } } },
+    telegram: {
+      async post(message: unknown) { posts.push(message); return { id: "42" }; },
+      async editMessageText(message: unknown) { posts.push(message); },
+    },
+  };
+  const request = { kind: "budget", prompt: "Continue?", options: [{ id: "approve", label: "Approve" }, { id: "deny", label: "Stop" }] };
+  await adapter["interaction.opened"]({ data: { interactionId: "limit", request } }, ctx);
+  const prompt = APPROVAL_COPY["pt-BR"].usageLimitPrompt;
+  assert.deepEqual(posts[0], { text: prompt, reply_markup: { inline_keyboard: [[
+    { text: "Aprovar", callback_data: "eve:0" }, { text: "Parar", callback_data: "eve:1" },
+  ]] } });
+  const stop = { answers: [{ interactionId: "telegram_callback:42:eve:1" }] };
+  assert.deepEqual((await adapter.deliver(stop, ctx)).answers, [{ interactionId: "limit", optionId: "deny" }]);
+  await adapter["interaction.settled"]({ data: { interactionId: "limit", outcome: "declined" } }, ctx);
+  assert.deepEqual(posts[1], { messageId: "42", text: prompt + "\n\nParado", replyMarkup: { inline_keyboard: [] } });
+  assert.equal(await adapter.deliver(stop, ctx), undefined);
+});
+
+test("the Chat SDK skips the usage prompt only for a scheduled run", async t => {
+  const { active } = await whatsappForTest(t, "104");
+  const adapter = Reflect.get(active.channel, "adapter");
+  const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/channels"));
+  const { ContextContainer, contextStorage } = requireEve("#context/container.js");
+  const { SessionKey } = requireEve("#context/keys.js");
+  const { emptySessionView, foldLine } = requireEve("#protocol/session-projection/fold.js");
+  const view = emptySessionView();
+  const orgId = await makeTestOrg();
+  t.after(() => dropTestOrgs([orgId]));
+  await db.update(tables.organization).set({ replyLanguage: "de" }).where(eq(tables.organization.id, orgId));
+  const { createSessionLimitContinuationRequest } = requireEve("#harness/hitl/budget-request.js");
+  const { request } = createSessionLimitContinuationRequest({ sessionId: "test", turnSequence: 1, windowIndex: 0 });
+  const line = { facts: [{ type: "interaction.opened", data: { interactionId: "limit", subject: { turnId: "turn" }, request } }] };
+  foldLine(view, line, view.position, { retention: "operational" });
+  const post = t.mock.fn(async (message: { fallbackText: string }) => {
+    assert.equal(message.fallbackText, [
+      APPROVAL_COPY.de.usageLimitPrompt, "", "1. Freigeben", "2. Stoppen", "", APPROVAL_COPY.de.replyWithNumberHint,
+    ].join("\n"));
+    return { id: "prompt" };
+  });
+  const thread = { id: "whatsapp:104:200", adapter: active.whatsapp, post };
+  for (const scheduledOccurrenceId of ["occurrence", undefined]) {
+    const context = new ContextContainer();
+    const session = { sessionId: "test", auth: { current: { attributes: { orgId, scheduledOccurrenceId } } } };
+    context.set(SessionKey, session);
+    const ctx = { state: {}, thread, view, session };
+    await contextStorage.run(context, async () => {
+      await adapter["interaction.opened"](line.facts[0], ctx);
+      await adapter.committed(line, ctx);
+      await adapter.committed({ facts: [{ type: "turn.paused", data: { turnId: "turn", awaiting: [{ interactionId: "limit" }] } }] }, ctx);
+    });
+    assert.equal(post.mock.callCount(), scheduledOccurrenceId ? 0 : 1);
+  }
 });
 
 test("WhatsApp numbered budget replies require the displayed offer and keep denial in third position", async t => {

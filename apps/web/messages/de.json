@@ -1408,8 +1408,8 @@
       "description": "Das Waka-Partnerprogramm. Berechnen Sie Provisionen für Team-Tarife und Aufladungen und erfahren Sie, wie Sie Kunden per E-Mail anmelden."
     }
   },
-  "GoogleAdsConsent": {
-    "text": "Darf Waka diesen Anzeigenklick in einem Cookie speichern und Ihre Anmeldung und Käufe 90 Tage lang über PostHog Google Ads zuordnen?",
+  "AdConsent": {
+    "text": "Darf Waka diesen Anzeigenklick in einem Cookie speichern und Ihre Anmeldung und Käufe bis zu 90 Tage lang über PostHog {platform} zuordnen?",
     "privacy": "Datenschutz",
     "decline": "Ablehnen",
     "allow": "Erlauben"

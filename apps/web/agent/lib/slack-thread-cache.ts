@@ -242,7 +242,7 @@ export async function readSlackThreadCache(connectionId: string, channelId: stri
   return parseCachedThread(row?.value);
 }
 
-type SlackApp = { id: string; botUserId: string; appId: string };
+type SlackApp = { id: string; botUserId: string; appId: string; allowTeamAccountsInChannels?: boolean };
 
 function postedByWaka(message: CachedSlackMessage, app: Pick<SlackApp, "botUserId" | "appId">): boolean {
   return (message.user === app.botUserId || message.app_id === app.appId) && !isSlackRefusal(message.text);
@@ -264,8 +264,8 @@ function mentionsWaka(app: SlackApp, text?: string) {
   return text?.includes(`<@${app.botUserId}>`) || text?.includes(`<@${app.botUserId}|`);
 }
 
-// Cache replies under a mentioned root immediately. For delivery, only the sender's own
-// mention is a candidate before Waka posts, and the channel must still verify their session.
+// For delivery, a teammate's mention can bridge the first post only in a shared
+// session. The channel still checks that the session is active.
 export async function slackThreadActivity(app: SlackApp, channelId: string, threadTs: string, sender?: string, now = Date.now()) {
   const [marker] = await db.execute<{ key_prefix: string }>(sql`
     SELECT key_prefix FROM chat_state_cache
@@ -276,7 +276,8 @@ export async function slackThreadActivity(app: SlackApp, channelId: string, thre
   if (marker) return marker.key_prefix === MUTE_PREFIX ? "muted" : "posted";
   const thread = await readSlackThreadCache(app.id, channelId, threadTs);
   if (thread?.messages.some(message => postedByWaka(message, app) && slackTsMs(message.ts) >= now - SLACK_FOLLOW_MS)) return "posted";
-  if (thread?.messages.some(message => (sender ? message.user === sender : message.ts === threadTs) && mentionsWaka(app, message.text))) return "mentioned";
+  if (thread?.messages.some(message => (sender ? app.allowTeamAccountsInChannels || message.user === sender : message.ts === threadTs) &&
+      mentionsWaka(app, message.text))) return "mentioned";
   return null;
 }
 

@@ -21,7 +21,7 @@ import { conversationKey, suggestedBudgetMicros } from "./aisa-budget";
 import { memberAuth, whatsappAuth } from "./whatsapp-auth";
 import { slackRoomFixture } from "./slack-room-fixture";
 import { sessionIdentity } from "./identity";
-import { record } from "./tool-support";
+import { CALL_FAILED, record } from "./tool-support";
 import dynamicAisa, { aisaTools } from "../tools/aisa";
 import { connectorTools } from "../tools/connectors";
 import { redactResponse, teamMcpConnections } from "../connections/mcp";
@@ -324,6 +324,21 @@ test("connector calls see team and own accounts and only send server-selected se
       assert.deepEqual(selectors.slice(before).map(row => record(row)?.input), edited.items.map(item => item.input));
     });
 
+    await t.test("an invalid batch item identifies its position before approval", async () => {
+      Object.assign(action, { inputSchema: { type: "object", required: ["to"] } });
+      const before = selectors.length;
+      try {
+        const invalid = { ...input, items: [items[0], { ...items[1], input: { text: "example-private" } }] };
+        const rejection = await request({ ...ctx, toolInput: invalid } as never);
+        assert.equal(record(rejection)?.type, "denied");
+        assert.match(String(record(rejection)?.reason), /Item 2.*required.*to/);
+        assert.doesNotMatch(JSON.stringify(rejection), /example-private/);
+        assert.equal(selectors.length, before);
+      } finally {
+        Reflect.deleteProperty(action, "inputSchema");
+      }
+    });
+
     await t.test("scheduled runs, invalid lists and a swapped account send nothing", async () => {
       const before = selectors.length;
       const scheduled = { ...ctx, session: { auth: { current: whatsappAuth({ orgId: me.organizationId, userId: null, memberId: null },
@@ -512,6 +527,70 @@ test("connector calls see team and own accounts and only send server-selected se
     const started = await provider!.startAuthorization({ principal: { type: "user", id: newcomer.userId }, connection: { url: "" }, callbackUrl: "https://waka.test/cb" });
     assert.match(started.challenge.instructions ?? "", /^Abra o link para conectar sua própria conta/);
   });
+  await t.test("catalog fields are checked before a provider action", async (t) => {
+    const events = captureProductEvents(t);
+    const before = selectors.length;
+    const schema = { type: "object", required: ["project_id"], properties: { project_id: {} }, additionalProperties: false };
+    Object.assign(action, { inputSchema: schema });
+    t.after(() => Reflect.deleteProperty(action, "inputSchema"));
+    const run = (fields: Record<string, unknown>) => execute.execute({ ...input, input: fields }, context(me));
+    const missing = await run({ project: "example-secret-value" });
+    assert.equal(record(missing)?.error, "invalid_input");
+    assert.match(String(record(missing)?.detail), /project_id/);
+    const extra = await run({ project_id: 1, extra: "example-secret-value" });
+    assert.match(String(record(extra)?.detail), /project_id/);
+    assert.doesNotMatch(JSON.stringify([missing, extra]), /example-secret-value/);
+    assert.equal(selectors.length, before);
+    await events.none();
+    schema.additionalProperties = true;
+    assert.equal(record(await run({ project_id: 1, extra: false }))?.ok, true);
+    assert.equal((await events.next()).properties.outcome, "success");
+    await events.none();
+  });
+
+  await t.test("read retries reach the provider and missing scopes identify who can reconnect", async (t) => {
+    const events = captureProductEvents(t);
+    const ctx = context(me);
+    const query = { actionId: "github.run_query", scope: "personal" as const };
+    const originalId = action.actionId;
+    Object.assign(action, { actionId: query.actionId, requiredScopes: ["reports.read"] });
+    t.after(() => {
+      failureResponse = undefined;
+      action.actionId = originalId;
+      Reflect.deleteProperty(action, "requiredScopes");
+    });
+    const run = (fields: Record<string, unknown>) => execute.execute({ ...query, input: fields }, ctx);
+    const event = async (outcome: string) => {
+      const sent = await events.next();
+      assert.deepEqual([sent.event, sent.properties.operation_class, sent.properties.outcome], ["waka_connector_action_finished", "read", outcome]);
+      assert.doesNotMatch(JSON.stringify(sent), /SELECT|reports.read|example-private/);
+    };
+    failureResponse = { status: 400, body: { errorCode: "invalid_input", message: "Unknown column" } };
+    assert.equal(record(await run({ project_id: 1, query: "SELECT example-private" }))?.error, "invalid_input");
+    await event("failed");
+    failureResponse = undefined;
+    assert.equal(record(await run({ project_id: 1, query: "SELECT example-private" }))?.ok, true);
+    await event("success");
+    failureResponse = { status: 403, body: { errorCode: "scope_missing" } };
+    const denied = await run({ project_id: 1, query: "SELECT 2" });
+    assert.equal(record(denied)?.error, "scope_missing");
+    assert.match(String(record(denied)?.guidance), /Integrations/);
+    const guidance = String(record(denied)?.guidance);
+    assert.match(guidance, /reports.read/);
+    assert.match(guidance, /If your team uses its own OAuth app.*admin.*permission.*settings.*Reconnect your private account/);
+    await event("failed");
+    const deniedTeam = await execute.execute({ ...query, scope: "team", input: { query: "SELECT 2" } }, ctx);
+    assert.match(String(record(deniedTeam)?.guidance), /settings.*Ask a team admin to reconnect the team account/);
+    await event("failed");
+    failureResponse = { status: 408, body: { errorCode: "timeout" } };
+    await assert.rejects(async () => run({ query: "SELECT 3" }), /timeout/);
+    await event("failed");
+    failureResponse = undefined;
+    assert.equal(record(await run({ query: "SELECT 3" }))?.ok, true);
+    await event("success");
+    await events.none();
+  });
+
   badCatalog = true;
   await assert.rejects(async () => tools.connector_search_actions.execute({ q: "search" }, context(me)), /response was invalid/);
   const events = captureEvents(t);
@@ -674,8 +753,12 @@ test("AIsa tools require a key, enforce exact quotes and report unknown paid exe
   await assert.rejects(async () => running.execute({ calls: [{ tool: "get_weather", arguments: { city: "Paris" } }] }, ctx), /exact tools and arguments/);
   assert.equal(record(await running.execute(input, ctx))?.ok, true);
   failRun = true;
+  const message = "The outcome is unknown and may already have taken effect. Check the result before retrying.";
   assert.deepEqual(await running.execute(input, ctx), {
-    ok: false, error: "unknown", spentMicros: 10_000, billedMicros: 0, message: "The outcome is unknown and may already have taken effect. Check the result before retrying.",
+    ok: false, error: "unknown", spentMicros: 10_000, billedMicros: 0, message,
+    calls: [{ tool: "get_weather", itemIndex: 1, ok: false, error: "unknown", message }],
+    report: { outcome: "unknown", counts: { succeeded: 0, no_results: 0, failed: 0, unknown: 1 },
+      items: [{ itemIndex: 1, tool: "get_weather", outcome: "unknown", retry: "do_not_retry" }] },
   });
   assert.deepEqual(called, ["batch_quote", "batch_use", "batch_use"]);
 });
@@ -903,6 +986,183 @@ test("AIsa locates rejected inputs without reflecting messages, credentials or a
     ["forecast", 1, "city", "invalid_arguments"], ["forecast", 2, undefined, "rate_limited"],
   ]);
   assert.match(String(record(result.calls?.[1])?.message), /do not retry automatically/);
+});
+
+test("AIsa reports each lookup in fully rejected and mixed batches", async t => {
+  const orgId = randomUUID();
+  await db.insert(tables.organization).values({ id: orgId, name: "Lookup", slug: orgId });
+  const owner = await member(orgId);
+  const env = { NODE_ENV: "test", AISA_API_KEY: "fixture" } as const;
+  const rejects = [
+    [{ code: "invalid_arguments" }, "after_correction"], [{ status: 429 }, "later"],
+    [{ status: 401 }, "after_access_restored"], [{ status: 402 }, "after_funding"],
+    [{ code: "not_found" }, "do_not_retry"], [{ type: "permission" }, "after_access_restored"],
+    [{ type: "payment" }, "after_funding"], [{ message: "Provider rejected the request" }, "do_not_retry"],
+  ] as const;
+  const mixed = [
+    [[], "no_results"], [{ results: [] }, "no_results"], [{ search_metadata: { id: "mock" }, local_map: {}, local_results: [] }, "no_results"],
+    [[{ title: "match" }], "succeeded"], [{ title: "match", tags: [] }, "succeeded"],
+    [[{ body: "x".repeat(12_000) }], "succeeded"],
+  ] as const;
+  let entries: object[] = [];
+  let dispatched = 0;
+  t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    const { params } = JSON.parse(String(options.body));
+    if (params.name === "batch_use") dispatched++;
+    const results = params.name === "batch_quote" ? params.arguments.calls.map(({ call_id }: { call_id: string }) => ({
+      call_id, successful: true, data: { currency: "USD", estimated_cost_micros_usd: 10 },
+    })) : entries;
+    return Response.json({ id: 1, result: { structuredContent: { results } } });
+  });
+  async function run(count: number, blockedRetries: number[] = []) {
+    const ctx = context(owner);
+    const input = { calls: Array.from({ length: count }, (_, i) => ({ tool: "lookup", arguments: { query: String(i) } })) };
+    const output = await aisaTools(env)!.aisa_quote.execute(input, ctx);
+    const quote = { callId: "q", name: "aisa_quote", kind: "tool", label: "Quote", state: "completed", input, output } as CallObservation;
+    const tool = aisaTools(env, [quote], ctx.session)!.aisa_run;
+    const raw = await tool.execute(input, ctx);
+    assert.ok("ok" in raw);
+    const workspace = resultWorkspace();
+    for (const target of [workspace.ctx, {} as ToolModelOutputContext]) {
+      const projection = await tool.toModelOutput!(raw, target);
+      assert.equal(projection.type, raw.ok || raw.report?.outcome === "partial" ? "json" : "error-text");
+      const view = projection.type === "error-text" ? JSON.parse(projection.value) : projection.value;
+      assert.deepEqual(record(view)?.report, raw.report);
+    }
+    const before = dispatched;
+    for (const itemIndex of blockedRetries) {
+      const retry = { calls: [input.calls[itemIndex - 1]] };
+      await assert.rejects(async () => tool.execute(retry, ctx), /Do not repeat a lookup with an unknown outcome/);
+    }
+    assert.equal(dispatched, before);
+    return raw;
+  }
+  for (const [data, outcome] of mixed) {
+    entries = [
+      { call_id: "c3", successful: false, error: { code: "invalid_arguments" } },
+      { call_id: "c1", successful: true, customer_cost_micros_usd: 6, data },
+    ];
+    const raw = await run(3);
+    assert.equal(raw.ok, false);
+    assert.equal(raw.billedMicros, 6);
+    assert.deepEqual(raw.report, {
+      outcome: "partial", counts: { succeeded: Number(outcome === "succeeded"), no_results: Number(outcome === "no_results"), failed: 1, unknown: 1 },
+      items: [
+        { itemIndex: 1, tool: "lookup", outcome, retry: "do_not_retry" },
+        { itemIndex: 2, tool: "lookup", outcome: "unknown", retry: "do_not_retry" },
+        { itemIndex: 3, tool: "lookup", outcome: "failed", retry: "after_correction" },
+      ],
+    });
+  }
+  for (const [error, retry] of rejects) {
+    entries = [{ call_id: "c2", successful: false, error: { code: "not_found" } }, { call_id: "c1", successful: false, error }];
+    const raw = await run(2);
+    assert.equal(raw.ok, false);
+    assert.deepEqual(raw.report, {
+      outcome: "failed", counts: { succeeded: 0, no_results: 0, failed: 2, unknown: 0 },
+      items: [
+        { itemIndex: 1, tool: "lookup", outcome: "failed", retry },
+        { itemIndex: 2, tool: "lookup", outcome: "failed", retry: "do_not_retry" },
+      ],
+    });
+  }
+  entries = [{ call_id: "c1", successful: true, data: { count: 5 } }];
+  const complete = await run(1);
+  assert.equal(complete.ok, true);
+  assert.equal(complete.report?.items[0].outcome, "succeeded");
+  entries = [
+    { call_id: "c1", successful: true, data: null, customer_cost_micros_usd: 7 },
+    { call_id: "c2", data: [], customer_cost_micros_usd: 20 },
+    { call_id: "c3", successful: false, customer_cost_micros_usd: 30 },
+    { call_id: "c3", successful: true, data: [], customer_cost_micros_usd: 40 },
+  ];
+  const ambiguous = await run(3, [2, 3]);
+  assert.equal(ambiguous.spentMicros, 27);
+  assert.equal(ambiguous.billedMicros, 7);
+  assert.equal(ambiguous.report?.outcome, "unknown");
+  assert.deepEqual(ambiguous.report?.items.map(item => [item.outcome, item.retry]), Array(3).fill(["unknown", "do_not_retry"]));
+
+  entries = [{ call_id: "c1", successful: true, data: { total: 7, data: { results: [] } } }];
+  assert.equal((await run(1)).report?.items[0].outcome, "unknown");
+
+  await t.test("paid batch analytics report execution independently of usable data and confirmed charges", async t => {
+    const events = captureProductEvents(t);
+    const first = { call_id: "c1", successful: true, data: null, customer_cost_micros_usd: 7 };
+    const rejected = { call_id: "c2", successful: false };
+    const scenarios = [
+      { replies: [first], count: 1, report: "unknown", execution: "completed", chargeKnown: true },
+      { replies: [{ ...first, data: {} }], count: 1, report: "unknown", execution: "completed", chargeKnown: true },
+      { replies: [first, rejected], count: 2, report: "unknown", execution: "partial", chargeKnown: true },
+      { replies: [{ ...rejected, call_id: "c1" }], count: 1, report: "failed", execution: "failed", chargeKnown: true },
+      { replies: [first], count: 2, report: "unknown", execution: "unknown", chargeKnown: false },
+      { replies: [{ call_id: "c1", successful: true, data: [1] }], count: 1, report: "completed", execution: "completed", chargeKnown: false },
+    ];
+    for (const scenario of scenarios) {
+      entries = scenario.replies;
+      const raw = await run(scenario.count);
+      assert.equal(raw.report?.outcome, scenario.report);
+      const captured = [await events.next(), await events.next()];
+      assert.ok(captured.some(event => event.event === "waka_paid_call_quoted"));
+      const finished = captured.find(event => event.event === "waka_paid_call_finished");
+      assert.ok(finished);
+      assert.equal(finished.properties.outcome, scenario.execution);
+      assert.equal(finished.properties.charge_known, scenario.chargeKnown);
+    }
+    await events.none();
+  });
+});
+
+test("AIsa quotes and runs show only bounded, redacted reasons for provider and lookup failures", async t => {
+  const orgId = randomUUID();
+  await db.insert(tables.organization).values({ id: orgId, name: "Lookup", slug: orgId });
+  const ctx = context(await member(orgId));
+  const env = { NODE_ENV: "test", AISA_API_KEY: "fixture.key" } as const;
+  const input = { calls: [{ tool: "forecast", arguments: {} }] };
+  let error: unknown;
+  t.mock.method(globalThis, "fetch", async () => {
+    const item = error === undefined
+      ? { successful: true, data: { currency: "USD", estimated_cost_micros_usd: 100 } }
+      : { successful: false, error };
+    return Response.json({ id: 1, result: { structuredContent: { results: [{ call_id: "c1", ...item }] } } });
+  });
+  const { aisa_quote } = aisaTools(env)!;
+  const output = await aisa_quote.execute(input, ctx);
+  const quote = { callId: "q", name: "aisa_quote", kind: "tool", label: "Quote", state: "completed", input, output } as CallObservation;
+  const { aisa_run } = aisaTools(env, [quote])!;
+  async function check(reason: unknown, code: string, expected: string | RegExp) {
+    error = reason;
+    const result = await aisa_run.execute(input, ctx);
+    assert.ok("calls" in result);
+    const item = result.calls?.[0];
+    assert.ok(item && !item.ok);
+    assert.equal(item.error, code);
+    if (typeof expected === "string") assert.equal(item.message, expected);
+    else assert.match(item.message, expected);
+    assert.ok(item.message.length <= 200 && item.message.isWellFormed());
+    assert.doesNotMatch(JSON.stringify(result), /fixture|private|hidden/);
+    await assert.rejects(async () => aisa_quote.execute(input, ctx), {
+      message: `AIsa could not quote item #1 (forecast, ${code}). ${item.message}`,
+    });
+  }
+  await check("  Missing\n  required\t header  ", "aisa_failed", "Missing required header");
+  await check({ code: "not_found", message: "No listing for\nthis region. Bearer hidden" }, "not_found", /^No listing for this region\./);
+  await check({ message: " ", detail: "Rejected fixture.key sk-hidden ak-hidden api_key=hidden https://private:hidden@example.test/path" }, "aisa_failed", /^Rejected .*example\.test\/path/);
+  await check({ details: { message: "Unsupported market. " + "x".repeat(300) } }, "aisa_failed", "Unsupported market. " + "x".repeat(180));
+  await check({ message: "Denied. Authorization: Basic hidden\nCookie: one=hidden; two=private" }, "aisa_failed", /^Denied\./);
+  await check({ message: 'Denied. {"token":"hidden", "password": "hidden private"} x-api-key: hidden apikey=hidden secret=private' }, "aisa_failed", /^Denied\./);
+  await check({ message: 'Denied. {"token":"Bearer hidden","password": "private value"}' }, "aisa_failed", /^Denied\./);
+  await check({ message: "x".repeat(192) + " fixture.key" }, "aisa_failed", /^x{192}/);
+  await check("fixture.key", "aisa_failed", CALL_FAILED);
+  await check({ details: { other: "private" } }, "aisa_failed", CALL_FAILED);
+  for (const cause of [{ status: 401 }, { status: 403 }, { type: "authentication" }, { type: "permission" }]) {
+    await check({ ...cause, message: "private" }, "aisa_unavailable", CALL_FAILED);
+  }
+  for (const cause of [{ type: "payment" }, { status: 402 }]) {
+    await check({ ...cause, message: "private" }, "insufficient_balance", CALL_FAILED);
+  }
+  for (const cause of [{ status: 429, code: "not_found" }, { type: "rate_limit" }, { code: "rate_limited" }]) {
+    await check({ ...cause, message: "private" }, "rate_limited", /do not retry automatically/);
+  }
 });
 
 test("aisa_run saves image bytes before projection and preserves confirmed charges on a failed save", async t => {
