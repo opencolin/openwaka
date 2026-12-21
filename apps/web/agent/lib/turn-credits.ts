@@ -213,7 +213,10 @@ export async function recordTurnCharge(input: {
     orgId = scope.orgId;
 
     const key = (...parts: string[]) => CHARGE_ROW_ID_PREFIX + createHash("sha256").update(JSON.stringify([scope.orgId, sessionId, turnId, ...parts])).digest("hex");
-    const anchorId = key();
+    // Keep a separate content-free anchor so account deletion can retain the charge.
+    // For a scheduled run, link it to the occurrence's trigger without changing the deduplication key.
+    const trigger = auth.current?.attributes.scheduledTurnId;
+    const anchorId = typeof trigger === "string" ? CHARGE_ROW_ID_PREFIX + trigger : key();
     const id = key(chargeId);
     const markup = input.markup ?? readCreditMarkup();
     const existing = await db.query.message.findFirst({ where: { id: anchorId }, columns: { chatId: true } }).then((row) => row ?? null);

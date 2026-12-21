@@ -11,7 +11,7 @@ export default defineEval<typeof config>({
     await fixture(t, "live", async f => {
       const channel = f.rooms.room;
       const facts = "Atlas has a 17-day delay and Beacon costs 23% more than planned. Available skills: Release Checklist, Cost Review.";
-      const turns = [];
+      const turns: (string | null)[] = [];
       let thread: string | undefined;
       for (const [actor, language, prompt] of [
         ["alice", "en", facts + " Explain both risks in two short sentences, preserving the names and numbers."],
@@ -33,9 +33,9 @@ export default defineEval<typeof config>({
             instructions: "Is the prose written in the specified language? Ignore proper names.",
             criteria: { true: "Requested language", false: "Another language" } } } }, { model }).language.gate(0.9);
         } else f.check(languageMatch, language + " prose markers");
-        turns.push(result.observed.sessionId);
+        turns.push(result.call.active.userId === f.users[actor] ? result.observed.sessionId : null);
       }
-      f.check(turns[0] === turns[1] && new Set(turns).size === 3, "Alice switches in place while colleagues have fresh sessions");
+      f.check(turns.every(id => id && id === turns[0]), "all speakers take their own turn in one thread session");
     });
   },
 });

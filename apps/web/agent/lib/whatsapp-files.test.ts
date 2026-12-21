@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { ObjectFileSystem } from "@waka/db";
 import { MemoryBlobStore } from "@waka/db/testing";
 
-import { requireWhatsappFileThread, resolveChatFile, sandboxFilePath, saveWhatsappAttachment, CHAT_FILE_LIMIT, workspaceUpload } from "./whatsapp-files";
+import { requireWhatsappFileThread, resolveChatFile, sandboxFilePath, saveWhatsappAttachment, CHAT_FILE_LIMIT, SLACK_FILE_LIMIT, workspaceUpload } from "./whatsapp-files";
 import { SCRATCH_WORKSPACE } from "./workspace";
 
 const identity = { orgId: "org", userId: "user", memberId: "member" };
@@ -158,14 +158,21 @@ test("voice transcription uses the staged audio and leaves a saved copy on failu
   assert.equal((await fs.listFilesUnder("workspace/inbox/")).length, 1);
 });
 
-test("limits sends to the workspace and rejects files over 25 MB", async () => {
+test("workspace uploads default to 25 MiB and enforce the selected limit across chunks", async () => {
   assert.equal(sandboxFilePath("outputs/report.txt"), "/workspace/outputs/report.txt");
   assert.throws(() => sandboxFilePath("../etc/passwd"), /session workspace/);
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(new Uint8Array(CHAT_FILE_LIMIT + 1));
-      controller.close();
-    },
-  });
-  await assert.rejects(workspaceUpload({ readFile: () => Promise.resolve(stream) }, "/workspace/report.txt"), /25 MB/);
+  const chunk = new Uint8Array(1024 * 1024);
+  const upload = (mb: number, extra: boolean, maxBytes?: number) => workspaceUpload({
+    readFile: async () => new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < mb; i++) controller.enqueue(chunk);
+        if (extra) controller.enqueue(new Uint8Array(1));
+        controller.close();
+      },
+    }),
+  }, "/workspace/report.txt", undefined, maxBytes);
+  assert.equal((await upload(25, false)).data.length, CHAT_FILE_LIMIT);
+  await assert.rejects(upload(25, true), /25 MB limit/);
+  assert.equal((await upload(100, false, SLACK_FILE_LIMIT)).data.length, 100 * chunk.length);
+  await assert.rejects(upload(100, true, SLACK_FILE_LIMIT), /100 MB limit/);
 });

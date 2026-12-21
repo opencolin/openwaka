@@ -346,24 +346,43 @@ test("Slack enterprise links, relative redirects, download fallback and actual H
   assert.deepEqual(urls, ["https://enterprise.slack.com/files/start", "https://enterprise.slack.com/files/next", "https://demo.enterprise.slack.com/files/end"]);
 });
 
+test("Slack history saves a 27 MiB HTML report and recommends inspecting it in parts", async t => {
+  const chunk = Buffer.alloc(1024 * 1024, " ");
+  const size = 27 * chunk.length;
+  const { load, getSandbox } = fileReader(t, async () => new Response(new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 27; i++) controller.enqueue(chunk);
+      controller.close();
+    },
+  }), { headers: { "content-type": "text/html", "content-length": String(size) } }));
+  const result = await load({ size, name: "report.html", mimetype: "text/html" });
+  assert.equal(result.size, size);
+  assert.equal(getSandbox.mock.callCount(), 1);
+  assert.match(result.note!, /bash.*structure.*relevant sections/);
+});
+
 test("Slack metadata, headers and streaming bytes all enforce the size cap before any sandbox write", async t => {
+  const mib = 1024 * 1024;
   let cancelled = 0;
-  let length = "5";
+  let length = String(107 * mib);
   const { load, fetch, getSandbox } = fileReader(t, async () => new Response(new ReadableStream({
     start(controller) {
-      if (length === "5") return controller.close();
-      controller.enqueue(new Uint8Array(4));
+      if (length !== "1") return;
+      const chunk = new Uint8Array(mib);
+      for (let i = 0; i < 100; i++) controller.enqueue(chunk);
       controller.enqueue(new Uint8Array(1));
     },
     cancel() { cancelled++; },
   }), { headers: { "content-length": length } }));
-  assert.match((await load({ size: 25 * 1024 * 1024 + 1 })).error!, /size limit/);
-  assert.match((await load({ size: 5 }, 4)).error!, /size limit/);
+  assert.match((await load({ size: 105.5 * mib })).error!, /100 MB.*size limit.*105\.50 MB.*Compress.*split.*sections/);
+  assert.match((await load({ size: 5 * mib }, 4 * mib)).error!, /4 MB.*size limit.*5 MB/);
   assert.equal(fetch.mock.callCount(), 0);
-  assert.match((await load({}, 4)).error!, /size limit/);
+  assert.match((await load()).error!, /100 MB.*size limit.*107 MB.*Compress/);
   length = "1";
-  assert.match((await load({ size: 1 }, 4)).error!, /size limit/);
-  assert.equal(cancelled, 1);
+  const streamed = (await load({ size: 1 })).error!;
+  assert.match(streamed, /100 MB.*size limit.*split.*sections/);
+  assert.doesNotMatch(streamed, /The file is/);
+  assert.equal(cancelled, 2);
   assert.equal(getSandbox.mock.callCount(), 0);
 });
 

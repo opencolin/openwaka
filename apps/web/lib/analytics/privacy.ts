@@ -36,7 +36,7 @@ function safeUrl(value: string, referrer: boolean): string {
 export function sanitizeAnalyticsProperties(properties: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(properties).flatMap(([key, value]) => {
     // PostHog also creates $initial_* and $session_entry_* copies outside the scrubbed URL.
-    if (/title|search_keyword|(?:^|[_$])(?:gclid|gbraid|wbraid)$/i.test(key)) return [];
+    if (/title|search_keyword|(?:^|[_$])(?:gclid|gbraid|wbraid|fbclid|fbc|fbp)$/i.test(key)) return [];
     if (typeof value === "string") {
       if (/url|href|referrer/i.test(key)) return [[key, safeUrl(value, /referrer/i.test(key))]];
       if (/pathname/i.test(key)) return [[key, analyticsPath(value)]];

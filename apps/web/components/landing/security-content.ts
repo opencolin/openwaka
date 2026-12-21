@@ -20,7 +20,7 @@ export const SECURITY: Record<Locale, InfoDocument> = {
           "Each team has its own workspace. Within it, every member has a private space. Team admins can’t read your private chats, files or personal memory, or use your private connections.",
         ],
         bullets: [
-          "Your private conversations, files, connected personal accounts, memories and personal scheduled tasks belong to you. In a shared Slack thread, Waka keeps each person’s session and pending approvals separate.",
+          "Your private conversations, files, personal accounts, memories and personal tasks belong to you. By default, teammates share context in Slack channel and group DM threads. Only the requester can approve an action.",
           "Everyone in a Slack channel can read messages and replies in that channel, including Waka’s. For a private request, send Waka a direct message.",
           "Members share the team’s files, skills, connected accounts, memory and scheduled tasks.",
           "Personal memory is used only in your one-to-one chats. In Slack channels Waka uses team and channel memory, never anyone's personal memory.",
@@ -96,7 +96,7 @@ export const SECURITY: Record<Locale, InfoDocument> = {
           "不同团队的工作区彼此独立。每位成员都有自己的个人空间。即使是团队管理员，也无法在 Waka 里查看你的私聊记录、私人文件或个人记忆，更不能使用你的个人账号。",
         ],
         bullets: [
-          "私聊记录、私人文件、个人连接、个人记忆和个人定时任务都归你自己管理。即使在同一个 Slack 话题里，每个人的会话和待审批请求也相互独立。",
+          "你的私聊、私人文件、个人账号、个人记忆和个人定时任务都归你管理。默认情况下，同事在 Slack 频道和群聊的同一话题里共享上下文。只有发起人能批准操作。",
           "Slack 频道里的所有人都能看到你发在频道里的消息和 Waka 的回复，包括话题下的跟帖。涉及私人信息时，请私信 Waka。",
           "团队成员可以共用团队文件、技能、账号、记忆和定时任务。",
           "只有在私聊时，Waka 才会使用你的个人记忆。在 Slack 频道里，Waka 只会参考团队和频道的记忆。",
@@ -167,7 +167,7 @@ export const SECURITY: Record<Locale, InfoDocument> = {
           "Cada equipe tem um espaço próprio e cada pessoa tem uma área privada. Nem os administradores da equipe podem ler suas conversas privadas, abrir seus arquivos pessoais, consultar sua memória pessoal ou usar suas contas particulares.",
         ],
         bullets: [
-          "Suas conversas privadas, seus arquivos, suas conexões pessoais, sua memória e suas tarefas agendadas ficam na sua área. Mesmo numa conversa em grupo no Slack, as sessões e os pedidos de aprovação de cada pessoa são independentes.",
+          "Suas conversas privadas, arquivos, contas pessoais, memórias e tarefas pessoais pertencem a você. Por padrão, colegas compartilham o contexto das threads em canais e DMs em grupo do Slack. Só quem fez o pedido pode aprovar uma ação.",
           "As mensagens que você envia em um canal do Slack e as respostas da Waka ficam visíveis para todos no canal. Para tratar de um assunto privado, mande uma mensagem direta.",
           "A equipe compartilha arquivos, habilidades, contas conectadas, memória e tarefas agendadas de uso coletivo.",
           "A memória pessoal só é usada nas suas conversas individuais. Em canais do Slack, a Waka usa a memória da equipe e do canal, nunca a memória pessoal de alguém.",
@@ -244,7 +244,7 @@ export const SECURITY: Record<Locale, InfoDocument> = {
           "Waka führt für jedes Mitglied einen privaten Bereich und für das Team einen gemeinsamen Bereich. Jedes Team ist von allen anderen Teams getrennt. Team-Admins verwalten das Team, nicht Ihren privaten Bereich: In Waka können sie Ihre privaten Dateien nicht öffnen, Ihre privaten Konten nicht nutzen und weder Ihr persönliches Gedächtnis noch Ihre Unterhaltungen lesen.",
         ],
         bullets: [
-          "Nur Ihnen gehören: Ihre Unterhaltungen mit Waka in allen Apps, Ihre privaten Dateien, Ihre privaten verbundenen Konten, Ihr persönliches Gedächtnis und Ihre persönlichen geplanten Aufgaben. Auch in einem gemeinsamen Slack-Thread hat jede Person ihre eigene Unterhaltung und ihre eigenen Freigabeanfragen.",
+          "Ihre privaten Chats, Dateien, persönlichen Konten, Erinnerungen und Aufgaben gehören Ihnen. In Slack-Kanälen und Gruppennachrichten teilen Teammitglieder standardmäßig den Kontext eines Threads. Nur die anfragende Person kann eine Aktion freigeben.",
           "Was Sie in einem Slack-Kanal oder -Thread schreiben, und die Antworten von Waka dort, sind für alle im Kanal sichtbar, wie jede Slack-Nachricht. Stellen Sie private Anfragen per Direktnachricht oder in Ihrer Einzelunterhaltung.",
           "Dem Team gehören: Dateien, Skills, verbundene Konten, Gedächtnis und geplante Aufgaben des Teams.",
           "Das persönliche Gedächtnis wird nur in Ihren Einzelunterhaltungen verwendet. In Slack-Kanälen nutzt Waka das Gedächtnis des Teams und des Kanals, nie das persönliche Gedächtnis einer Person.",

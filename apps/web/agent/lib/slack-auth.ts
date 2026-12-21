@@ -3,6 +3,25 @@ import { db } from "@waka/db";
 import { SLACK_EMAIL_DOMAIN, slackPlaceholderPrefix } from "../../lib/auth/placeholder-email";
 
 import type { SessionIdentity } from "./identity";
+import type { SlackWebhookConnection } from "./slack-webhook";
+
+export type SlackSessionConnection = Pick<SlackWebhookConnection, "id" | "allowTeamAccountsInChannels">;
+
+// Eve's continuation token starts with the Slack channel ID, including for group DMs.
+export function sharedSlackThread(address: string, connection: SlackSessionConnection) {
+  return connection.allowTeamAccountsInChannels && !address.startsWith("D");
+}
+
+export function slackSessionAddress(address: string, connection: SlackSessionConnection, attrs?: Record<string, unknown>) {
+  if (attrs?.slackExternalSender === "true") {
+    if (typeof attrs.slackUserId !== "string" || !attrs.slackUserId) throw new Error("Slack session requires a sender.");
+    return JSON.stringify([address, "external", connection.id, attrs.slackUserId]);
+  }
+  if (typeof attrs?.memberId !== "string" || !attrs.memberId) throw new Error("Slack session requires a workspace member.");
+  return sharedSlackThread(address, connection)
+    ? JSON.stringify([address, "team", connection.id])
+    : JSON.stringify([address, attrs.memberId]);
+}
 
 export function slackThreadTarget(threadId: string) {
   if (/^[CG][A-Z0-9]+$/.test(threadId)) return { channelId: threadId };

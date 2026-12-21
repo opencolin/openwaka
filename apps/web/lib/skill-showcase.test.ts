@@ -19,8 +19,8 @@ import {
 } from "@/lib/skill-showcase";
 
 describe("skill-showcase", () => {
-  it("provides localized showcase metadata for every visible managed skill and hides built-in file-format utilities", () => {
-    for (const hidden of ["docx", "pdf", "pptx", "xlsx"]) {
+  it("provides localized showcase metadata for every visible managed skill and hides team setup and file-format utilities", () => {
+    for (const hidden of ["brand-kit", "docx", "pdf", "pptx", "xlsx"]) {
       assert.equal(isGalleryManagedSkill(hidden), false, `${hidden} should be hidden from the /skills gallery`);
       assert.equal(CURATED_MANAGED_SKILL_NAMES.includes(hidden), false, `${hidden} should not have a gallery card`);
     }

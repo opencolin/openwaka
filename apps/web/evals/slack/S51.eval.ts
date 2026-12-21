@@ -13,8 +13,19 @@ export default defineEval<typeof config>({
       f.script = (_, i) => i === 0 ? [{ toolName: "post_to_slack_channel", input: { channel: "#private", text: "Monthly totals" } }] : "Posted.";
       const sent = await begin(f, "Post Monthly totals in #private.");
       const root = sent.posts.find(m => m.channel === f.rooms.private);
-      f.check(root?.text === "Monthly totals" && !root.thread_ts && !!await f.cache("follow", root.channel, root.ts), "new post starts a followed thread");
+      f.check(root?.text === "Monthly totals\n\n_From Alice Chen via Waka_" && !root.thread_ts &&
+        !!await f.cache("follow", root.channel, root.ts), "attributed new post starts a followed thread");
       f.check(sent.posts.some(m => m.channel === f.rooms.room && m.thread_ts === sent.root && m.text === "Posted."), "confirmation stays in the original thread");
+
+      const link = `https://team.slack.com/archives/${f.rooms.private}/p${root?.ts.replace(".", "")}`;
+      const next = f.models.length;
+      const text = `<@${f.users.bob}> Totals confirmed.`;
+      f.script = (_, i) => i === next ? [{ toolName: "post_to_slack_channel", input: { threadTs: link, text } }] : "Replied.";
+      const reply = await begin(f, "#e2e Reply to " + link + " with " + text, { channel: f.rooms.dm });
+      const replies = reply.posts.filter(m => m.channel === f.rooms.private);
+      f.check(replies.length === 1 && replies[0].thread_ts === root?.ts &&
+        replies[0].text === text + "\n\n_From Alice Chen via Waka_", "DM request preserves the mention in one attributed thread reply");
+      f.check(reply.posts.some(m => m.channel === f.rooms.dm && m.text === "Replied."), "thread confirmation returns to the DM");
 
       for (const name of ["room", "connect"] as const) {
         const channel = f.rooms[name], title = "Digest for " + name;
@@ -31,8 +42,9 @@ export default defineEval<typeof config>({
         f.check(task?.key === channel && task.mode === "task" && task.visibility === "org", "channel team task " + name);
         const start = f.accepted.length;
         const first = f.models.length;
+        const digest = title + " @" + f.profiles.get(f.users.bob)!.real_name;
         f.script = (_, i) => i === first ? [{ toolName: "bash", input: { command: "echo sales > report.csv" } }]
-          : i === first + 1 ? [{ toolName: "send_file", input: { path: "/team/workspace/report.csv" } }] : title;
+          : i === first + 1 ? [{ toolName: "send_file", input: { path: "/team/workspace/report.csv" } }] : digest;
         const run = await dispatchTask(f, { ...task, title });
         const result = await run.observe();
         f.check(!result.call.tools.includes("post_to_slack_channel"), "no interactive post tool on schedule " + name);
@@ -43,7 +55,8 @@ export default defineEval<typeof config>({
           if (review) await click(f, review, post);
         }
         const posts = f.accepted.slice(start).filter(m => m.channel === channel);
-        f.check(posts.length === 2 && posts.every(m => !m.thread_ts) && posts.some(m => m.text === title), "one top-level report " + name);
+        const expected = name === "room" ? `${title} <@${f.users.bob}>` : digest;
+        f.check(posts.length === 2 && posts.every(m => !m.thread_ts) && posts.some(m => m.text === expected), "one top-level report " + name);
         f.check(posts.some(m => m.files) && result.turn.toolCalls.some(c => c.name === "send_file" && c.status === "completed"),
           "approved attachment delivered at channel level " + name);
       }

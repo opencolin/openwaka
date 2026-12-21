@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 
-import type { CallObservation } from "eve/events";
+import { calls, type CallObservation } from "eve/events";
 import type { DynamicContext, ToolContext } from "eve/tools";
 
 import { dispatchDueReminders } from "./scheduled-run";
@@ -63,7 +63,7 @@ async function exec<TOut = Record<string, unknown>>(
 }
 
 const minute = (ms: number) => new Date(Math.floor(ms / 60_000) * 60_000);
-const approved = (who: Member) => ({ ...who.toolCtx, approval: { responder: { type: "user", id: who.userId } } }) as unknown as ToolContext;
+const approved = (who: Member) => ({ ...who.toolCtx, approval: { responder: { type: "user", id: who.userId, attributes: {} } } }) as unknown as ToolContext;
 
 async function startScheduledRun(
   who: Member,
@@ -141,6 +141,97 @@ function mockAisaFetch(
     return await handler(name, args.calls ?? []);
   });
 }
+
+test("exact quotes survive Eve's inline input boundary and still require approval", async t => {
+  t.mock.property(process, "env", { ...process.env, AISA_API_KEY: "fixture", WAKA_BILLING: "", WAKA_AISA_TURN_USD_LIMIT: "0.30" });
+  const who = await createMember();
+  const h = makeHarness(who.session);
+  let paid = 0;
+  mockAisaFetch(t, name => {
+    if (name === "batch_use") paid++;
+    const data = { currency: "USD", estimated_cost_micros_usd: 310_000, may_exceed_estimate: true };
+    const results = [{ call_id: "c1", successful: true, data, customer_cost_micros_usd: 310_000 }];
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { structuredContent: { results } } });
+  });
+  await contextStorage.run(new ContextContainer(), async () => {
+    for (const size of [16_383, 16_384, 16_385]) {
+      const input = { calls: [{ tool: "lookup", arguments: { query: "" } }] };
+      const padding = size - JSON.stringify(input).length;
+      input.calls[0].arguments.query = "🍎".repeat(Math.floor(padding / 2)) + "a".repeat(padding % 2);
+      assert.equal(JSON.stringify(input).length, size);
+      h.startTurn();
+      const q = "q-" + size;
+      const quote = await (await h.step(q)).aisa_quote.execute(input, { ...who.toolCtx, callId: q + "-call" });
+      h.settle(q, "aisa_quote", input, quote);
+      const run = (await h.step("r-" + size)).aisa_run;
+      const [observation] = calls(snapshotOf(h.view), { turnId: h.getTurnId(), name: "aisa_quote" });
+      assert.equal(observation.inputRef?.size, size > 16_384 ? size : undefined);
+      assert.equal(observation.input !== undefined, size <= 16_384);
+      assert.equal(await h.approvalRequest(run, input), "user-approval");
+      const approval = run.approval;
+      assert.ok(approval && "prompt" in approval && approval.prompt);
+      assert.match(String(await approval.prompt({ input, callId: "r", toolName: "aisa_run" })), /US\$0\.31\?[\s\S]*actual cost may be higher/);
+      await assert.rejects(() => exec(run, input, who.toolCtx), /remaining automatic spending limit/);
+      const changed = { calls: [{ tool: "lookup", arguments: { query: input.calls[0].arguments.query + "!" } }] };
+      await assert.rejects(() => exec(run, changed, approved(who)), /exact tools and arguments/);
+      assert.equal((await exec(run, input, approved(who))).ok, true);
+      h.startTurn();
+      const fresh = (await h.step("fresh-" + size)).aisa_run;
+      await assert.rejects(() => exec(fresh, input, approved(who)), /exact tools and arguments/);
+    }
+  });
+  assert.equal(paid, 3);
+});
+
+test("a later failed large quote supersedes an overlapping quote that settles last", async t => {
+  t.mock.property(process, "env", { ...process.env, AISA_API_KEY: "fixture", WAKA_BILLING: "" });
+  const who = await createMember();
+  const h = makeHarness(who.session);
+  const large = { calls: [{ tool: "lookup", arguments: { query: "a".repeat(16_384) } }] };
+  const other = { tool: "lookup", arguments: { query: "another" } };
+  const both = { calls: [...large.calls, other] };
+  const release = Promise.withResolvers<void>();
+  let quotes = 0;
+  let paid = 0;
+  mockAisaFetch(t, async (name, batch) => {
+    if (name === "batch_use") paid++;
+    const attempt = name === "batch_quote" ? ++quotes : 0;
+    if (attempt === 2) await release.promise;
+    const results = batch.map(call => ({
+      call_id: call.call_id, successful: attempt !== 3, customer_cost_micros_usd: 10_000, data: { currency: "USD", estimated_cost_micros_usd: 10_000 },
+    }));
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { structuredContent: { results } } });
+  });
+  const checkpoint = new ContextContainer();
+  await contextStorage.run(checkpoint, async () => {
+    h.startTurn();
+    const prior = await (await h.step("initial")).aisa_quote.execute(both, { ...who.toolCtx, callId: "initial-call" });
+    h.settle("initial", "aisa_quote", both, prior);
+    const step = await h.step("parallel");
+    for (const callId of ["earlier", "later"]) {
+      h.event("call.requested", { callId, owner: { runId: "parallel" }, capability: { kind: "tool", name: "aisa_quote" }, input: large });
+    }
+    const earlier = step.aisa_quote.execute(large, { ...who.toolCtx, callId: "earlier" });
+    try {
+      await assert.rejects(() => exec(step.aisa_run, large, who.toolCtx), /exact tools and arguments/);
+      await assert.rejects(() => exec(step.aisa_quote, large, { ...who.toolCtx, callId: "later" }), /could not quote/);
+      h.event("call.settled", { callId: "later", outcome: "failed", error: { code: "FAILED", message: "Failed quote" } });
+    } finally {
+      release.resolve();
+    }
+    h.event("call.settled", { callId: "earlier", outcome: "completed", output: await earlier });
+    h.event("model.settled", { runId: "parallel", outcome: "completed" });
+  });
+  const resumed = await deserializeValidatedCoreEntries(JSON.parse(JSON.stringify(serializeCoreEntries(checkpoint))));
+  await contextStorage.run(resumed, async () => {
+    const run = (await h.step("run")).aisa_run;
+    assert.deepEqual(await h.approvalRequest(run, large), { type: "denied", reason: "Use aisa_quote with these exact tools and arguments in this turn first." });
+    await assert.rejects(() => exec(run, large, approved(who)), /exact tools and arguments/);
+    assert.equal(await h.approvalRequest(run, { calls: [other] }), "not-applicable");
+    assert.equal((await exec(run, { calls: [other] }, who.toolCtx)).ok, true);
+  });
+  assert.equal(paid, 1);
+});
 
 test("unset budget on a scheduled run keeps the default $0.30 limit and blocks a $0.31 call", async (t) => {
   t.mock.property(process, "env", { ...process.env, AISA_API_KEY: "test-key", WAKA_BILLING: "", VERCEL: "" });

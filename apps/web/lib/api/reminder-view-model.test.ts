@@ -41,6 +41,7 @@ describe("map org API → demo", () => {
           triggeredBy: { id: "u1", name: "Ada", image: null },
           durationMs: 4200,
           status: "delivered",
+          taskOutcome: "partial",
           channel: "whatsapp",
           runAt: "2026-10-15T00:00:05.000Z",
           messages: ["竞品 A 降价了", 3],
@@ -56,6 +57,8 @@ describe("map org API → demo", () => {
     assert.equal(own.mine, true);
     assert.equal(own.canManage, true);
     assert.equal(own.runCount, 7);
+    assert.equal(own.simulationHistory[0]?.taskOutcome, "partial");
+    assert.equal(own.simulationHistory[0]?.status, "delivered");
     assert.equal(own.simulationHistory[0]?.number, 7);
     assert.equal(own.simulationHistory[0]?.trigger, "manual");
     assert.equal(own.simulationHistory[0]?.triggeredBy?.name, "Ada");

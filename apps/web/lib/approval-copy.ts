@@ -1,8 +1,16 @@
-import type { Locale } from "./locale";
+import { LOCALES, type Locale } from "./locale";
 
 export type ApprovalDecision = "approve" | "deny";
 
+export const WORKSPACE_APPROVAL_COPY = {
+  en: { question: "Change settings for the whole team?", standard: "Standard", warm: "Warm", style: "Communication style", instructions: "Workspace instructions", clear: "Clear instructions" },
+  zh: { question: "要为整个团队更改设置吗？", standard: "标准", warm: "亲切", style: "沟通风格", instructions: "工作区指令", clear: "清空指令" },
+  "pt-BR": { question: "Alterar as configurações de toda a equipe?", standard: "Padrão", warm: "Acolhedor", style: "Estilo de comunicação", instructions: "Instruções do espaço de trabalho", clear: "Apagar instruções" },
+  de: { question: "Einstellungen für das gesamte Team ändern?", standard: "Standard", warm: "Herzlich", style: "Kommunikationsstil", instructions: "Anweisungen für den Arbeitsbereich", clear: "Anweisungen löschen" },
+};
+
 export const APPROVAL_COPY: Record<Locale, {
+  usageLimitPrompt: string;
   approve: string;
   deny: string;
   stop: string;
@@ -16,6 +24,7 @@ export const APPROVAL_COPY: Record<Locale, {
   multiplePendingHint: string;
 }> = {
   en: {
+    usageLimitPrompt: "Waka paused this conversation as a safety check for long-running activity. If everything looks right, approve to keep going.",
     approve: "Approve",
     deny: "Deny",
     stop: "Stop",
@@ -29,6 +38,7 @@ export const APPROVAL_COPY: Record<Locale, {
     multiplePendingHint: "There are multiple pending approvals. Tap the button on the one you want to confirm.",
   },
   zh: {
+    usageLimitPrompt: "当前会话已触发防异常长跑安全保护，暂时暂停。如果任务运行正常，点「批准」即可继续。",
     approve: "批准",
     deny: "拒绝",
     stop: "停止",
@@ -42,6 +52,7 @@ export const APPROVAL_COPY: Record<Locale, {
     multiplePendingHint: "当前有多个待确认的操作，请直接点击对应卡片上的按钮。",
   },
   "pt-BR": {
+    usageLimitPrompt: "Esta conversa foi pausada como proteção contra execuções muito longas. Se estiver tudo certo, aprove para continuar.",
     approve: "Aprovar",
     deny: "Recusar",
     stop: "Parar",
@@ -55,6 +66,7 @@ export const APPROVAL_COPY: Record<Locale, {
     multiplePendingHint: "Há várias aprovações pendentes. Toque no botão do cartão que deseja confirmar.",
   },
   de: {
+    usageLimitPrompt: "Diese Unterhaltung wurde als Schutz vor ungewöhnlich langen Durchläufen pausiert. Wenn alles in Ordnung aussieht, geben Sie die Fortsetzung frei.",
     approve: "Freigeben",
     deny: "Ablehnen",
     stop: "Stoppen",
@@ -86,6 +98,10 @@ export function inferApprovalLocale(prompt: string | undefined, fallback: Locale
     if (/^Executar (?:\d+ consulta|esta chamada paga|\d+ chamadas pagas)|^Definir um orçamento de dados AIsa/.test(prompt)) return "pt-BR";
     if (/^(?:Diese Datenabfrage|\d+ Datenabfragen|Diesen kostenpflichtigen Aufruf|\d+ kostenpflichtige Aufrufe) für voraussichtlich|^Ein AIsa-Datenbudget von/.test(prompt)) return "de";
     if (/^Set a US\$.* AIsa data budget|^Run .* for an estimated US\$.*\n[\s\S]*Optional conversation budget/.test(prompt)) return "en";
+    // The instructions preview may be in a different language from the card.
+    for (const locale of LOCALES) {
+      if (prompt.startsWith(WORKSPACE_APPROVAL_COPY[locale].question)) return locale;
+    }
     // Lookup keywords can be in a different language from the member's approval controls.
     if (/^Run (?:this data lookup|\d+ data lookups|this paid request|\d+ paid requests) for an estimated US\$/.test(prompt)) return fallback;
     // Connector headings start with a localized verb. Quoted text and recipient names can be in any language.
@@ -99,10 +115,11 @@ export function inferApprovalLocale(prompt: string | undefined, fallback: Locale
   return fallback;
 }
 
-export function localizeApprovalOptionLabel(option: { id: string; label: string }, locale: Locale): string {
+export function localizeApprovalOptionLabel(option: { id: string; label: string }, locale: Locale, kind?: string): string {
   const copy = APPROVAL_COPY[locale];
   if (option.id === "approve") return copy.approve;
-  if (option.id === "deny") return copy.deny;
+  // Eve's budget request uses the same "deny" ID as tool approvals, but labels it Stop.
+  if (option.id === "deny") return kind === "budget" ? copy.stop : copy.deny;
   if (option.id === "stop") return copy.stop;
   return option.label;
 }
@@ -111,10 +128,11 @@ export function localizeApprovalOutcome(
   outcome: string | undefined,
   locale: Locale,
   answeredBy?: string,
+  kind?: string,
 ): string {
   const copy = APPROVAL_COPY[locale];
   if (outcome !== "accepted" && outcome !== "declined") return copy.expired;
-  const base = outcome === "accepted" ? copy.approved : copy.cancelled;
+  const base = outcome === "accepted" ? copy.approved : kind === "budget" ? copy.stopped : copy.cancelled;
   if (!answeredBy) return base;
   if (locale === "zh") return `${base}（${answeredBy}）`;
   if (locale === "pt-BR") return `${base} por ${answeredBy}`;
@@ -244,17 +262,18 @@ const TRAILING_PUNCTUATION = /[\s.。!！~～]+$/u;
 const LEADING_WHITESPACE = /^\s+/u;
 
 /**
- * Strictly parse a whole-message typed approval/denial in English, Simplified Chinese, or Brazilian Portuguese.
+ * Strictly parse a whole-message typed approval/denial in all four locales. Only budget prompts accept continuation words.
  * Only matches standalone confirmation/cancellation words (with optional trailing punctuation), never sentences or
  * unrelated greetings such as "你好".
  */
-export function parseTypedApprovalDecision(text: string): ApprovalDecision | null {
+export function parseTypedApprovalDecision(text: string, kind?: string): ApprovalDecision | null {
   const normalized = text
     .replace(LEADING_WHITESPACE, "")
     .replace(TRAILING_PUNCTUATION, "")
     .replace(/\s+/g, " ")
     .toLowerCase();
   if (!normalized || normalized.length > 24) return null;
+  if (kind === "budget" && ["continue", "继续", "continuar", "fortfahren"].includes(normalized)) return "approve";
   if (APPROVE_WORDS.has(normalized)) return "approve";
   if (DENY_WORDS.has(normalized)) return "deny";
   return null;

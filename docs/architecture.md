@@ -24,7 +24,7 @@ Production deployments require Vercel. Local development uses Docker and a [loca
 ## Dependency security
 
 <!-- npm-audit:start -->
-**npm registry** · 2026-12-17 09:36 UTC · Stale after 2026-12-18 09:36 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
+**npm registry** · 2026-12-21 15:22 UTC · Stale after 2026-12-22 15:22 UTC · [Daily reports](https://github.com/openwaka/openwaka/actions/workflows/dependency-audit.yml?query=branch%3Amain)
 
 | Severity | Production (896) | All (1,303) |
 | --- | ---: | ---: |
@@ -151,7 +151,7 @@ Scheduled tasks are `Reminder` rows created in the console or by the agent in a 
 
 `Doc` and `DocVersion` model a published HTML document with versions. HTML snapshots are stored in object storage at `{orgId}/docs/{docId}/{version}/index.html` and checked against the stored size and SHA-256.
 
-- Members can ask Waka in any chat channel to create, find, read, or update a Doc. The [`publish_doc`, `list_docs`, and `read_doc` tools](../apps/web/agent/tools/docs.ts) render Markdown (GFM, Shiki code cards, Mermaid diagrams and charts, HTTPS or local `assets/*` images, and optional downloadable attachments) as styled standalone HTML snapshots, support versioned in-place updates (with member approval when the target Doc is publicly shared), and return the reader URL.
+- Members can ask Waka in any chat channel to create, find, read, or update a Doc. The [`publish_doc`, `list_docs`, and `read_doc` tools](../apps/web/agent/tools/docs.ts) render Markdown (GFM, Shiki code cards, Mermaid diagrams and charts, HTTPS or local `assets/*` images, and optional downloadable attachments) as styled standalone HTML snapshots, support versioned in-place updates (with member approval when the target Doc is publicly shared), and return the reader URL. In every chat, including direct chats and team tasks, the [agent instructions](../apps/web/agent/instructions.md) deliver long reports, research and analyses as a new Doc with their data files as attachments unless the user asks for a file. New Docs are visible to the whole team.
 - The workbench page `/pages` lists a team's Docs; the reader at `/p/{docId}` shows a version to any team member and lets team admins and the Doc creator manage it (rename, switch between team and public visibility, restore a version, delete).
 - `app/api/docs/*` serves a Doc as JSON, raw HTML, an attachment and a PDF; `app/api/orgs/{orgId}/docs/*` lists, patches, restores and deletes. Public Docs are readable and exportable as PDF without signing in.
 - With a [separate public origin](deploy/env.md#auth-and-email), public links use that host. Anonymous visits to public Docs on the app host redirect there. Team links, management and signed-in visits to the app stay on the app host. The [proxy](../apps/web/proxy.ts) forwards other paths on the share host to the app with a 308, preserving the path and query. The reader and its [read endpoints](../apps/web/lib/api/doc-access.ts) ignore sessions on the share host, so even a member can only read the latest public snapshot there.
@@ -174,8 +174,8 @@ Workbench pages are under [`app/(app)/(workbench)/`](<../apps/web/app/(app)/(wor
 | `/reminders`, `/reminders/{id}` | Scheduled tasks and their run history. |
 | `/pages` | Published Docs list. |
 | `/members` | Team members, roles, invitations. |
-| `/team` | Team settings (name, logo, agent name, time zone, invite link). |
-| `/billing` | Credits, plan, top-ups, invoices. Returns 404 unless billing is on. |
+| `/team` | Team settings (name, logo, agent name, reply language, time zone, [personalization](agent.md#workspace-personalization), brand kit setup, invite link and models). `/settings` redirects here. [Model settings GET/PATCH](../apps/web/app/api/orgs/%5BorgId%5D/model-settings/route.ts) allows members to set their own default and admins to set workspace and command defaults. [Channel models](channels.md#slack-connect-permissions) are managed in Chat apps. |
+| `/billing` | Credits, [personal or team usage](billing.md#billing-page), plan, top-ups, invoices. Returns 404 unless billing is on. |
 | `/account` | Your profile, language and time zone. |
 
 Other app routes: `/login`, `/onboarding/org` (create a team), `/setup` (a new team's first steps; see [Creating a team and the setup page](auth-and-teams.md#creating-a-team-and-the-setup-page)), `/orgs` (pick a team), `/invite/{id}` (accept an invitation), `/join/{token}` (shared invite link), `/connector/callback` (connector OAuth return). `/overview` redirects to `/chat`. The Doc reader lives at `/p/{docId}`, outside the workbench layout; links from before the move (`/docs/{docId}`) redirect there permanently, because `/docs` is reserved for the product documentation.

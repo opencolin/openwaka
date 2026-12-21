@@ -1,8 +1,8 @@
 ---
 id: credits-and-billing
 title: Créditos e cobrança
-summary: Como funcionam os créditos pré-pagos da equipe: o que consome créditos, onde ver o saldo, os planos Grátis e Team, quem usa a página "Cobrança" e o que acontece no zero.
-source: 374ac0159e21
+summary: Consulte o saldo da equipe, o plano e o uso de créditos em Cobrança ou no chat. Veja quem pode consultar os detalhes, o que consome créditos e o que acontece ao chegar a zero.
+source: 8b520c65d221
 ---
 
 ## O que faz
@@ -26,7 +26,7 @@ As etapas podem ser liberadas em qualquer ordem, e uma etapa liberada continua v
 
 ## Disponibilidade e pré-requisitos
 
-A cobrança está ativa em openwaka.com. Com a cobrança desativada, o uso do espaço não é medido, não é preciso recarregar e a página de Cobrança e os créditos ficam ocultos. Outros serviços ainda podem cobrar. Planos, recargas e faturas exigem pagamentos online (Stripe). Sem o Stripe, a página mostra o saldo e o administrador da instalação adiciona os créditos.
+A cobrança está ativa em openwaka.com. Com a cobrança desativada, o uso do espaço não é medido, não é preciso recarregar e a página de Cobrança e os créditos ficam ocultos. Outros serviços ainda podem cobrar. Planos, recargas e faturas exigem pagamentos online (Stripe). Sem o Stripe, a página mostra o saldo e o uso, e o administrador da instalação adiciona os créditos.
 
 Onde ver seus créditos:
 
@@ -37,6 +37,8 @@ Todos da equipe podem abrir a página "Cobrança". Membros veem o saldo, o plano
 
 ## Como usar
 
+- Em Cobrança, abra Uso ao lado de Visão geral para ver o gasto diário em 7, 30 ou 90 dias ou no ciclo atual. Sem ciclo ativo, aparecem os últimos 30 dias. Admins veem o uso da equipe por membro, tarefa agendada e canal. As tarefas privadas de outras pessoas aparecem juntas, sem título. Membros veem apenas o próprio uso. Gastos antigos podem não ter o nome da tarefa.
+- Em qualquer conversa interna verificada, pergunte ao Waka pelo saldo, plano ou detalhamento do uso. Valem as mesmas permissões. Em conversas compartilhadas, os nomes das tarefas privadas ficam ocultos. A consulta não está disponível no Slack Connect, em conversas com convidados ou sem verificação, nem em tarefas agendadas. Se o saldo acabar, abra Cobrança.
 - Planos: a equipe começa no plano Grátis. Um admin pode fazer upgrade para o Team, que adiciona créditos todo mês. A página "Cobrança" lista os tamanhos de plano com preços e créditos mensais. Os preços são em dólares americanos, ou em reais para equipes no Brasil.
 - Para uma equipe no plano Grátis, a quantidade mensal de créditos escolhida na página inicial ou na página de preços já aparece selecionada em Cobrança, se estiver disponível. Um admin pode conferir o preço local, mudar a seleção e confirmar o upgrade. A escolha por si só não inicia uma assinatura.
 - Ao iniciar uma assinatura do Team, um admin pode inserir um código promocional no checkout da Stripe. Os códigos não valem para recargas nem mudanças de plano.
@@ -57,7 +59,7 @@ Todos da equipe podem abrir a página "Cobrança". Membros veem o saldo, o plano
 - Enquanto uma fatura de renovação do Team não é paga, a Waka libera apenas uma carência temporária limitada (10% dos créditos mensais do plano, com teto de US$ 25) por até 7 dias e mostra um aviso com o prazo em "Cobrança". O pagamento adiciona o restante dos créditos do plano e restaura o prazo normal; sem pagamento, a carência não usada expira. Um reembolso parcial ou contestação de pagamento limita o saldo restante da fatura à parcela não reembolsada e não contestada. Um reembolso total, contestação total, fatura anulada ou marcada como incobrável retira os créditos restantes dessa fatura.
 - Pedir créditos a um admin exige e-mail configurado na instalação e pelo menos um admin com e-mail verificado.
 - Uma equipe com assinatura Stripe pendente ou ativa ou fatura Pix de upgrade pendente não pode ser excluída (inclusive por exclusão de conta de admin único) até cancelar a assinatura em "Cobrança"; veja [Dados e privacidade](data-and-privacy.md).
-- Independentemente dos créditos, a Waka pausa com uma pergunta sobre o limite de uso quando um único pedido já usou US$ 1 de custo do modelo de IA ou trabalhou por 15 minutos, e quando uma conversa já consumiu muito no total. Aprove para continuar ou pare. Quem administra a instalação pode alterar esses limites. Veja [Aprovações](approvals.md).
+- Por padrão, a Waka faz uma pausa após 15 minutos de trabalho em um pedido. Escolha **Aprovar** para continuar ou **Parar** para encerrar o pedido. Os limites de custo do modelo por pedido e por conversa vêm desativados. Quem administra a instalação pode alterar essas opções. Aprovar a continuação não adiciona créditos nem autoriza consultas pagas. Veja [Aprovações](approvals.md).
 
 ## Equívocos comuns
 

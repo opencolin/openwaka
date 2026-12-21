@@ -54,9 +54,11 @@ export function HtmlDocument({
   children: React.ReactNode;
 }>) {
   const pixelMode = pixelId && !publicDocs ? metaPixel : false;
+  // Missing server credentials must never switch a consent-gated Pixel back to automatic tracking.
+  const standalone = pixelMode && process.env.WAKA_META_ADS_ATTRIBUTION !== "1";
   return (
     <html lang={lang} data-public-docs={publicDocs || undefined} suppressHydrationWarning className={cn("font-sans", inter.variable)}>
-      {pixelMode && pixelId ? (
+      {standalone && pixelId ? (
         // eslint-disable-next-line @next/next/no-head-element -- App Router root layout mounts Meta Pixel inside <head>.
         <head>
           <script id="meta-pixel" dangerouslySetInnerHTML={{ __html: metaPixelInitScript(pixelId) }} />
@@ -64,7 +66,7 @@ export function HtmlDocument({
       ) : null}
       <body className={bodyClassName}>
         {children}
-        {pixelMode === "full" && pixelId ? (
+        {standalone && pixelMode === "full" && pixelId ? (
           <noscript>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img height="1" width="1" style={{ display: "none" }} src={metaPixelNoScriptUrl(pixelId)} alt="" />

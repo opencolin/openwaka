@@ -8,6 +8,13 @@ import { isIanaTimeZone } from "@waka/db/reminder-schedule";
 export const TEAM_NAME_MAX = 64;
 export const WAKA_NAME_MAX = 32;
 export const DEFAULT_WAKA_NAME = "Waka";
+export const WORKSPACE_INSTRUCTIONS_MAX = 4_000;
+export const PERSONALITIES = ["standard", "warm"] as const;
+export type Personality = (typeof PERSONALITIES)[number];
+
+export function isPersonality(value: unknown): value is Personality {
+  return typeof value === "string" && (PERSONALITIES as readonly string[]).includes(value);
+}
 
 /** Reply language. Null (outside the list) follows the user's message language. */
 export const REPLY_LANGUAGES = ["zh", "en", "pt-BR", "de"] as const;
@@ -25,16 +32,26 @@ export type TeamSettingsError =
   | "team_name_invalid"
   | "waka_name_invalid"
   | "reply_language_invalid"
+  | "personality_invalid"
+  | "workspace_instructions_invalid"
   | "logo_invalid"
   | "time_zone_invalid";
 
-type Patch = Record<string, unknown>;
+type Patch = {
+  name?: string;
+  wakaName?: string | null;
+  replyLanguage?: ReplyLanguage | null;
+  personality?: Personality | null;
+  workspaceInstructions?: string | null;
+  logo?: string | null;
+  timeZone?: string | null;
+};
 
 /**
  * Validate and normalize only the team settings keys present in an organization write.
  * Trim names and collapse repeated whitespace. Store an empty Waka name as null to restore the default.
  */
-export function normalizeTeamPatch(data: Patch): { ok: true; data: Patch } | { ok: false; error: TeamSettingsError } {
+export function normalizeTeamPatch(data: Record<string, unknown>): { ok: true; data: Patch } | { ok: false; error: TeamSettingsError } {
   const out: Patch = {};
   if ("name" in data && data.name !== undefined) {
     const name = typeof data.name === "string" ? oneLine(data.name) : "";
@@ -50,6 +67,19 @@ export function normalizeTeamPatch(data: Patch): { ok: true; data: Patch } | { o
   if ("replyLanguage" in data && data.replyLanguage !== undefined) {
     if (data.replyLanguage !== null && !isReplyLanguage(data.replyLanguage)) return { ok: false, error: "reply_language_invalid" };
     out.replyLanguage = data.replyLanguage;
+  }
+  if ("personality" in data && data.personality !== undefined) {
+    if (data.personality !== null && !isPersonality(data.personality)) return { ok: false, error: "personality_invalid" };
+    out.personality = data.personality === "standard" ? null : data.personality;
+  }
+  if ("workspaceInstructions" in data && data.workspaceInstructions !== undefined) {
+    const value = data.workspaceInstructions;
+    if (value !== null && typeof value !== "string") return { ok: false, error: "workspace_instructions_invalid" };
+    const instructions = value?.replace(/\r\n/g, "\n").trim();
+    if (instructions && Array.from(instructions).length > WORKSPACE_INSTRUCTIONS_MAX) {
+      return { ok: false, error: "workspace_instructions_invalid" };
+    }
+    out.workspaceInstructions = instructions || null;
   }
   if ("logo" in data && data.logo !== undefined) {
     if (data.logo !== null && !isTeamLogo(data.logo)) return { ok: false, error: "logo_invalid" };

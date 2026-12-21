@@ -10,7 +10,7 @@ import Stripe from "stripe";
 import { POST as authPost } from "../../app/api/auth/[...all]/route";
 import { getAuth, resetAuthForTests } from "../auth/auth";
 import { signupAttribution } from "../analytics/attribution";
-import { consentedClick } from "../analytics/google-click";
+import { consentedClick } from "../analytics/ad-click";
 import { captureProductEvents, ownProperties } from "../analytics/capture-fixture";
 import { mintSignInCode } from "../auth/sign-in-code";
 import { authorizeStripeReference } from "../auth/stripe";
@@ -688,8 +688,8 @@ describe("subscription invoice credits", () => {
     const product = captureProductEvents(t);
     const clicked = Date.now() - 60_000;
     const created = Math.floor(Date.now() / 1000);
-    await signupAttribution(memberId, consentedClick({ key: "wbraid", id: "buyer-click" }, clicked), new Date());
-    await signupAttribution(adminId, consentedClick({ key: "gclid", id: "admin-click" }, clicked), new Date());
+    await signupAttribution(memberId, { google: consentedClick({ key: "wbraid", id: "buyer-click" }, clicked) }, new Date());
+    await signupAttribution(adminId, { google: consentedClick({ key: "gclid", id: "admin-click" }, clicked) }, new Date());
     const parent = invoice().parent!;
     parent.subscription_details!.metadata = { userId: memberId, referenceId: teamId };
     const metadata = { waka_kind: "top_up", organizationId: teamId, waka_buyer_id: memberId };
@@ -719,6 +719,38 @@ describe("subscription invoice credits", () => {
       assert.equal(event.properties.wbraid, undefined);
       assert.equal(event.properties.gclid, undefined);
     }
+    await product.none();
+  });
+
+  it("attributes a Meta buyer once per eligible invoice with Google off and stops when Meta is disabled", async (t) => {
+    t.mock.property(process, "env", { ...process.env, WAKA_META_ADS_ATTRIBUTION: "1", WAKA_GOOGLE_ADS_ATTRIBUTION: "" });
+    const product = captureProductEvents(t);
+    const buyerId = randomUUID();
+    await db.insert(tables.user).values({ id: buyerId, email: `${buyerId}@example.test`, name: "Meta buyer" });
+    await db.insert(tables.member).values({ id: randomUUID(), organizationId: teamId, userId: buyerId, role: "member" });
+    t.after(async () => { await db.delete(tables.user).where(eq(tables.user.id, buyerId)); });
+    const clicked = Date.now() - 60_000;
+    const created = Math.floor(Date.now() / 1000);
+    await signupAttribution(buyerId, { meta: `${clicked}.fbclid.buyer-AbC` }, new Date());
+    const parent = invoice().parent!;
+    parent.subscription_details!.metadata = { userId: buyerId, referenceId: teamId };
+    const metadata = { waka_kind: "top_up", organizationId: teamId, waka_buyer_id: buyerId };
+    for (const data of [invoice({ parent, created, amount_paid: 2999 }), invoice({ billing_reason: "manual", created, amount_paid: 1250, metadata })]) {
+      await Promise.all([capturePayment(data), capturePayment(data)]);
+      const event = await product.next();
+      assert.equal(event.distinct_id, buyerId);
+      assert.equal(event.properties.fbc, `fb.1.${clicked}.buyer-AbC`);
+      assert.equal(event.properties.transaction_id, data.id);
+      assert.equal(event.properties.value, data.amount_paid / 100);
+      assert.equal(event.properties.wbraid, undefined);
+      await product.none();
+    }
+    await capturePayment(invoice({ parent, created, amount_paid: 2900, billing_reason: "subscription_cycle" }));
+    assert.equal((await product.next()).properties.fbc, undefined);
+    process.env.WAKA_META_ADS_ATTRIBUTION = "";
+    process.env.WAKA_GOOGLE_ADS_ATTRIBUTION = "1";
+    await capturePayment(invoice({ parent, created, amount_paid: 2900 }));
+    assert.equal((await product.next()).properties.fbc, undefined);
     await product.none();
   });
 

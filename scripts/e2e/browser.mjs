@@ -3,7 +3,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, firefox } from "playwright-core";
 
 const SYSTEM_CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"];
 
@@ -28,5 +28,6 @@ function findChrome({ headed = false } = {}) {
 }
 
 export async function openBrowser({ headed = false } = {}) {
+  if (process.env.WAKA_E2E_BROWSER === "firefox") return firefox.launch({ headless: !headed });
   return chromium.launch({ executablePath: findChrome({ headed }), headless: !headed });
 }

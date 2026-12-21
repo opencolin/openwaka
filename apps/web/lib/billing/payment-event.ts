@@ -2,7 +2,7 @@ import { db } from "@waka/db";
 import type Stripe from "stripe";
 
 import { claimPaymentEvent, paymentAttribution } from "../analytics/attribution";
-import { analyticsConfig, googleAdsEnabled } from "../analytics/config";
+import { adChannels, analyticsConfig } from "../analytics/config";
 import { captureConversion, conversionId } from "../analytics/server";
 import { isOrgAdminRole } from "../api/org-role";
 import { PIX_UPGRADE } from "./pix-upgrades";
@@ -37,7 +37,7 @@ export async function capturePayment(invoice: Stripe.Invoice) {
     const subscription = invoice.parent?.subscription_details?.metadata;
     const buyerId = kind === "subscription_started" && subscription?.referenceId === organization.id ? subscription.userId
       : kind === "top_up" && invoice.metadata?.organizationId === organization.id ? invoice.metadata.waka_buyer_id : undefined;
-    const buyer = googleAdsEnabled() ? organization.members.find(({ userId }) => userId === buyerId) : undefined;
+    const buyer = adChannels().enabled ? organization.members.find(({ userId }) => userId === buyerId) : undefined;
     const actor = buyer ?? organization.members.find(({ role }) => role.split(",").includes("owner"))
       ?? organization.members.find(({ role }) => isOrgAdminRole(role));
     if (!actor) return;

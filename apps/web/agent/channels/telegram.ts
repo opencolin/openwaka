@@ -17,6 +17,7 @@ import {
   clearTrackedInteractions,
   extractPlainMessageText,
   formatTelegramSettledApproval,
+  interactionLocale,
   resolveTypedApprovalInput,
   trackOpenedInteraction,
   trackSettledInteraction,
@@ -332,14 +333,17 @@ const defaultSettled = handlers["interaction.settled"];
 handlers["interaction.opened"] = async (event, ctx) => {
   resetTelegramProgressForInteraction(ctx.state);
   const { interactionId, request, subject } = event.data;
-  if (request?.kind === "approval" && typeof request.prompt === "string") {
+  if (request?.kind === "budget" && isScheduledTelegramTurn(ctx.session?.auth?.current)) return;
+  if ((request?.kind === "approval" || request?.kind === "budget") && typeof request.prompt === "string") {
     if (ctx.state.wakaPendingApprovals?.[interactionId]) return;
-    const member = signInMember(ctx.session?.auth?.current?.attributes);
-    const locale = inferApprovalLocale(request.prompt, await signInLocale(member));
+    const attrs = ctx.session?.auth?.current?.attributes;
+    const locale = request.kind === "budget"
+      ? await interactionLocale(request, attrs)
+      : inferApprovalLocale(request.prompt, await signInLocale(signInMember(attrs)));
     const card = buildLocalizedTelegramApproval(
       ctx.state,
       interactionId,
-      { prompt: request.prompt, options: request.options },
+      { kind: request.kind, prompt: request.prompt, options: request.options },
       locale,
     );
     const batch = batchRows(request.prompt);
@@ -366,7 +370,7 @@ handlers["interaction.opened"] = async (event, ctx) => {
     }
     trackOpenedInteraction(
       ctx.state,
-      { interactionId, kind: "approval", prompt: card.text, options: request.options, messageId },
+      { interactionId, kind: request.kind, prompt: card.text, options: request.options, messageId },
       locale,
     );
     return;
@@ -418,7 +422,7 @@ handlers["interaction.settled"] = async (event, ctx) => {
         await db.execute(sql`DELETE FROM chat_state_cache WHERE key_prefix = 'telegram-batch-selection'
           AND cache_key = ${JSON.stringify([ctx.telegram.chatId, approval.messageId])}`);
       }
-      const text = formatTelegramSettledApproval(approval.prompt, outcome, approval.locale);
+      const text = formatTelegramSettledApproval(approval.prompt, outcome, approval.locale, undefined, approval.kind);
       await ctx.telegram.editMessageText({
         messageId: approval.messageId,
         replyMarkup: { inline_keyboard: [] },

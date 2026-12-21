@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { consentedClick, GOOGLE_CLICK_SECONDS, landingClick, readClick } from "./google-click";
+import { consentedClick, CLICK_SECONDS, landingClick, readClick } from "./ad-click";
 import { analyticsPath, sanitizeAnalyticsProperties } from "./privacy";
 
 test("analytics removes OAuth parameters, invite tokens, document names, and titles", () => {
@@ -67,9 +67,11 @@ test("Google click IDs are allowed only in consented server conversions", () => 
     const click = landingClick(new URLSearchParams(`utm_medium=cpc&${key}=Ab_1-2`));
     assert.ok(click);
     const value = consentedClick(click, now);
-    assert.deepEqual(readClick(value, new Date(now)), { [key]: "Ab_1-2", click_time: new Date(now).toISOString() });
-    assert.equal(readClick(value, new Date(now - 1)), undefined);
-    assert.equal(readClick(value, new Date(now + GOOGLE_CLICK_SECONDS * 1000)), undefined);
+    assert.deepEqual(readClick("google", value, new Date(now)), { [key]: "Ab_1-2", click_time: new Date(now).toISOString() });
+    assert.equal(readClick("meta", value, new Date(now)), undefined);
+    assert.equal(readClick("google", value, new Date(now - 1)), undefined);
+    assert.equal(readClick("google", value, new Date(now + CLICK_SECONDS * 1000)), undefined);
+    assert.deepEqual(landingClick(new URLSearchParams(`fbclid=meta&${key}=Ab_1-2`)), click);
     assert.deepEqual(sanitizeAnalyticsProperties({
       [key]: "private", [`$session_entry_${key}`]: "private", $set_once: { [`$initial_${key}`]: "private" }, utm_source: "google",
     }), { $set_once: {}, utm_source: "google" });
@@ -79,8 +81,28 @@ test("Google click IDs are allowed only in consented server conversions", () => 
     assert.equal(landingClick(new URLSearchParams(query)), undefined);
   }
   for (const value of ["", "bad", `${now}.user_id.x`, `${now}.gclid.<tag>`, `${now}.gbraid.a.b`]) {
-    assert.equal(readClick(value, new Date(now)), undefined);
+    assert.equal(readClick("google", value, new Date(now)), undefined);
   }
+});
+
+test("Meta preserves click time and case only on consented server events, never in browser properties", () => {
+  const now = Date.now();
+  const click = landingClick(new URLSearchParams("utm_source=facebook&fbclid=Ab_1-2"));
+  assert.ok(click);
+  const value = consentedClick(click, now);
+  assert.deepEqual(readClick("meta", value, new Date(now + 5000)), {
+    fbc: `fb.1.${now}.Ab_1-2`, click_time: new Date(now).toISOString(),
+  });
+  assert.equal(readClick("google", value, new Date(now)), undefined);
+  assert.equal(readClick("meta", value, new Date(now - 1)), undefined);
+  assert.equal(readClick("meta", value, new Date(now + 90 * 86_400_000)), undefined);
+  for (const query of ["fbclid=x&fbclid=y", "fbclid=", "fbclid=a.b", "fbclid=" + "x".repeat(401), "fbclid=x&via=y", "gclid=&fbclid=x", "utm_source=meta"]) {
+    assert.equal(landingClick(new URLSearchParams(query)), undefined);
+  }
+  assert.deepEqual(sanitizeAnalyticsProperties({
+    fbclid: "private", $session_entry_fbclid: "private", $set: { $fbc: "private", $fbp: "private" },
+    $set_once: { $initial_fbclid: "private" }, utm_source: "facebook", utm_campaign: "launch",
+  }), { $set: {}, $set_once: {}, utm_source: "facebook", utm_campaign: "launch" });
 });
 
 test("analytics keeps chat and setup categories without prompts, fragments or unrecognized subpaths", () => {
