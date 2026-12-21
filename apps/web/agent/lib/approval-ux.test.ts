@@ -23,6 +23,7 @@ import {
   isRedirectedSlackDecision,
   localizeSlackApprovalCard,
   resolveTypedApprovalInput,
+  shouldKeepSlackInteractionOpen,
   stripSlackBotMention,
   trackOpenedInteraction,
   trackSettledInteraction,
@@ -176,6 +177,23 @@ describe("approval-ux typed resolution", () => {
     assert.equal(isRedirectedSlackDecision("<@U01PEER> 取消"), true);
     assert.equal(isRedirectedSlackDecision("同意"), false);
     assert.equal(isRedirectedSlackDecision("Summarize <@U01PEER>'s comments"), false);
+  });
+
+  it("keeps Slack cards open for unmentioned assent and messages addressed to others", () => {
+    for (const text of [
+      "<@UOTHER> check this", "Please ask <@W01PEER|colleague>", "<@UBOT> and <@UOTHER>",
+      "<!here> look", "<!channel>", "<!everyone>", "<!subteam^S123|@eng>", "<!SUBTEAM^S123>", "<!HERE>",
+      "yes", " OK! ", "approve", "好", "批准", "sim", "ja",
+    ]) assert.equal(shouldKeepSlackInteractionOpen(text, "UBOT"), true, text);
+    assert.equal(shouldKeepSlackInteractionOpen("<@UOTHER>"), true);
+  });
+
+  it("lets revisions, cancellations and attachment-only Slack replies reach the session", () => {
+    for (const text of [
+      "Shorten this email into bullet points", "请把这封邮件改成要点", "OK, make it shorter",
+      "cancel", "never mind", "算了", "<@UBOT|waka> revise this", "Post to <#C123|sales>",
+      "", "  ", null, undefined,
+    ]) assert.equal(shouldKeepSlackInteractionOpen(text, "UBOT"), false, String(text));
   });
 });
 

@@ -23,9 +23,11 @@ import { resolveSlackBotToken } from "../../lib/slack-connection";
 import { inferApprovalLocale } from "../../lib/approval-copy";
 import {
   clearTrackedInteractions,
+  extractPlainMessageText,
   isRedirectedSlackDecision,
   localizeSlackApprovalCard,
   resolveTypedApprovalInput,
+  shouldKeepSlackInteractionOpen,
   stripSlackBotMention,
   trackOpenedInteraction,
   trackSettledInteraction,
@@ -224,7 +226,8 @@ async function slackSessionState(session: SessionReader) {
  */
 async function followThread(ctx: SlackInboundMessageContext, message: SlackMessage) {
   const userId = message.author?.userId;
-  const connection = slackWebhookContext.getStore()?.connection;
+  const store = slackWebhookContext.getStore();
+  const connection = store?.connection;
   if (!connection || !userId || message.author?.isBot !== false || ctx.isBotMentioned() ||
       message.raw.channel_type === "im" || message.raw.channel_type === "mpim") return null;
   const { channelId, threadTs } = ctx.slack;
@@ -244,9 +247,9 @@ async function followThread(ctx: SlackInboundMessageContext, message: SlackMessa
   // can bridge the gap before the first post, without starting a seven-day follow.
   const session = await ctx.resolveSession();
   const state = session && await slackSessionState(session);
-  // Even without typed approval parsing, Eve can withdraw a waiting request on a
-  // same-person message. Only an explicit mention may redirect that conversation.
-  if (state?.interactions.size) return null;
+  // Evaluate the original mrkdwn before Eve wraps the text in thread context and guidance.
+  store.keepInteractionOpen = shouldKeepSlackInteractionOpen(message.text, connection.botUserId);
+  if (state?.interactions.size && store.keepInteractionOpen) return null;
   // The first reply may have landed while resolving the member and reading the session.
   if (activity === "mentioned" && !state?.active && !await followsSlackThread(connection, channelId, threadTs)) return null;
   return {
@@ -852,7 +855,9 @@ const slack = slackChannel({
 
 type SlackApprovalState = SlackChannelState & ApprovalUxState & SlackSignInState & {
   wakaTypedText?: string;
+  wakaKeepInteractionOpen?: boolean;
   wakaIsDm?: boolean;
+  botUserId?: string;
 };
 type SlackAdapter = {
   committed(line: unknown, ctx: { state: ReviewState }): unknown;
@@ -925,8 +930,15 @@ slackAdapter["interaction.opened"] = async (event, ctx) => {
 };
 const originalSlackDeliver = slackAdapter.deliver;
 slackAdapter.deliver = async (payload, ctx) => {
-  // A card can open after followThread reads the session but before Eve admits the message.
-  if (payload.auth?.attributes?.slackFollow === "true" && (ctx.state.wakaPromptOrder?.length || ctx.state.wakaSignIns)) return;
+  if (payload.auth?.attributes?.slackFollow === "true") {
+    // A card can open after followThread reads the session but before Eve admits the message.
+    if ((ctx.state.wakaPromptOrder?.length || ctx.state.wakaSignIns) &&
+        (payload.state?.wakaKeepInteractionOpen ?? shouldKeepSlackInteractionOpen(
+          extractPlainMessageText(payload.message), ctx.state.botUserId ?? slackWebhookContext.getStore()?.connection?.botUserId,
+        ))) return;
+    // Unmentioned messages can steer the session but never answer a card as typed input.
+    return originalSlackDeliver(payload, ctx);
+  }
   const base = await originalSlackDeliver(payload, ctx);
   if (!payload.answers?.length && !Array.isArray(payload.message) && payload.state?.wakaTypedText) {
     // Forwarding a decision addressed to a colleague would withdraw the request in Eve.
@@ -1135,20 +1147,29 @@ const routes = slack.routes.map((route) => {
             const sessionAddress = (attrs?: Record<string, unknown>) => attrs?.slackExternalSender === "true"
               ? externalAddress(address, connection.id, attrs.slackUserId)
               : memberAddress(address, attrs?.memberId);
+            const source = args.from(address);
             return {
-              ...args.from(address),
-              async send(message, options) {
-                const target = args.from(sessionAddress(options.auth?.attributes));
+              ...source,
+              // Slack's webhook awaits send without reading a receipt. A suppressed reply has no delivery.
+              send: (async (message, options) => {
+                const memberSession = sessionAddress(options.auth?.attributes);
                 const store = slackWebhookContext.getStore();
-                const typedState = store?.typedText && options.auth?.attributes.slackFollow !== "true"
-                  ? { ...options.state, wakaTypedText: store.typedText, wakaIsDm: store.isDirectMessage } as typeof options.state
-                  : options.state;
-                return target.send(await applySkillCommand(message, options.auth?.attributes.orgId, "slack", async orgId =>
-                  availableSkillNames(orgId, undefined, (await chatAudience({ current: options.auth })).teamAllowed)), {
+                const follow = options.auth?.attributes.slackFollow === "true";
+                const inputState = follow
+                  ? { wakaKeepInteractionOpen: store?.keepInteractionOpen }
+                  : store?.typedText && { wakaTypedText: store.typedText, wakaIsDm: store.isDirectMessage };
+                const input = await applySkillCommand(message, options.auth?.attributes.orgId, "slack", async orgId =>
+                  availableSkillNames(orgId, undefined, (await chatAudience({ current: options.auth })).teamAllowed));
+                // A workflow question can be interrupted before Eve calls deliver. Recheck after file and profile lookups.
+                if (follow && store?.keepInteractionOpen) {
+                  const session = await args.resolveSession(memberSession);
+                  if (session && (await slackSessionState(session)).interactions.size) return;
+                }
+                return args.from(memberSession).send(input, {
                   ...options,
-                  ...(typedState !== undefined && { state: typedState }),
+                  ...(inputState && { state: { ...options.state, ...inputState } }),
                 });
-              },
+              }) as typeof source.send,
               respond: (answers, options) => args.from(sessionAddress(options.auth?.attributes)).respond(answers, options),
               async cancel(options) {
                 const member = await resolveActor();

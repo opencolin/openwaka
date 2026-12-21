@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lanes": {
-    "protocol": {"total": 24, "passed": 24, "minGates": 891},
+    "protocol": {"total": 24, "passed": 24, "minGates": 939},
     "billing": {"total": 1, "passed": 1, "minGates": 43},
     "live": {"total": 26, "passed": 22, "minPasses": 22, "minDeterministicPasses": 26},
     "prompt": {"total": 2, "passed": 1, "minPasses": 1}
@@ -26,7 +26,7 @@
     {"id": "S17", "category": "C · Steering and control", "lane": "live", "verdict": "passed", "gates": {"passed": 24, "total": 24}, "deterministicPassed": true},
     {"id": "S18", "category": "C · Steering and control", "lane": "live", "verdict": "passed", "gates": {"passed": 15, "total": 15}, "deterministicPassed": true},
     {"id": "S19", "category": "C · Steering and control", "lane": "protocol", "verdict": "passed", "gates": {"passed": 39, "total": 39}, "deterministicPassed": true},
-    {"id": "S20", "category": "C · Steering and control", "lane": "protocol", "verdict": "passed", "gates": {"passed": 37, "total": 37}, "deterministicPassed": true},
+    {"id": "S20", "category": "C · Steering and control", "lane": "protocol", "verdict": "passed", "gates": {"passed": 85, "total": 85}, "deterministicPassed": true},
     {"id": "S21", "category": "C · Steering and control", "lane": "protocol", "verdict": "passed", "gates": {"passed": 75, "total": 75}, "deterministicPassed": true},
     {"id": "S22", "category": "D · History and files", "lane": "live", "verdict": "passed", "gates": {"passed": 16, "total": 16}, "deterministicPassed": true},
     {"id": "S23", "category": "D · History and files", "lane": "live", "verdict": "passed", "gates": {"passed": 19, "total": 19}, "deterministicPassed": true},

@@ -150,6 +150,15 @@ export function isRedirectedSlackDecision(text: string): boolean {
   return words !== text && parseTypedApprovalDecision(words) !== null;
 }
 
+/** An unmentioned reply can redirect a pending request, except for casual assent or a message to others. */
+export function shouldKeepSlackInteractionOpen(text: string | null | undefined, botUserId?: string): boolean {
+  if (!text) return false;
+  for (const [, id] of text.matchAll(slackUserMention)) {
+    if (id !== botUserId) return true;
+  }
+  return /<!(?:here|channel|everyone|subteam\^[^>]+)>/iu.test(text) || parseTypedApprovalDecision(text) === "approve";
+}
+
 function matchDecisionOptionId(decision: ApprovalDecision, optionIds: readonly string[]): string | null {
   if (decision === "approve") {
     return optionIds.includes("approve") ? "approve" : null;

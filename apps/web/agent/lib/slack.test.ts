@@ -935,7 +935,7 @@ test("Slack records streamed replies and thread files as posts, but not message 
   assert.ok(await readWakaSlackPost(connection.id, "CSTREAM", fileRoot));
 });
 
-test("signed Slack follow-ups steer the sender's turn before and after the first post, but leave open requests alone", async t => {
+test("signed Slack follow-ups can revise open requests without approving them or interrupting on assent or mentions", async t => {
   const connection = await connect();
   t.after(async () => {
     await db.delete(tables.slackConnection).where(eq(tables.slackConnection.id, connection.id));
@@ -951,23 +951,26 @@ test("signed Slack follow-ups steer the sender's turn before and after the first
   });
   const events: { type: string; data: object }[] = [];
   let sessionExists = false;
-  const sends: { auth: NonNullable<MemberAuth["current"]>; state: { quiet?: boolean; wakaTypedText?: string } }[] = [];
+  type Options = { auth: NonNullable<MemberAuth["current"]>; state: { quiet?: boolean; wakaTypedText?: string } };
+  const sends: (Options & { message: unknown })[] = [];
   const pending: Promise<unknown>[] = [];
   const routes = {
     resolveSession: async () => sessionExists ? { async *stream() { yield* events; } } : undefined,
     from: () => ({
-      send: async (_message: unknown, options: typeof sends[number]) => { sends.push(options); },
+      send: async (message: unknown, options: Options) => { sends.push({ ...options, message }); },
     }),
     waitUntil: (promise: Promise<unknown>) => pending.push(promise),
   } as unknown as RouteHandlerArgs<SlackChannelState>;
   let sequence = 1;
   async function deliver(text: string, mention = false, sender = user) {
+    const start = sends.length;
     const body = eventBody({
       type: mention ? "app_mention" : "message", channel, channel_type: "channel", user: sender, text,
       ...(mention ? { ts: root } : { ts: slackTs(Date.now(), ++sequence), thread_ts: root }),
     }, { event_id: randomUUID(), authorizations: [{ team_id: teamId, user_id: "UBOT", is_bot: true }] });
     assert.equal((await slackPostRoute.handler(slackRequest(body, { signedWith: secret }), routes)).status, 200);
     await Promise.all(pending.splice(0));
+    return sends.slice(start);
   }
   await deliver("<@UBOT> Draft a report", true);
   assert.equal(sends.length, 1);
@@ -985,14 +988,15 @@ test("signed Slack follow-ups steer the sender's turn before and after the first
   assert.equal(sends[2].auth.attributes.slackFollow, "true");
   assert.equal(sends[2].state.quiet, true);
   assert.equal(sends[2].state.wakaTypedText, undefined);
-  // A request can open after the webhook has checked the session.
-  const adapter = Reflect.get(slack, "adapter");
-  for (const state of [{ wakaPromptOrder: ["pending"] }, { wakaSignIns: { pending: {} } }]) {
-    assert.equal(await adapter.deliver({ ...sends[2], message: "yes" }, { state }), undefined);
-  }
+  events.push({ type: "interaction.opened", data: { interactionId: "early" } });
+  await deliver("yes");
+  assert.equal(sends.length, 3);
+  await deliver("Make that a list");
+  assert.equal(sends.length, 4, "a pending request can be revised before the first post");
+  events.push({ type: "interaction.settled", data: { interactionId: "early" } });
   events.push({ type: "turn.settled", data: { turnId: "t1" } });
   await deliver("No active turn");
-  assert.equal(sends.length, 3, "an old mention alone does not start following");
+  assert.equal(sends.length, 4, "an old mention alone does not start following");
   await recordWakaSlackPost(connection.id, channel, root, slackTs(Date.now(), ++sequence));
   // Finished requests deep in the session history must not mask a live one.
   for (let i = 0; i < 500; i++) {
@@ -1001,15 +1005,47 @@ test("signed Slack follow-ups steer the sender's turn before and after the first
   }
   events.push({ type: "turn.started", data: { turnId: "t2" } });
   await deliver("For this week");
-  assert.equal(sends.length, 4, "a running turn accepts a follow-up in a followed thread");
-  for (const kind of ["approval", "question", "sign-in"]) {
+  assert.equal(sends.length, 5, "a running turn accepts a follow-up in a followed thread");
+  const adapter = Reflect.get(slack, "adapter");
+  const keep = ["yes", "<@UOTHER> check this", "<!here> look"];
+  const steer = ["Make it shorter with bullet points", "cancel"];
+  const states = {
+    approval: { wakaPromptOrder: ["approval"], wakaPendingApprovals: { approval: { optionIds: ["approve", "deny"] } } },
+    question: { wakaPromptOrder: ["question"], wakaOpenOtherPrompts: ["question"] },
+    "sign-in": { wakaSignIns: { pending: {} } },
+  };
+  // Replay the actual wrapped deliveries against a card that opened after the session read.
+  for (const text of [...keep, ...steer]) {
+    const sent = await deliver(text);
+    assert.equal(sent.length, 1, text);
+    const [payload] = sent;
+    assert.equal(payload.state.wakaTypedText, undefined);
+    for (const [kind, state] of Object.entries(states)) {
+      const result = await adapter.deliver(payload, { state });
+      if (keep.includes(text)) assert.equal(result, undefined, kind + " " + text);
+      else assert.deepEqual(result.message, payload.message, kind + " " + text);
+    }
+  }
+  const follow = { auth: sends[2].auth };
+  const ctx = { state: { ...states.approval, botUserId: "UBOT" } };
+  for (const text of keep) {
+    assert.equal(await adapter.deliver({ ...follow, message: [{ type: "text", text }] }, ctx), undefined);
+  }
+  const cancel = await adapter.deliver({ ...follow, message: "cancel", state: { wakaTypedText: "yes" } }, ctx);
+  assert.equal(cancel.message, "cancel", "a follow-up never submits a typed answer");
+  assert.equal(cancel.answers, undefined);
+  for (const kind of Object.keys(states)) {
     events.push({ type: "interaction.opened", data: { interactionId: kind, request: { kind } } });
-    await deliver("yes");
-    assert.equal(sends.length, 4, kind);
+    for (const text of keep) assert.equal((await deliver(text)).length, 0, kind + " " + text);
+    for (const text of steer) {
+      const sent = await deliver(text);
+      assert.equal(sent.length, 1, kind + " " + text);
+      assert.equal(sent[0].auth.attributes.slackFollow, "true");
+      assert.equal(sent[0].state.wakaTypedText, undefined);
+    }
     events.push({ type: "interaction.settled", data: { interactionId: kind } });
   }
-  await deliver("And last week");
-  assert.equal(sends.length, 5);
+  assert.equal((await deliver("And last week")).length, 1);
 });
 
 test("signed Slack mute stays quiet across late posts and keeps context until a member mentions Waka", async t => {

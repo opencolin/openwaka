@@ -850,13 +850,23 @@ test("Slack greets a channel it joins, follows threads it posted in, and answers
       { message: "the steered turn to clear its processing status" });
     t.assert.deepEqual(posts(message => message.thread_ts === fresh).map(message => message.text ?? message.markdown_text), [ANSWER]);
 
-    // A member's chatter while their own approval is open is held back, so the card stays and still works. Others in the
-    // thread are still heard, and once the approval is settled the member is heard again.
+    async function requestReminder(thread) {
+      await receive({ type: "app_mention", channel, user: "UFIRST", text: "<@UBOT> #e2e schedule", ts: slackClock(), thread_ts: thread });
+      return waitFor(() => outbound.find((message) => message.thread_ts === thread && JSON.stringify(message).includes("eve_input:")),
+        { timeout: 50_000, message: "the approval card" });
+    }
+    const reminders = () => t.query('SELECT id FROM reminder WHERE "organizationId" = $1 AND title = $2', [team.id, "Follow reminder"]);
+    const revisionRoot = slackClock();
+    await requestReminder(revisionRoot);
+    await say("UFIRST", "#e2e follow reply Shorten this into bullet points", slackClock(), revisionRoot);
+    await waitFor(() => posts(message => message.thread_ts === revisionRoot && (message.text ?? message.markdown_text) === ANSWER)[0],
+      { timeout: 50_000, message: "the revision without a mention" });
+    t.assert.equal((await reminders()).length, 0, "revising a request never executes it");
+
+    // Addressing a colleague leaves the requester's card open. Others can still use their own sessions.
     const approvalRoot = slackClock();
-    await receive({ type: "app_mention", channel, user: "UFIRST", text: "<@UBOT> #e2e schedule", ts: slackClock(), thread_ts: approvalRoot });
-    const card = await waitFor(() => outbound.find((message) => message.thread_ts === approvalRoot && JSON.stringify(message).includes("eve_input:")),
-      { timeout: 50_000, message: "the approval card" });
-    await say("UFIRST", "#e2e follow reply sounds good", slackClock(), approvalRoot);
+    const card = await requestReminder(approvalRoot);
+    await say("UFIRST", "<@USECOND> #e2e follow reply sounds good", slackClock(), approvalRoot);
     await say("USECOND", "#e2e follow reply I'm curious too", slackClock(), approvalRoot);
     await waitFor(() => posts((message) => message.thread_ts === approvalRoot && (message.text === ANSWER || message.markdown_text === ANSWER))[0],
       { timeout: 50_000, message: "the other member's answer while the approval is open" });
@@ -875,7 +885,7 @@ test("Slack greets a channel it joins, follows threads it posted in, and answers
       "x-slack-signature": "v0=" + createHmac("sha256", secret).update(`v0:${timestamp}:${click}`).digest("hex"),
     } });
     t.assert.equal(clicked.status, 200);
-    await waitFor(async () => (await t.query('SELECT id FROM reminder WHERE "organizationId" = $1 AND title = $2', [team.id, "Follow reminder"]))[0],
+    await waitFor(async () => (await reminders())[0],
       { timeout: 60_000, message: "the approved reminder to be saved" });
     await waitFor(() => posts((message) => message.thread_ts === approvalRoot && (message.text ?? message.markdown_text) === "Follow reminder saved.")[0],
       { timeout: 50_000, message: "the requester's turn to finish" });

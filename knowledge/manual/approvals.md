@@ -46,7 +46,7 @@ Approvals work in every chat app. Only the person who made the request can appro
 
 Read what the request says it will do, then approve or deny. If you deny, Waka is told the action was refused and carries on without it.
 
-A new request withdraws an open approval. In a Slack thread, only a new @mention of Waka counts. Ordinary replies and `!mute` leave the card open. Neither `!stop` nor `!mute` approves anything.
+A new request withdraws an open approval. In a Slack thread Waka follows, “Make the email shorter” works without @Waka. To approve, use the button or type “@Waka yes”. A plain “yes”, a reply tagging someone else or a group, and `!mute` leave the card open. Neither `!stop` nor `!mute` approves anything.
 
 A request does not expire on a timer. It stays open until you answer it or move the conversation on.
 
