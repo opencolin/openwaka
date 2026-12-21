@@ -130,8 +130,10 @@ Only `workflows-baseline` installs Firefox and its Linux dependencies with the l
 
 The [versioned baseline](../apps/web/evals/slack/baseline.json) records verdicts and hard gates for S01–S53. The [runner](../scripts/run-slack-baseline.mjs) compares each strict run's new `summary.json` with those records.
 
-- `pnpm evals:slack:baseline` is the $0 CI check on every code PR and push to `main`. All 25 cases must pass with no errors or skips. The 24 protocol cases must pass at least 891 hard gates and the billing case at least 43 (934 total). Use local Postgres and Docker. On a fresh machine, run the [CI job's Docker pull command](../.github/workflows/ci.yml) once before running offline. No API keys are needed.
+- `pnpm evals:slack:baseline` is the $0 CI check on every code PR and push to `main`. All 25 cases must pass with no errors or skips. The 24 protocol cases must pass at least 995 hard gates and the billing case at least 43 (1,038 total). Use local Postgres and Docker. On a fresh machine, run the [CI job's Docker pull command](../.github/workflows/ci.yml) once before running offline. No API keys are needed.
 - `pnpm evals:slack:live` uses a development `AI_GATEWAY_API_KEY` from the shell or root `.env` on demand. It prints `REGRESSED`, `IMPROVED` or `UNCHANGED` per case. A lost pass or a failed deterministic check fails the command even if another case improves.
+
+[S36](../apps/web/evals/slack/S36.eval.ts) sends signed messages from two members during one generation. It checks the active turn, the sender of the next turn, the single delivered reply and ownership of open controls.
 
 The live baseline combines a full run with targeted rechecks for S18, S38 and S40 (22/26 passes). The prompt baseline uses the full run (1/2). It holds S15 to its 8/8 result. A later individual run scored 7/8 when focus reached 97% against the 98% threshold.
 
@@ -147,7 +149,7 @@ WAKA_SLACK_EVALS=1 WAKA_SLACK_EVAL_MODE=prompt pnpm --filter @waka/web evals sla
 WAKA_MEMBER_EVALS=1 WAKA_SLACK_EVALS=1 WAKA_SLACK_EVAL_MODE=live pnpm --filter @waka/web evals slack --tag slack-live --max-concurrency 2
 ```
 
-Use a single ID such as `slack/S37` in place of the folder and tag for a targeted run. S38 runs the web sign-in handlers locally with a synthetic session and provider. S44 creates a fresh tool definition against a parked interaction. S48 evicts one receiver event ID and retries against the same session store. Neither test restarts the server process. [S49](../apps/web/evals/slack/S49.eval.ts) checks thread controls at zero balance. [S52](../apps/web/evals/slack/S52.eval.ts) covers channel discovery, private-channel denial, a cross-channel read, approved DM delivery and isolation in Slack Connect. [S53](../apps/web/evals/slack/S53.eval.ts) uses signed webhooks to mute a thread, resume it with cached context, stop a running turn and approve a team task move before dispatching a top-level channel post. Inspect each case's logs and assertions in `apps/web/.eve/evals/`. Count a judge batch once. An interrupted stream can lack final usage, so a partial sum is a lower bound. The unlisted Slack history limit has a separate [process-isolated regression](../apps/web/agent/lib/slack-unlisted.test.ts).
+Use a single ID such as `slack/S37` in place of the folder and tag for a targeted run. S38 runs the web sign-in handlers locally with a synthetic session and provider. S44 creates a fresh tool definition against a parked interaction. S48 evicts one receiver event ID and retries against the same session store. Neither test restarts the server process. [S49](../apps/web/evals/slack/S49.eval.ts) checks thread controls at zero balance. [S51](../apps/web/evals/slack/S51.eval.ts) checks an attributed channel post, a DM request to reply in the linked thread and scheduled channel delivery. [S52](../apps/web/evals/slack/S52.eval.ts) covers channel discovery, private-channel denial, a cross-channel read, approved DM delivery and isolation in Slack Connect. [S53](../apps/web/evals/slack/S53.eval.ts) uses signed webhooks to mute a thread, resume it with cached context, stop a running turn and approve a team task move before dispatching a top-level channel post. Inspect each case's logs and assertions in `apps/web/.eve/evals/`. Count a judge batch once. An interrupted stream can lack final usage, so a partial sum is a lower bound. The unlisted Slack history limit has a separate [process-isolated regression](../apps/web/agent/lib/slack-unlisted.test.ts).
 
 ### User case evals
 
@@ -209,6 +211,7 @@ Member evals clear `AISA_API_KEY`, so the AIsa data tools are absent. Set `WAKA_
 
 ```bash
 pnpm e2e                         # every spec
+pnpm e2e web-model-picker --report # reload saved models and check the gateway ID for commands and ordinary replies
 pnpm e2e web-chat web-slack      # specs whose file name contains the text
 pnpm e2e --grep "schedule"       # tests whose name contains the text
 pnpm e2e web-smoke --list        # list tests without starting the stack
@@ -224,6 +227,8 @@ pnpm e2e web-smoke --list        # list tests without starting the stack
 | `--headed` | Show the browser (system Chrome preferred) |
 | `--bail` | Stop at the first failure |
 | `--list` | List the tests and exit |
+
+For headless Firefox, install it with `pnpm exec playwright-core install firefox` and run `WAKA_E2E_BROWSER=firefox pnpm e2e web-billing-usage --report`.
 
 Chrome is found in this order: `CHROME_PATH`, Playwright's cached `chrome-headless-shell`, then system Chrome ([`browser.mjs`](../scripts/e2e/browser.mjs)). Install the headless shell with `pnpm exec playwright-core install chromium-headless-shell`. The exit code is 1 when any test fails.
 
@@ -359,6 +364,8 @@ In a prepared Docker or Vercel workspace with the repository's `skills/` and `sc
 node scripts/e2e/whatsapp-eve.mjs               # real model through the AI Gateway
 node scripts/e2e/whatsapp-eve.mjs --fake-model  # local fake model, file delivery and agent trace search export
 ```
+
+The fake-model run also checks the Gateway model ID for `!fast`, `!deep` and the next ordinary messages.
 
 It creates a `waka_e2e_eve_*` database, starts a mock Meta Graph API and `next dev` in `apps/web`, seeds a team with a member linked to a Brazilian number, and signs Cloud API webhooks as Meta would. The real-model run needs `AI_GATEWAY_API_KEY` in the environment or `apps/web/.env.local`; `WAKA_E2E_MODEL` overrides the model (default `anthropic/claude-haiku-5.5`). Checks:
 

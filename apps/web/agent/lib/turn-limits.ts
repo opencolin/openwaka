@@ -11,9 +11,9 @@ export type TurnMark = { costUsd: number; activeSinceMs: number };
 
 export const turnMark = defineState<TurnMark | null>("waka.turnMark", () => null);
 
-/** The turn limits from WAKA_TURN_USD_LIMIT (default $1) and WAKA_TURN_MINUTES_LIMIT (default 15). */
+/** The turn limits from WAKA_TURN_USD_LIMIT (off by default) and WAKA_TURN_MINUTES_LIMIT (default 15). */
 export function readTurnLimits(env: Record<string, string | undefined> = process.env): TurnLimits {
-  return { usd: nonNegative(env.WAKA_TURN_USD_LIMIT, 1), minutes: nonNegative(env.WAKA_TURN_MINUTES_LIMIT, 15) };
+  return { usd: nonNegative(env.WAKA_TURN_USD_LIMIT, 0), minutes: nonNegative(env.WAKA_TURN_MINUTES_LIMIT, 15) };
 }
 
 function nonNegative(value: string | undefined, fallback: number) {

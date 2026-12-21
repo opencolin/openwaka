@@ -38,7 +38,7 @@ export function analyticsClient(): Promise<PostHogInterface | null> {
       capture_pageview: "history_change",
       capture_pageleave: true,
       // Mask before the SDK persists campaign IDs or the initial URL, even if consent is never given.
-      mask_personal_data_properties: /[?&](?:gclid|gbraid|wbraid)=/i.test(location.search),
+      mask_personal_data_properties: /[?&](?:gclid|gbraid|wbraid|fbclid)=/i.test(location.search),
       autocapture: false,
       capture_dead_clicks: false,
       capture_heatmaps: false,

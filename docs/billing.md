@@ -11,7 +11,7 @@ Billing is optional. When it is on, each team spends from prepaid **credits**: t
 
 With `WAKA_BILLING` unset, `/billing` and `/api/orgs/{orgId}/billing/*` return 404, the shell shows no credits, turns are never gated or charged, and the Stripe plugin's `/subscription/*` routes answer 404 even if Stripe keys are present. The CLI and the platform API below still work, since they only write grants.
 
-With `WAKA_BILLING=1` but no Stripe keys (a self-host that tops teams up by hand), the Billing page shows the balance, spend breakdown and runway to everyone, and the grant list to admins. There are no plans, invoices or top-up controls. Members can still use **Ask an admin for more**, which needs email ([auth-and-teams.md](auth-and-teams.md#what-changes-when-resend-is-configured)).
+With `WAKA_BILLING=1` but no Stripe keys (a self-host that tops teams up by hand), the Billing page shows everyone the balance and runway. Members can inspect their own usage. Admins can also see team usage and the grant list. There are no plans, invoices or top-up controls. Members can still use **Ask an admin for more**, which needs email ([auth-and-teams.md](auth-and-teams.md#what-changes-when-resend-is-configured)).
 
 Settings are validated at server start ([`validateBillingSettings`](../apps/web/instrumentation.ts)): an invalid `WAKA_CREDIT_USD`, `WAKA_CREDIT_MARKUP` or starter stage amount stops the server from booting, whether or not billing is on.
 
@@ -22,19 +22,19 @@ Amounts are stored in micro-USD (`1_000_000` per US$1). Only member-scoped turns
 - **Model usage.** On each model usage event Eve reports, the provider cost in USD (AI Gateway) is charged.
 - **AIsa data tool.** Only confirmed upstream billed costs (`billedMicros`) returned by `aisa_run` are deducted—never unproven estimates. Before a paid batch runs, the tool refuses it if its quote exceeds the remaining balance. Calls with unknown upstream outcomes count conservatively against the turn budget, are never automatically retried, and write an OTLP-independent server reconciliation record (`waka.billing.aisa_unreconciled`). When a turn is aborted mid-flight after a paid request was sent, `aisa_run` waits up to 3 seconds for upstream settlement and records any confirmed billed cost once idempotently.
 
-Each charge is multiplied by `WAKA_CREDIT_MARKUP` (a decimal of at least 1, default `1`) and rounded to a whole micro-USD. It is written as a content-free assistant message row (cost only, in the turn's chat) and deducted in the same transaction. The row's id is derived from team, Eve session, turn and run or call id, so a replayed event never charges twice.
+Each charge is multiplied by `WAKA_CREDIT_MARKUP` (a decimal of at least 1, default `1`) and rounded to a whole micro-USD. It is written as a content-free assistant message row (cost only, in the turn's chat) and deducted in the same transaction. The charge id is derived from team, Eve session, turn and run or call id, so a replayed event never charges twice. Model and AIsa charge ids use the same opaque format. Both contribute to spend, with no reliable split by source.
 
 Deduction spends the grants in this order: grants that expire, earliest expiry first; then grants without expiry: top-ups, manual grants, starter stages. Ties go to the older grant. The balance never goes below zero: the part of a charge beyond the remaining balance is not recorded as debt.
 
 **Display.** Credits are a display unit: `credits = USD / WAKA_CREDIT_USD`, with `WAKA_CREDIT_USD` defaulting to `0.0025`. Balances round down, spend rounds to nearest, and anything positive under one credit shows as `<1`. Billing views and emails show credits; the database and APIs keep micro-USD.
 
-**Session and turn caps.** These limits are separate from credits and apply whether or not billing is on. They read the raw model cost in USD that AI Gateway reports, and pause the turn with Eve's continuation prompt (**Approve** or **Stop**) before its next model call ([agent.ts](../apps/web/agent/agent.ts)):
+**Session and turn caps.** The 15-minute check is on by default. Both model spend checks are opt-in and use the raw cost reported by AI Gateway. These checks apply independently of billing. Turning them off leaves [team credit checks](#balance-and-zero-balance) in place when billing is enabled. Before the next model call, [Eve](../apps/web/agent/agent.ts) pauses for a [localized continuation prompt](channels.md) (**Approve** or **Stop**) if any enabled limit is reached.
 
-- `WAKA_SESSION_USD_LIMIT` (default 5): the session's total spend. Each approval doubles the next threshold.
-- `WAKA_TURN_USD_LIMIT` (default 1): what one turn spends since it started or since its last approval ([turn-limits.ts](../apps/web/agent/lib/turn-limits.ts)).
-- `WAKA_TURN_MINUTES_LIMIT` (default 15): how long one turn has worked since it started or since a member last answered one of its prompts. It also bounds a step that the runtime replays after a crash or timeout, whose lost calls Eve's usage totals no longer include.
+- A positive `WAKA_SESSION_USD_LIMIT` (default `0`, off) sets the first [session threshold](../apps/web/agent/lib/session-usage.ts) in USD. It doubles after approval, for example from $20 to $40 to $80.
+- A positive `WAKA_TURN_USD_LIMIT` (default `0`, off) sets a fixed [turn threshold](../apps/web/agent/lib/turn-limits.ts) in USD. Spending counts from the turn's start or its last approved continuation.
+- `WAKA_TURN_MINUTES_LIMIT` (default `15`) counts minutes since the turn started or a member last answered a prompt. It also bounds a step that the runtime replays after a crash or timeout, whose lost calls Eve's usage totals no longer include.
 
-A scheduled run cannot be asked, so it fails at a cap (`SESSION_USAGE_LIMIT_REACHED`), or is cancelled as needing input when it runs in a chat's session. See [agent.md](agent.md#entry-point).
+Scheduled runs stop at any of these limits. The [failure notice](scheduled-tasks.md#delivery) suggests splitting the task into smaller steps or asking an admin to raise the limit.
 
 With `WAKA_MODEL_BASE_URL` no cost is reported, so the two USD caps never pause a turn; `WAKA_TURN_MINUTES_LIMIT` still does ([env.md](deploy/env.md)).
 
@@ -69,6 +69,13 @@ New turns can run as soon as a grant raises the balance above zero.
 ## Billing page
 
 `/billing` is in the console for every member ([billing-view.tsx](../apps/web/components/billing-view.tsx)).
+
+**Overview** is the default. [Usage](../apps/web/components/billing-usage-view.tsx) opens at `/billing?tab=usage` and reuses the Overview balance and runway. `GET /api/orgs/{orgId}/billing/usage` and the [chat tool](../apps/web/agent/tools/usage_balance.ts) share [readUsageBreakdown](../apps/web/lib/api/billing-usage.ts). Both use local records without contacting Stripe.
+
+- `range` accepts `7d`, `30d` (default), `90d` or `cycle`. Fixed ranges include today in UTC, with a zero for every quiet day. The cycle starts at the current subscription start or falls back to 30 days without a current period. The response includes the requested and effective ranges and ISO bounds.
+- Spend uses the runway calculation on each assistant cost at the current markup. Multiple model steps and data calls count as one run per turn. The author is normally on the user anchor. Members see only their own costs, channels and tasks. Admins also see member totals and team tasks. Other members’ personal tasks share one row with no title or identifier. Shared chats hide all personal task names.
+- The [scheduler](../apps/web/agent/lib/scheduled-run.ts) supplies the occurrence’s trigger id for the separate content-free charge anchor. This preserves charges when a private chat is deleted. Charges without a task link, including older Eve records, still count toward totals and their recorded channel. The report never guesses a task from timing.
+- In verified internal interactive chats, members can also read the shared balance and current plan. Admins get the seven-day pace, projected runout and credit use from the current plan allowance or starter grants. Without billing the tool reports unmetered usage. The normal zero-balance stop still applies to chat.
 
 A link from the homepage or Pricing may include `?tier=80k`. On a free team, Billing preselects the matching monthly allowance from the local catalog if it exists. The catalog supplies the price and currency. A missing tier leaves the normal default in place. A selection never opens Checkout, requests a plan change or overrides a return from payment.
 

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { db, hasDatabaseError } from "./client";
 import { slackChannelPolicy, slackConnection } from "./schema";
-import { dropTestOrgs, dropTestUsers, makeTestOrg, makeTestUser } from "./testing";
+import { makeTestMember, dropTestOrgs, dropTestUsers, makeTestOrg, makeTestUser } from "./testing";
 
 test("Slack policies default to review, enforce channel rules, and follow tenant and updater deletion", async t => {
   const organizationId = await makeTestOrg();
@@ -22,6 +22,10 @@ test("Slack policies default to review, enforce channel rules, and follow tenant
   assert.deepEqual([policy.allowExternalPrompt, policy.threadReplyMode, policy.newPostsMode],
     [false, "preview", "preview"]);
   assert.ok(policy.updatedAt instanceof Date);
+  await makeTestMember(organizationId, updatedByUserId);
+  const org = await db.query.organization.findFirst({ where: { id: organizationId }, with: { members: true } });
+  assert.deepEqual([org?.defaultModel, org?.fastModel, org?.deepModel, org?.members[0]?.defaultModel, policy.defaultModel],
+    [null, null, null, null, null]);
   await assert.rejects(db.insert(slackChannelPolicy).values({ ...insert, slackTeamId: "TOTHER" }).execute(),
     error => hasDatabaseError(error, "23505"));
   for (const invalid of [

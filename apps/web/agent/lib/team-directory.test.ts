@@ -10,6 +10,7 @@ import teamMembers from "../tools/team_members";
 import { isPublicToolName } from "./agent-telemetry";
 import { placeholderEmail } from "./slack-member";
 import { slackWorkspace } from "./slack-room-fixture";
+import { slackMentionLookup } from "./team-directory";
 import { memberAuth } from "./whatsapp-auth";
 
 const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/tools"));
@@ -164,6 +165,7 @@ test("bounded Slack pages expire and never survive token rotation or disconnect"
   assert.equal(result.totalMatched, 101);
   assert.equal(result.truncated, true);
   assert.equal(result.slackDirectory, "truncated");
+  assert.equal(await slackMentionLookup(workspace.orgId, team), undefined, "partial directories cannot establish uniqueness");
   assert.equal((await tool.execute({ query: "U5N", limit: 100 }, ctx)).totalMatched, 20);
   assert.deepEqual(cursors, ["", "1", "2", "3", "4"]);
   await db.update(tables.slackConnection).set({ botTokenSealed: sealChannelSecret(randomUUID()) })

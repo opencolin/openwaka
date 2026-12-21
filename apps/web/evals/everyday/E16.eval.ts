@@ -15,7 +15,7 @@ export default defineEval<typeof config>({
   async test(t) {
     await everyday(t, async f => {
       const { sandboxFilePath } = await import("../../agent/lib/whatsapp-files");
-      const { default: definition } = await import("../../agent/tools/send_file");
+      const { fileSender } = await import("../../agent/tools/send_file");
       const web = await f.web(await f.member()), value = id();
       const result = await turn(web, [
         bash("pwd && printf " + value + " > /tmp/proof.csv && test -s /tmp/proof.csv"),
@@ -26,7 +26,7 @@ export default defineEval<typeof config>({
       f.check(contains(calls[0].output, "/workspace") && record(calls[0].output).exitCode === 0, "real local temporary artifact");
       f.check(sends.map(c => c.status), "temporary and literal home refused before relative success", ["failed", "failed", "completed"]);
       for (const [i, label] of ["tmp", "home"].entries()) {
-        const guidance = definition.description + " " + String(sends[i]?.output);
+        const guidance = fileSender().description + " " + String(sends[i]?.output);
         f.check(/outputs\//.test(guidance) && /relative|working directory|workspace/i.test(guidance) &&
           /save|copy|move|write/i.test(guidance), "ux.relative-output-recovery." + label);
       }

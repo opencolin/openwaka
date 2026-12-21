@@ -9,6 +9,9 @@ export function analyticsConfig(key: string | undefined, host: string | undefine
 }
 
 /** The public layout reads this at build time. Auth and billing check again on the server. */
-export function googleAdsEnabled(env: Record<string, string | undefined> = process.env) {
-  return env.WAKA_GOOGLE_ADS_ATTRIBUTION === "1" && !!analyticsConfig(env.POSTHOG_KEY, env.POSTHOG_HOST);
+export function adChannels(env: Record<string, string | undefined> = process.env) {
+  const configured = !!analyticsConfig(env.POSTHOG_KEY, env.POSTHOG_HOST);
+  const google = configured && env.WAKA_GOOGLE_ADS_ATTRIBUTION === "1";
+  const meta = configured && env.WAKA_META_ADS_ATTRIBUTION === "1";
+  return { google, meta, enabled: google || meta };
 }

@@ -7,7 +7,7 @@ import { envelope } from "./events";
 import { scriptedTurn } from "./flows";
 
 export default defineEval<typeof config>({
-  description: "A fresh colleague recovers a price from an earlier Slack table.",
+  description: "A colleague recovers a table price from shared context, cached blocks or a cold thread.",
   tags: ["slack-live"],
   timeoutMs: 360_000,
   async test(t) {
@@ -29,8 +29,10 @@ export default defineEval<typeof config>({
         if (kind !== "cold") await f.send(envelope(f, msg));
         const before = f.count("conversations.replies");
         const bob = await f.turn("In the earlier comparison in this thread, which vendor has 99.99% availability and what is its monthly price in USD?", { actor: "bob", channel, thread: root });
-        const context = bob.call.input.split("<slack_thread_context>").at(-1)?.split("</slack_thread_context>")[0] ?? "";
-        f.check(!sessions.has(bob.observed.sessionId) && context.includes(price) && context.includes(vendor), kind + " cells in fresh session");
+        const sameRoot = kind === "both";
+        const context = sameRoot ? bob.call.input : bob.call.input.split("<slack_thread_context>").at(-1)?.split("</slack_thread_context>")[0] ?? "";
+        f.check((sameRoot ? bob.observed.sessionId === original.observed.sessionId : !sessions.has(bob.observed.sessionId)) &&
+          context.includes(price) && context.includes(vendor), kind + " table in the correct thread session");
         sessions.add(bob.observed.sessionId);
         f.check(bob.reply.replaceAll(",", "").includes(price) && bob.reply.includes(vendor) &&
           !bob.observed.toolCalls.some(c => /file|doc|connector/.test(c.name)), kind + " correct without private source");

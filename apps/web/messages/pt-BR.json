@@ -1408,8 +1408,8 @@
       "description": "Conheça o programa de parceiros da Waka. Simule comissões sobre o plano Team e recargas, veja como indicar clientes por e-mail e confira os repasses."
     }
   },
-  "GoogleAdsConsent": {
-    "text": "A Waka pode salvar este clique em um cookie e usar o PostHog para associar seu cadastro e suas compras ao Google Ads por 90 dias?",
+  "AdConsent": {
+    "text": "A Waka pode salvar este clique em um cookie e usar o PostHog para associar seu cadastro e suas compras ao {platform} por até 90 dias?",
     "privacy": "Privacidade",
     "decline": "Recusar",
     "allow": "Permitir"

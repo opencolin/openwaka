@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { ScheduledTaskOutcome } from "@waka/db";
 import type { RunStatus } from "@waka/db/turn-outcome";
 import type { ChannelView } from "@/lib/channel-view";
 import type { CatalogChannelId, DeliveryChannel } from "@/lib/channels-data";
@@ -41,6 +42,7 @@ export interface SimulationRecord {
   runAt: string;
   /** One of RUN_STATUSES in @waka/db/turn-outcome, which says what each value means. Typed, so every view that maps it is compiler-checked. */
   status: RunStatus;
+  taskOutcome?: ScheduledTaskOutcome;
   summary: string;
   reason?: string | null;
   /** Message bodies confirmed sent during the turn. */

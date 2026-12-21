@@ -5,7 +5,7 @@ const visibility = ["team", "public"] as const;
 const searchBand = ["none", "one", "few", "many"] as const;
 
 export const events = {
-  waka_skill_selected: { origin: ["composer", "starter", "skill_card", "skill_detail"], source_kind: ["managed", "team"] },
+  waka_skill_selected: { origin: ["composer", "starter", "skill_card", "skill_detail", "team_settings"], source_kind: ["managed", "team"] },
   waka_skill_used: { invocation_mode: ["command_instruction", "other", "unknown"], source_kind: ["builtin", "team", "managed_or_team"] },
   waka_skill_import_finished: { source_kind: ["folder", "github", "zip", "unknown"], stage: ["preview", "import"], outcome: ["success", "failure"], reason: ["too_large", "invalid", "conflict", "storage", "source"], action: ["create", "replace"], file_count: "count" },
   waka_skill_state_changed: { action: ["enable", "disable", "delete", "save", "copy"], source_kind: ["managed", "team"] },

@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { isOrgAdminRole } from "../../lib/api/org-role";
 import { isPlaceholderEmail, isSlackPlaceholderEmail } from "../../lib/auth/placeholder-email";
 import { slackConnectionForTeam } from "../../lib/slack-connection";
+import { buildSlackMentionLookup } from "./slack-markdown";
 import { placeholderEmail, slackProfile, type SlackUser } from "./slack-member";
 import { requestSlack } from "./slack-webhook";
 import { record } from "./tool-support";
@@ -37,12 +38,11 @@ function text(value: unknown) {
   if (trimmed && !isPlaceholderEmail(trimmed)) return trimmed;
 }
 
-async function slackDirectory(orgId: string, signal: AbortSignal): Promise<Directory> {
-  const installation = await db.query.slackConnection.findFirst({
+async function slackDirectory(orgId: string, signal: AbortSignal, teamId?: string): Promise<Directory> {
+  const slackTeamId = teamId ?? (await db.query.slackConnection.findFirst({
     where: { organizationId: orgId }, columns: { slackTeamId: true },
-  });
-  if (!installation) return { users: [], status: "not_connected" };
-  const { slackTeamId } = installation;
+  }))?.slackTeamId;
+  if (!slackTeamId) return { users: [], status: "not_connected" };
   const connection = await slackConnectionForTeam(slackTeamId, true);
   if (connection?.organizationId !== orgId) return { users: [], status: "unavailable" };
   const { botToken, botTokenSealed } = connection;
@@ -56,6 +56,12 @@ async function slackDirectory(orgId: string, signal: AbortSignal): Promise<Direc
   if (cache.size >= MAX_WORKSPACES) cache.delete(cache.keys().next().value!);
   cache.set(key, { directory, expiresAt: Date.now() + TTL_MS });
   return directory;
+}
+
+export async function slackMentionLookup(orgId: string, teamId: string) {
+  const directory = await slackDirectory(orgId, AbortSignal.timeout(2_000), teamId).catch(() => undefined);
+  // An unseen page could contain another member with the same name.
+  if (directory?.status === "ok") return buildSlackMentionLookup(directory.users);
 }
 
 export function slackContact(user: SlackUser | undefined, userId: string, teamId: string): SlackContact | undefined {

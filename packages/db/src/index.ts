@@ -20,6 +20,7 @@ export {
 export {
   type MessagePart,
   type RunAudience,
+  type ScheduledTaskOutcome,
   POST_MESSAGE_TOOL,
   SEND_FILE_TOOL,
   isToolPart,

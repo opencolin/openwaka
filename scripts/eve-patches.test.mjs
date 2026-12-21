@@ -431,3 +431,122 @@ test("Patch 7 (32K length truncation): preserves truncated tool names, guides ch
   );
   assert.deepEqual(thirdCont, { settle: { text: "Part 3" } });
 });
+
+function signedSummary(text) {
+  return {
+    role: "assistant",
+    content: [{ type: "text", text, providerOptions: { anthropic: { type: "compaction", signature: "signed-" + text } } }],
+  };
+}
+
+test("Patch 9 (Anthropic): a mid-turn compaction keeps client context after the signed block", async () => {
+  const { compactPrompt, withClientContext, projectPrompt } = await import(eveModule("dist/src/execution/step/prompt.js"));
+  const { getTurnClientContextState } = await import(eveModule("dist/src/harness/turn-client-context.js"));
+  const { prepareNativeCompactionRequest, resolveModelProfile } = await import(eveModule("dist/src/execution/model-port/model-profile.js"));
+  const profile = resolveModelProfile("anthropic/claude-haiku-5.5");
+  const summary = signedSummary("summary");
+  const current = { role: "user", kind: "user", content: "Next step" };
+  const prompt = {
+    messages: [{ role: "user", kind: "user", content: "Start" }, { role: "assistant", content: "Working" }, current],
+    clientContext: { insertionIndex: 1, messages: ["Client context"], turnId: "turn" },
+  };
+  const compacted = await profile.nativeCompaction.compact({
+    history: prompt.messages,
+    model: { contextWindowTokens: 1_000_000 },
+    tokens: 318_355,
+    call: async ({ messages }) => {
+      assert.deepEqual(messages, prompt.messages.slice(0, 2));
+      return { finishReason: "other", messages: [summary] };
+    },
+  }, 0.2);
+  const session = compactPrompt({}, prompt, compacted);
+  const expected = [summary, { role: "user", kind: "context.instruction", content: "Client context" }, current];
+  assert.deepEqual(withClientContext(prompt), expected);
+  assert.equal(getTurnClientContextState(session.state, "turn").insertionIndex, 1);
+  assert.deepEqual(prepareNativeCompactionRequest(profile, { messages: projectPrompt(prompt) }).messages, expected);
+  // A checkpoint saved by the previous version may still have index zero.
+  assert.deepEqual(withClientContext({ ...prompt, clientContext: { ...prompt.clientContext, insertionIndex: 0 } }), expected);
+});
+
+test("Patch 9 (Anthropic): recalled memory whose turn was summarized follows the block on later turns", async () => {
+  const { stepMessages } = await import(eveModule("dist/src/definitions/harness/stack.js"));
+  const { projectPrompt } = await import(eveModule("dist/src/execution/step/prompt.js"));
+  const { prepareNativeCompactionRequest, resolveModelProfile } = await import(eveModule("dist/src/execution/model-port/model-profile.js"));
+  const summary = signedSummary("summary");
+  const memory = { role: "user", kind: "memory.load", content: "Remember this" };
+  const history = [summary];
+  for (const turnId of ["first", "second"]) {
+    const input = { role: "user", kind: "user", content: turnId, metadata: { "eve.turn": turnId } };
+    history.push(input);
+    const { view } = await stepMessages({
+      announcements: async () => ({ clock: { value: turnId, render: () => "Current time" } }),
+      tools: async () => ({ entries: new Map() }),
+      context: async () => [{ message: memory, turnId: "summarized" }],
+    }, {
+      call: { record: history, currentInput: new Set([input]), historyState: {} },
+      project: (messages) => projectPrompt({ messages }),
+    });
+    const profile = resolveModelProfile("anthropic/claude-sonnet-5.5");
+    const { messages } = prepareNativeCompactionRequest(profile, { messages: view });
+    assert.deepEqual(messages, [summary, memory, ...history.slice(1, -1), { role: "user", kind: "context.state", content: "Current time" }, input]);
+    history.push({ role: "assistant", content: "Reply" });
+  }
+});
+
+test("Patch 9 (Anthropic): keep only the latest record and its tail in compaction results and requests", async () => {
+  const { prepareNativeCompactionRequest, resolveModelProfile } = await import(eveModule("dist/src/execution/model-port/model-profile.js"));
+  const old = signedSummary("old");
+  const summary = signedSummary("latest");
+  const prior = { role: "user", kind: "user", content: "Summarized" };
+  const tail = { role: "user", kind: "user", content: "Still needed" };
+  const reply = { role: "assistant", content: "Reply" };
+  const mixed = { role: "assistant", content: [{ type: "text", text: "Earlier" }, ...summary.content] };
+  for (const family of ["sonnet", "haiku", "opus"]) {
+    const profile = resolveModelProfile(`anthropic/claude-${family}-5.5`);
+    const result = prepareNativeCompactionRequest(profile, { messages: [old, prior, mixed, tail] });
+    assert.deepEqual(result.messages, [summary, tail]);
+    assert.deepEqual(result.providerOptions.gateway.only, ["anthropic"]);
+    assert.deepEqual(prepareNativeCompactionRequest(profile, { messages: [prior, summary] }).messages,
+      [summary, { role: "user", content: "Continue." }]);
+    const compacted = await profile.nativeCompaction.compact({
+      history: [prior, old, prior, reply, tail],
+      model: {}, requested: true,
+      call: async ({ messages }) => {
+        assert.deepEqual(messages, [old, prior, reply]);
+        return { messages: [prior, mixed, reply] };
+      },
+    }, 0.9);
+    assert.deepEqual(compacted, [summary, reply, tail]);
+  }
+});
+
+test("Patch 9 (Anthropic): a missing or unsigned compaction reply still fails validation", async () => {
+  const { anthropicNativeCompaction } = await import(eveModule("dist/src/execution/compaction/anthropic.js"));
+  const reply = { role: "assistant", content: "Plain text" };
+  const compact = (messages) => anthropicNativeCompaction.compact({
+    history: [reply], model: {}, requested: true, call: async () => ({ messages }),
+  }, 0.9);
+  await assert.rejects(compact([reply]), /without a compaction block/);
+  const unsigned = signedSummary("unsigned");
+  delete unsigned.content[0].providerOptions.anthropic.signature;
+  await assert.rejects(compact([reply, unsigned]), /unsigned compaction block/);
+});
+
+test("Patch 9 (other providers): preserve OpenAI prefixes and strip foreign compaction parts only", async () => {
+  const { prepareNativeCompactionRequest, resolveModelProfile } = await import(eveModule("dist/src/execution/model-port/model-profile.js"));
+  const prefix = { role: "user", kind: "user", content: "Keep" };
+  const record = { role: "assistant", content: [{ type: "custom", kind: "openai.compaction" }] };
+  const text = { type: "text", text: "Reply" };
+  const mixed = { role: "assistant", content: [...signedSummary("summary").content, text] };
+  const messages = [prefix, record, signedSummary("old"), mixed];
+  const openai = resolveModelProfile("openai/gpt-5.4");
+  assert.deepEqual(prepareNativeCompactionRequest(openai, { messages }), {
+    messages: [prefix, record, { role: "user", content: "Continue." }, { role: "assistant", content: [text] }],
+    providerOptions: { gateway: { only: ["openai"] } },
+  });
+  assert.deepEqual(await openai.nativeCompaction.compact({
+    model: {}, history: [prefix], requested: true, call: async () => ({ messages: [prefix, record] }),
+  }, 0.9), [prefix, record]);
+  assert.deepEqual(prepareNativeCompactionRequest(resolveModelProfile("google/gemini-3-pro"), { messages }).messages,
+    [prefix, { role: "assistant", content: [text] }]);
+});

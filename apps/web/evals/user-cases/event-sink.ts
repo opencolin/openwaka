@@ -16,7 +16,7 @@ async function run() {
     attributes: { orgId, scheduledOccurrenceId } } } });
   const ctx = { session: session(randomUUID()) }, tool = resolve(ctx);
   const invalid = tool.inputSchema.safeParse({ problem: "invalid", what });
-  const result = await tool.execute(tool.inputSchema.parse({ problem: "account_expired", what }), ctx);
+  const result = await tool.execute(tool.inputSchema.parse({ problem: "account_expired", outcome: "blocked", what }), ctx);
   await new Promise(resolve => setImmediate(resolve));
   const expected = { event: "agent.report", org_id: orgId, platform: "web", trigger: "scheduled", reason: "account_expired" };
   console.log(JSON.stringify({ scheduledOnly: resolve({ session: session() }) === null && result.recorded,

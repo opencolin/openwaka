@@ -36,7 +36,7 @@ import { LoadError, loadErrorText, orgResources, useOrgResource } from "@/lib/or
 import { errorCopyKey } from "@/lib/error-copy";
 import { formatDuration, isChannelProblem, failingRun, runHistoryCsv } from "@/lib/reminder-view-model";
 import { useDemo, type ReminderItem, type SimulationRecord } from "@/lib/state";
-import { runInProgress, runNotSent, type RunStatus } from "@waka/db/turn-outcome";
+import { runInProgress, runNotSent } from "@waka/db/turn-outcome";
 
 /** Refresh a visible unfinished run for at most two minutes per visit to Runs. */
 const RUN_POLL_MS = 5_000;
@@ -377,15 +377,17 @@ function Breadcrumb({ title }: { title: string | null }) {
   );
 }
 
-/**
- * The run's icon and colour, from the same predicates as its label's neighbours (runNotSent, runInProgress). With separate
- * checks, a status one of them did not know got a grey icon next to a "Pending" label.
- */
-function runTone(status: RunStatus) {
-  if ((status === "delivered" || status === "completed")) return { icon: <Check className="size-3" strokeWidth={2.6} />, dot: "bg-success-dot", text: "text-success" };
-  if (runNotSent(status)) return { icon: <X className="size-3" strokeWidth={2.6} />, dot: "bg-destructive", text: "text-destructive" };
-  if (runInProgress(status)) return { icon: <Loader className="size-3" strokeWidth={2.6} />, dot: "bg-primary", text: "text-primary" };
-  return { icon: <Minus className="size-3" strokeWidth={2.6} />, dot: "bg-subtle-foreground", text: "text-muted-foreground" };
+// Keep delivery errors and in-progress states visible even when the task has an assessment.
+function runPresentation({ status, taskOutcome }: SimulationRecord) {
+  if (status === "delivered" || status === "completed") {
+    if (taskOutcome === "blocked") return { label: "remindersTaskBlocked" as const, icon: <X className="size-3" strokeWidth={2.6} />, dot: "bg-destructive", text: "text-destructive" };
+    if (taskOutcome === "partial") return { label: "remindersTaskPartial" as const, icon: <Minus className="size-3" strokeWidth={2.6} />, dot: "bg-orange-500", text: "text-orange-700 dark:text-orange-400" };
+    return { label: runStatusKey(taskOutcome === "completed" ? "completed" : status), icon: <Check className="size-3" strokeWidth={2.6} />, dot: "bg-success-dot", text: "text-success" };
+  }
+  const label = runStatusKey(status);
+  if (runNotSent(status)) return { label, icon: <X className="size-3" strokeWidth={2.6} />, dot: "bg-destructive", text: "text-destructive" };
+  if (runInProgress(status)) return { label, icon: <Loader className="size-3" strokeWidth={2.6} />, dot: "bg-primary", text: "text-primary" };
+  return { label, icon: <Minus className="size-3" strokeWidth={2.6} />, dot: "bg-subtle-foreground", text: "text-muted-foreground" };
 }
 
 function trackResultOpened(organizationId: string | null, run: SimulationRecord, entryPoint: "web_chat" | "runs_tab") {
@@ -400,7 +402,7 @@ function trackResultOpened(organizationId: string | null, run: SimulationRecord,
 function RunRow({ organizationId, run, timeZone, formatAt, selected = false }: { organizationId: string | null; run: SimulationRecord; selected?: boolean; timeZone: string; formatAt: (value: string | null, timeZone: string) => string }) {
   const { locale, t, runReason } = useReminderCopy();
   const shown = runReason(run);
-  const tone = runTone(run.status);
+  const tone = runPresentation(run);
   const bad = runNotSent(run.status);
   const trigger =
     run.trigger === "manual"
@@ -417,7 +419,7 @@ function RunRow({ organizationId, run, timeZone, formatAt, selected = false }: {
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="font-mono text-[13px] text-subtle-foreground tabular-nums">#{run.number}</span>
           <span className="font-semibold text-foreground tabular-nums">{formatAt(run.runAt, timeZone)}</span>
-          <span className={cn("ml-auto text-[13px] font-medium", tone.text)}>{t(runStatusKey(run.status))}</span>
+          <span className={cn("ml-auto text-[13px] font-medium", tone.text)}>{t(tone.label)}</span>
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
           <span>{trigger}</span>

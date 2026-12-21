@@ -11,6 +11,7 @@ import type { SlackChannelState } from "eve/channels/slack";
 import type { ToolContext } from "eve/tools";
 
 import { deleteAccountForUser, setDeletionDepsForTests } from "../../lib/api/deletion";
+import { APPROVAL_COPY } from "../../lib/approval-copy";
 import slack from "../channels/slack";
 import { publishDocTool } from "../tools/docs";
 import {
@@ -481,12 +482,43 @@ const approval = {
   },
 };
 
+test("Slack uses the team language for Eve's budget controls and keeps it through settlement", async t => {
+  const f = await fixture(t, "de", false);
+  await db.update(tables.organization).set({ replyLanguage: "zh" }).where(eq(tables.organization.id, f.orgId));
+  const { createSessionLimitContinuationRequest } = requireEve("#harness/hitl/budget-request.js");
+  const budget = createSessionLimitContinuationRequest({ sessionId: "test", turnSequence: 1, windowIndex: 0 });
+  await f.emit("interaction.opened", { ...budget, subject: { turnId: "turn" } });
+  const card = f.posts[0] as { text: string; blocks: { elements: { options: { value: string; text: { text: string } }[] }[] }[] };
+  assert.equal(card.text, APPROVAL_COPY.zh.usageLimitPrompt);
+  assert.doesNotMatch(JSON.stringify(card), /usage limit|usage window|Stop now/);
+  assert.deepEqual(card.blocks[1].elements[0].options.map(o => [o.value, o.text.text]), [["approve", "批准"], ["deny", "停止"]]);
+  for (const [message, optionId] of [["批准", "approve"], ["继续", "approve"], ["停止", "deny"]]) {
+    const result = await adapter.deliver({ message, state: { wakaTypedText: message } }, f.ctx);
+    assert.deepEqual(result.answers, [{ interactionId: budget.interactionId, optionId }]);
+  }
+  const updates: unknown[] = [];
+  t.mock.method(f.ctx.slack, "request", async (operation: string, body: unknown) => {
+    if (operation === "chat.update") updates.push(body);
+    return { ok: true };
+  });
+  await f.emit("interaction.settled", { interactionId: budget.interactionId, outcome: "declined" });
+  assert.match(JSON.stringify(updates), /已停止/);
+  assert.doesNotMatch(JSON.stringify(updates), /eve_input:|usage limit/);
+});
+
 test("an internal approval stays in the thread", async t => {
   const f = await fixture(t, "en", false);
   await f.emit("interaction.opened", approval);
   assert.equal(f.posts.length, 1);
   assert.equal(f.ctx.state.interactionCards[0].destination, "thread");
   assert.equal(f.notices.length, 0);
+});
+
+test("Slack does not ask to continue a scheduled run at its usage limit", async t => {
+  const f = await fixture(t, "en", false, "CROOM", false, true);
+  Object.assign(f.tool.session.auth.current.attributes, { scheduledOccurrenceId: "occurrence" });
+  await f.emit("interaction.opened", { ...approval, request: { ...approval.request, kind: "budget" } });
+  assert.equal(f.posts.length + f.all("chat.postMessage").length + f.notices.length, 0);
 });
 
 for (const native of [false, true]) {
@@ -993,7 +1025,9 @@ test("automatic Slack Connect replies use the original thread without a review",
     organizationId: f.orgId, slackTeamId: f.ctx.slack.teamId, slackChannelId: "CROOM", threadReplyMode: "auto",
   });
   await f.emit("turn.started");
-  await f.reply("Direct reply");
+  await f.reply("Direct reply for @Maya Lin");
+  assert.equal(f.all("users.list").length, 0);
+  assert.match(JSON.stringify([f.posts, f.writes()]), /@Maya Lin/);
   assert.equal(f.buttons().length, 0);
   assert.equal(f.posts.length + f.writes().length, 1);
 });
@@ -1021,8 +1055,9 @@ for (const mode of ["auto", "preview", "paused"]) {
     f.tool.session.auth.initiator = current;
     await f.emit("turn.started");
     if (mode === "preview") await f.stage();
-    await f.reply("Team digest");
+    await f.reply("Team digest for @Maya Lin");
     await f.settle();
+    assert.equal(f.all("users.list").length, 0);
     const row = await db.query.message.findFirst({ where: { id: scheduledSegmentId } });
     assert.equal(row?.error, mode === "paused" ? "slack_external_paused" : null);
     assert.equal(row?.status, mode === "paused" ? "failed" : "done");

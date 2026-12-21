@@ -5,6 +5,7 @@ import { callSlackApi } from "eve/channels/slack";
 import { isOrgAdminRole } from "../../lib/api/org-role";
 import { appBaseURL } from "../../lib/auth/origin";
 import { isLocale, type Locale } from "../../lib/locale";
+import type { TurnModel } from "./model-selection";
 import { teamAudience } from "./chat-audience";
 import { activeConnectedSummary, emptyConnectedSummary, formatConnectedListForLocale, hasConnectedItems, type ConnectedSummary } from "./connected-summary";
 import { readSlackRoom, verifiedSlackAudience } from "./slack-channel-meta";
@@ -59,11 +60,24 @@ export function slackTextControl(payload: unknown, botUserId: string) {
 }
 
 const SLACK_HELP: Record<Locale, string> = {
-  en: "I can answer questions, research a topic, draft documents and schedule tasks. DM me or mention @Waka in a channel. Connect accounts at /connector.\nTo stop a running reply, press Stop or send `!stop`. Send `!mute` in a channel thread to pause automatic replies until a member mentions @Waka again.\nSlack help /docs/channel-slack · Privacy /privacy · Support /support",
-  zh: "我可以回答问题、查资料、起草文档和安排定时任务。私信我，或在频道里 @Waka。在 /connector 连接账号。\n要中止正在生成的回复，点击「停止」或发送 `!stop`。在频道对话串发送 `!mute` 暂停自动回复，成员再次 @Waka 即可恢复。\nSlack 帮助 /docs/channel-slack · 隐私政策 /privacy · 支持 /support",
-  "pt-BR": "Posso responder perguntas, pesquisar, redigir documentos e agendar tarefas. Envie uma mensagem direta ou mencione @Waka em um canal. Conecte contas em /connector.\nPara interromper uma resposta, clique em Parar ou envie `!stop`. Envie `!mute` na conversa do canal para pausar respostas automáticas até que um membro mencione @Waka de novo.\nAjuda do Slack /docs/channel-slack · Privacidade /privacy · Suporte /support",
-  de: "Ich kann Fragen beantworten, recherchieren, Dokumente entwerfen und Aufgaben planen. Schreiben Sie mir direkt oder erwähnen Sie @Waka im Kanal. Konten verbinden Sie unter /connector.\nUm eine laufende Antwort abzubrechen, klicken Sie auf Stopp oder senden Sie `!stop`. Mit `!mute` pausieren Sie automatische Antworten im Kanal-Thread, bis ein Mitglied @Waka erneut erwähnt.\nSlack-Hilfe /docs/channel-slack · Datenschutz /privacy · Support /support",
+  en: "I can answer questions, research a topic, draft documents and schedule tasks. DM me or mention @Waka in a channel. Connect accounts at /connector.\nAdd `!fast` or `!deep` to choose a model for one reply.\nTo stop a running reply, press Stop or send `!stop`. Send `!mute` in a channel thread to pause automatic replies until a member mentions @Waka again.\nSlack help /docs/channel-slack · Privacy /privacy · Support /support",
+  zh: "我可以回答问题、查资料、起草文档和安排定时任务。私信我，或在频道里 @Waka。在 /connector 连接账号。\n在消息中加上 `!fast` 或 `!deep`，只为这次回复选择模型。\n要中止正在生成的回复，点击「停止」或发送 `!stop`。在频道对话串发送 `!mute` 暂停自动回复，成员再次 @Waka 即可恢复。\nSlack 帮助 /docs/channel-slack · 隐私政策 /privacy · 支持 /support",
+  "pt-BR": "Posso responder perguntas, pesquisar, redigir documentos e agendar tarefas. Envie uma mensagem direta ou mencione @Waka em um canal. Conecte contas em /connector.\nUse `!fast` ou `!deep` para escolher o modelo de uma única resposta.\nPara interromper uma resposta, clique em Parar ou envie `!stop`. Envie `!mute` na conversa do canal para pausar respostas automáticas até que um membro mencione @Waka de novo.\nAjuda do Slack /docs/channel-slack · Privacidade /privacy · Suporte /support",
+  de: "Ich kann Fragen beantworten, recherchieren, Dokumente entwerfen und Aufgaben planen. Schreiben Sie mir direkt oder erwähnen Sie @Waka im Kanal. Konten verbinden Sie unter /connector.\nMit `!fast` oder `!deep` wählen Sie das Modell für eine einzelne Antwort.\nUm eine laufende Antwort abzubrechen, klicken Sie auf Stopp oder senden Sie `!stop`. Mit `!mute` pausieren Sie automatische Antworten im Kanal-Thread, bis ein Mitglied @Waka erneut erwähnt.\nSlack-Hilfe /docs/channel-slack · Datenschutz /privacy · Support /support",
 };
+
+const replyLabels = {
+  en: { fast: "Fast reply", deep: "Deep reply" },
+  zh: { fast: "快速回复", deep: "深度回复" },
+  "pt-BR": { fast: "Resposta rápida", deep: "Resposta aprofundada" },
+  de: { fast: "Schnelle Antwort", deep: "Ausführliche Antwort" },
+};
+
+export function slackModelFooter(model: TurnModel) {
+  if (!model.commandApplied || !model.command || !model.internal) return "";
+  const label = replyLabels[model.locale][model.command];
+  return `\n\n_${model.command === "fast" ? "⚡" : "🧠"} ${label} · ${model.displayName}_`;
+}
 
 export function slackHelp(locale: Locale, base = appBaseURL()) {
   return base ? SLACK_HELP[locale].replace(/\/(?:connector|docs\/channel-slack|privacy|support)\b/g, path => new URL(path, base).href)

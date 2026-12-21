@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader, PageLoadError } from "@/components/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkbenchOrg } from "@/components/workbench-state";
 import type { StarterStage } from "@waka/db/credits";
@@ -16,6 +18,7 @@ import { requestOrgCredits } from "@/lib/api/real-client";
 import { moneyFormatter, declinedOn, defaultUpgradePlan, returnSettled, runwayOf, savedAutoTopUpLimit, SEGMENTS, stripeBilling, type Runway, type RunwaySetup, type StripeBilling } from "@/lib/billing-model";
 import { orgResources, useOrgResource } from "@/lib/org-data";
 import { capitalize, runwayText, useBillingFormat, type BillingFormat } from "./billing-format";
+import { BillingUsageView } from "./billing-usage-view";
 import { BillingInvoices } from "./billing-invoices";
 import { MemberPlanCard, PlanCard, PlanDialog, TeamTrialSummary } from "./billing-plan";
 import { AutoTopUpSection, TopUpDialog } from "./billing-top-ups";
@@ -30,6 +33,13 @@ export function BillingView({ checkoutReturned, expectedPlan, preferredValueMicr
 }) {
   const { orgId, role } = useWorkbenchOrg();
   const admin = isOrgAdminRole(role);
+  const usage = useSearchParams().get("tab") === "usage";
+  function changeTab(tab: unknown) {
+    const url = new URL(window.location.href);
+    if (tab === "usage") url.searchParams.set("tab", "usage");
+    else url.searchParams.delete("tab");
+    window.history.pushState(null, "", url);
+  }
   const { data, error, reload } = useOrgResource(orgId ? orgResources.billing(orgId) : null);
   const report = data as BillingReport | undefined;
   const stripe = report ? stripeBilling(report) : null;
@@ -88,18 +98,27 @@ export function BillingView({ checkoutReturned, expectedPlan, preferredValueMicr
   return (
     <div className="mx-auto w-full max-w-[896px] space-y-9">
       <div className="space-y-5">
-        <PageHeader title={copy.title} />
+        <PageHeader title={copy.title} actions={
+          <Tabs value={usage ? "usage" : "overview"} onValueChange={changeTab}>
+            <TabsList aria-label={copy.title}>
+              <TabsTrigger value="overview">{copy.overview}</TabsTrigger>
+              <TabsTrigger value="usage">{copy.usage}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        } />
         {error ? <PageLoadError message={copy.loadError} onRetry={() => void reload()} /> : null}
-        {report && BigInt(report.balanceMicros) <= BigInt(0) ? (
+        {!usage && report && BigInt(report.balanceMicros) <= BigInt(0) ? (
           <PausedBanner
             format={format} admin={admin} stripe={stripe} pix={pix} limit={capped ? autoLimit?.limit : undefined}
             onTopUp={canTopUp ? () => setDialog("topUp") : undefined}
             onUpgrade={free && selectedPlan ? () => openPlan(selectedPlan) : undefined}
           />
         ) : null}
-        {report?.unpaid ? <UnpaidBanner format={format} unpaid={report.unpaid} stripe={stripe} admin={admin} pix={pix} /> : null}
+        {!usage && report?.unpaid ? <UnpaidBanner format={format} unpaid={report.unpaid} stripe={stripe} admin={admin} pix={pix} /> : null}
       </div>
-      {report && orgId ? (
+      {usage && orgId ? (
+        <BillingUsageView key={orgId} orgId={orgId} admin={admin} report={report} creditUsd={creditUsd} />
+      ) : report && orgId ? (
         <>
           <div className={stripe || (!admin && report.subscription) ? "grid gap-5 md:grid-cols-2" : "grid gap-5"}>
             <CreditsCard

@@ -1,4 +1,4 @@
-import { turnChatAudience } from "../lib/chat-audience";
+import { turnChatAudience, workspaceGuidanceAllowed } from "../lib/chat-audience";
 import { chatConnectionAccounts } from "../lib/connector-accounts";
 import { defineDynamic, defineSkill } from "eve/skills";
 import { availableSkills } from "../lib/skill-command";
@@ -8,7 +8,8 @@ import { connectorGuidance, requiredToolGuidance } from "../lib/team-skills";
 
 export default defineDynamic(async (ctx) => {
   if (!ctx.session.auth.current?.attributes.orgId || !ctx.turn) return null;
-  const { audience, teamAllowed, personalAccountsOnly } = await turnChatAudience(ctx);
+  const room = await turnChatAudience(ctx);
+  const { audience, teamAllowed, personalAccountsOnly } = room;
   const includeTeam = teamAllowed;
   const externalOnly = audience === "external";
   const { orgId, userId: memberUserId } = sessionIdentity({ current: ctx.session.auth.current });
@@ -21,7 +22,8 @@ export default defineDynamic(async (ctx) => {
       : [];
     return packages.map((pkg) => ({ name: pkg.name, guidance: includeTeam ? connectorGuidance(pkg.connectors, accounts, externalOnly) : "" }));
   });
-  return Object.fromEntries(available.map(({ name, guidance }) => {
+  const visible = workspaceGuidanceAllowed(ctx.session.auth, room) ? available : available.filter(pkg => pkg.name !== "brand-kit");
+  return Object.fromEntries(visible.map(({ name, guidance }) => {
     const pkg = managedPackage(name)!;
     const files = Object.fromEntries(Object.entries(pkg.files).filter(([path]) => path !== "SKILL.md").map(([path, raw]) => [path, Buffer.from(raw, "base64")]));
     return [name, defineSkill({ description: pkg.description, content: pkg.body + requiredToolGuidance(pkg.allowedTools) + guidance, files })];

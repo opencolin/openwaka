@@ -37,7 +37,7 @@ export async function startFakePosthog() {
     events,
     requests,
     origin,
-    env: { WAKA_GOOGLE_ADS_ATTRIBUTION: "1", POSTHOG_KEY: "phc_e2e", POSTHOG_HOST: origin, NEXT_PUBLIC_POSTHOG_KEY: "phc_e2e", NEXT_PUBLIC_POSTHOG_HOST: origin, GOOGLE_SITE_VERIFICATION: "e2e-google-verification" },
+    env: { WAKA_GOOGLE_ADS_ATTRIBUTION: "1", WAKA_META_ADS_ATTRIBUTION: "1", POSTHOG_KEY: "phc_e2e", POSTHOG_HOST: origin, NEXT_PUBLIC_POSTHOG_KEY: "phc_e2e", NEXT_PUBLIC_POSTHOG_HOST: origin, GOOGLE_SITE_VERIFICATION: "e2e-google-verification" },
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }

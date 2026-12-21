@@ -18,6 +18,7 @@ A skill is a short written procedure, with optional scripts and reference files,
 Waka comes with these built-in skills, all on by default:
 
 - Word documents: create, read and edit Word files and templates.
+- [Brand kit](personalization-and-brand-kit.md) helps you set up reusable brand guidelines and assets from Team settings.
 - PDF: read, merge, split, fill, watermark, create and OCR PDF files.
 - PowerPoint: create, read and edit slide decks and templates.
 - Excel: create, clean, fix and convert spreadsheets and CSV files.

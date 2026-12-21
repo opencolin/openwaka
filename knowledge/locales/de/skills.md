@@ -2,7 +2,7 @@
 id: skills
 title: Skills
 summary: Skills sind schriftliche Abläufe, die Waka beibringen, wie eine bestimmte Art von Arbeit geht, von Office-Dateien und Recherche-Berichten bis zu den eigenen Workflows Ihres Teams.
-source: 18d24a46d011
+source: 7a587b164435
 ---
 
 ## Überblick
@@ -12,6 +12,7 @@ Ein Skill ist ein kurzer schriftlicher Ablauf, mit optionalen Skripten und Refer
 Waka bringt diese integrierten Skills mit, alle standardmäßig eingeschaltet:
 
 - Word-Dokumente: Word-Dateien und Vorlagen erstellen, lesen und bearbeiten.
+- Das [Markenkit](personalization-and-brand-kit.md) bündelt wiederverwendbare Richtlinien und Dateien. Beginnen Sie in den Teameinstellungen.
 - PDF: PDF-Dateien lesen, zusammenführen, teilen, ausfüllen, mit Wasserzeichen versehen, erstellen und per OCR erfassen.
 - PowerPoint: Foliensätze und Vorlagen erstellen, lesen und bearbeiten.
 - Excel: Tabellen und CSV-Dateien erstellen, bereinigen, korrigieren und konvertieren.

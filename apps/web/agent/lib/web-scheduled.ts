@@ -9,13 +9,14 @@ import { sendNotice } from "../../lib/notification-emails";
 import { isLocale, type Locale } from "../../lib/locale";
 import { SCHEDULED_HEADING } from "../../lib/web-chat";
 import { sessionIdentity, type SessionIdentity } from "./identity";
-import { failScheduledRun, finishScheduledRun, webDeliveryParts, type DeliveredFile } from "./scheduled-result";
+import { failScheduledRun, finishScheduledRun, recordScheduledOutcome, scheduledDeliveryParts, type DeliveredFile } from "./scheduled-result";
 
 const COPY = {
   en: {
     subject: (title: string) => `Your scheduled task “${title}” has a new result`,
     link: "Open Web chat",
     summary: "Summary",
+    unverified: "I couldn’t verify everything this task asked me to check.",
     title: (title: string) => [{ accent: title }, " has a new result"],
     reason: "You received this because you created this scheduled task.",
   },
@@ -23,6 +24,7 @@ const COPY = {
     subject: (title: string) => `你的定时任务「${title}」有新结果`,
     link: "打开网页聊天",
     summary: "结果摘要",
+    unverified: "这次任务有些内容我没能核实。",
     title: (title: string) => [{ accent: `「${title}」` }, "有新结果"],
     reason: "你收到这封邮件，是因为这个定时任务是你创建的。",
   },
@@ -30,6 +32,7 @@ const COPY = {
     subject: (title: string) => `Sua tarefa agendada “${title}” tem um novo resultado`,
     link: "Abrir chat na web",
     summary: "Resumo",
+    unverified: "Não consegui verificar tudo o que a tarefa pediu.",
     title: (title: string) => [{ accent: title }, " tem um novo resultado"],
     reason: "Você recebeu este e-mail porque criou esta tarefa agendada.",
   },
@@ -37,6 +40,7 @@ const COPY = {
     subject: (title: string) => `Ihre geplante Aufgabe „${title}“ hat ein neues Ergebnis`,
     link: "Web-Chat öffnen",
     summary: "Zusammenfassung",
+    unverified: "Ich konnte nicht alles prüfen, was diese Aufgabe verlangte.",
     title: (title: string) => [{ accent: title }, " hat ein neues Ergebnis"],
     reason: "Sie erhalten diese E-Mail, weil Sie diese geplante Aufgabe erstellt haben.",
   },
@@ -115,11 +119,7 @@ export async function settleWebScheduledRun(
     await notifyFailure(error);
     return;
   }
-  if (!text.trim()) {
-    await finishScheduledRun(segmentId, null);
-    return;
-  }
-
+  await recordScheduledOutcome(segmentId);
   let notice: { to: string; subject: string; link: string; locale: Locale; title: string };
   try {
     const { segment, user } = await verifyWebScheduledRun(sessionIdentity({ current: auth }), segmentId, threadId);
@@ -129,6 +129,13 @@ export async function settleWebScheduledRun(
     const title = trigger.title.replace(/\s+/g, " ");
     const locale = isLocale(user.locale) ? user.locale : "en";
     const copy = COPY[locale];
+    if (!text.trim()) {
+      if (trigger.taskOutcome !== "partial" && trigger.taskOutcome !== "blocked") {
+        await finishScheduledRun(segmentId, null);
+        return;
+      }
+      text = copy.unverified;
+    }
     await append({ id: segmentId, threadId, heading: SCHEDULED_HEADING[locale](title), text });
     notice = { to: user.email, subject: copy.subject(title), link: copy.link, locale, title };
   } catch (error) {
@@ -141,8 +148,8 @@ export async function settleWebScheduledRun(
   }
 
   // The run history derives delivery status from its confirmed post_message part.
-  await finishScheduledRun(segmentId, null, webDeliveryParts(segmentId, text, files));
-  if (isPlaceholderEmail(notice.to)) return;
+  const settled = await finishScheduledRun(segmentId, null, scheduledDeliveryParts(segmentId, text, files));
+  if (!settled.count || isPlaceholderEmail(notice.to)) return;
   try {
     const send = await emailSenderFromEnv();
     if (!send) return;

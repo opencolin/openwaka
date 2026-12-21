@@ -23,14 +23,15 @@ In [Slack Connect channels](channels.md#slack-connect-permissions) that accept e
 
 | Action | Rule | Code |
 | --- | --- | --- |
+| Workspace style and instructions | An admin must approve each chat update. The tool checks current membership, role and internal audience again at execution. | [workspace_instructions.ts](../apps/web/agent/tools/workspace_instructions.ts) |
 | Slack DM | Every send, including to yourself. Only the requester can approve. The card binds the sender, recipient, installation and message. Delivery checks the live source audience and active full-member recipient again. | [slack_dm.ts](../apps/web/agent/tools/slack_dm.ts) |
 | Connector action | Always for `destructive`. For `write`, when the catalog operation sends, posts, publishes, broadcasts, notifies, invites, shares, requests payment or issues a fiscal document such as a Brazilian NF-e, NFS-e, NFC-e or CT-e. Calendar and meeting writes also ask when nested inputs include participants or enable notifications. | [connectors.ts](../apps/web/agent/tools/connectors.ts) |
 | Custom MCP tool | Every tool, unless its server marks it read-only and not destructive | [mcp.ts](../apps/web/agent/connections/mcp.ts) |
 | Paid AIsa batch | Over `WAKA_AISA_TURN_USD_LIMIT` per turn (default $0.30), or over the remaining [approved budget](agent.md#tools). Setting a conversation budget always requires the requester’s approval. | [aisa.ts](../apps/web/agent/tools/aisa.ts) |
 | Creating a scheduled task | Always, except a personal one-off follow-up in the same chat within 7 days while the member has fewer than 5 | [reminders.ts](../apps/web/agent/tools/reminders.ts) |
 | Published Docs | Every deletion and every update to a publicly shared Doc. Only the requester can answer. Deletion also requires an internal chat and [management rights](architecture.md#published-docs). | [docs.ts](../apps/web/agent/tools/docs.ts) |
-| Session spending | The session pauses at `WAKA_SESSION_USD_LIMIT` (default $5) until the member continues | [agent.md](agent.md#entry-point) |
-| Turn spending and duration | A turn pauses after `WAKA_TURN_USD_LIMIT` (default $1) or `WAKA_TURN_MINUTES_LIMIT` (default 15 minutes) until the member continues | [agent.md](agent.md#entry-point) |
+| Session spending | A positive `WAKA_SESSION_USD_LIMIT` (default `0`, off) pauses the session for approval. The threshold doubles after approval. | [agent.md](agent.md#entry-point) |
+| Turn spending and duration | A turn pauses at `WAKA_TURN_MINUTES_LIMIT` (default 15 minutes) or a positive `WAKA_TURN_USD_LIMIT` (default `0`, off). Team credit checks remain independent. | [agent.md](agent.md#entry-point) |
 
 Single connector actions resolve the account and scope before opening an approval. Ambiguous matches require a choice. Both action and disconnect approvals pin the local account and its provider authorization. A reconnect requires fresh approval even when the account keeps its name and local record. Disconnect checks the grant again against the snapshot used for conditional deletion.
 
