@@ -2,12 +2,14 @@
 id: aisa-web-data
 title: Aktuelle Webdaten und kostenpflichtige AIsa-Aufrufe
 summary: Waka sucht selbst im Web und nutzt kostenpflichtige AIsa-Aufrufe für Live-Daten zu Unternehmen, Preisen, Social Media und Finanzen und zum Erstellen von Bildern und Videos, mit Preis vorab.
-source: 53793d7b5789
+source: eb031a8bb28f
 ---
 
 ## Überblick
 
 Waka kann selbst im öffentlichen Web suchen und öffentliche Seiten lesen. Für tiefere oder strukturierte Informationen nutzt er AIsa, einen eingebauten Katalog kostenpflichtiger Live-Datendienste: Nachrichten, Wetter, Produkte, Preise und Marktplätze, Unternehmen und Personen, SEO, Finanzen und Aktien sowie Social Media. AIsa bietet außerdem kostenpflichtige Dienste zum Erstellen von Inhalten, etwa Bilder und kurze Videos. Waka zitiert Quellen genau und sagt, was er nicht prüfen konnte.
+
+Bei mehreren Abfragen zeigt Waka für jede einzelne, was der Dienst gefunden hat und wo sich das Ergebnis nicht bestätigen lässt. Ein leeres Ergebnis bedeutet, dass der Dienst die Abfrage abgeschlossen und keine Treffer gefunden hat. Schlagen einzelne Abfragen fehl, bleiben die übrigen Ergebnisse verfügbar. Waka gibt an, welche Abfragen Sie nach einer Korrektur der Eingabe, nach Wiederherstellung des Zugriffs, mit neuem Guthaben oder nach Ablauf einer vorübergehenden Anfragebegrenzung wiederholen können. Liefert der Dienst widersprüchliche Antworten zu einer Abfrage oder fehlt ihr Status, zählt der Angebotspreis zum Budget. Die tatsächlichen Kosten bleiben unbestätigt. Waka sperrt einen erneuten kostenpflichtigen Versuch im selben Chat oder im selben geplanten Lauf mit Budget.
 
 ## Verfügbarkeit und Voraussetzungen
 

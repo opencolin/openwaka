@@ -15,6 +15,8 @@ ownerDoc: docs/agent.md
 
 Waka can search the public web and read public pages on its own. For deeper or structured information, it uses AIsa, a built-in catalog of paid live data services: news, weather, products, prices and marketplaces, companies and people, SEO, finance and stocks, and social media. AIsa also offers paid generation services, such as images and short videos. Waka quotes sources exactly and says what it could not check.
 
+For a batch of lookups, Waka reports what each lookup found and which ones it could not verify. An empty result means the service completed the lookup and returned no matches. If only some lookups fail, you keep the others’ results. Waka identifies which failed lookups you can try again after correcting the input, restoring access, adding funds or waiting for a rate limit to clear. If the service sends conflicting replies for a lookup or omits its status, the quoted price counts toward your budget while the actual charge remains unconfirmed. Waka blocks another paid attempt in the same chat or budgeted scheduled run.
+
 ## Availability and prerequisites
 
 AIsa is built in: nobody has to connect an account. It only works if the installation has an AIsa key configured. Without one, Waka can still search the web and read a public link you send, but it cannot use AIsa's data or generation services.

@@ -77,7 +77,60 @@ type SavedImage = { path: string; mimeType: string; sizeBytes: number };
 type RunCall =
   | { tool: string; ok: true; costUsd: number; data: unknown; next_calls?: unknown; images?: SavedImage[]; imageError?: string }
   | { tool: string; ok: false; error: string; message: string; itemIndex?: number; field?: string };
-type RunResult = { ok: boolean; spentMicros: number; billedMicros?: number; calls?: RunCall[]; error?: string; message?: string };
+type RunResult = { ok: boolean; spentMicros: number; billedMicros?: number; calls?: RunCall[]; report?: ReturnType<typeof batchReport>; error?: string; message?: string };
+
+// Absence of a payload, an error named "not_found", or an empty field on a
+// populated record is not evidence that a lookup found zero matches.
+const LIST_FIELDS = new Set(["data", "results", "local_results", "items", "rows", "records", "hits"]);
+const LIST_METADATA = new Set(["page", "page_size", "total", "count", "cursor", "next_cursor", "search_metadata", "local_map"]);
+
+function resultOutcome(call: RunCall) {
+  if (!call.ok) return call.error === "unknown" ? "unknown" : "failed";
+  let data = call.data;
+  let hasOtherMatches = false;
+  while (true) {
+    if (Array.isArray(data)) {
+      if (data.length) return "succeeded";
+      return hasOtherMatches ? "unknown" : "no_results";
+    }
+    const object = record(data);
+    if (!object) break;
+    const fields = Object.keys(object);
+    if (!fields.length) return "unknown";
+    const keys = fields.filter(key => !LIST_METADATA.has(key));
+    if (keys.length !== 1 || !LIST_FIELDS.has(keys[0])) break;
+    // A page can be empty even though the service reports matches elsewhere.
+    if ([object.total, object.count].some(n => (typeof n === "number" || typeof n === "string") && Number(n) > 0) || object.next_cursor) {
+      hasOtherMatches = true;
+    }
+    data = object[keys[0]];
+  }
+  return data == null || (typeof data === "string" && !data.trim()) ? "unknown" : "succeeded";
+}
+
+function retryAdvice(call: RunCall) {
+  if (!call.ok) {
+    switch (call.error) {
+      case "invalid_arguments": return "after_correction";
+      case "rate_limited": return "later";
+      case "aisa_unavailable": return "after_access_restored";
+      case "insufficient_balance": return "after_funding";
+    }
+  }
+  return "do_not_retry";
+}
+
+function batchReport(calls: RunCall[]) {
+  const counts = { succeeded: 0, no_results: 0, failed: 0, unknown: 0 };
+  const items = calls.map((call, i) => {
+    const outcome = resultOutcome(call);
+    counts[outcome]++;
+    return { itemIndex: i + 1, tool: call.tool, outcome, retry: retryAdvice(call) };
+  });
+  const completed = counts.succeeded + counts.no_results;
+  const outcome = completed === calls.length ? "completed" : completed > 0 ? "partial" : counts.unknown ? "unknown" : "failed";
+  return { outcome, counts, items } as const;
+}
 
 export type ScheduledAisaBudget =
   | { scheduled: false }
@@ -206,12 +259,14 @@ function withIds(input: Batch) {
   return input.calls.map((call, index) => ({ ...call, call_id: `c${index + 1}` }));
 }
 
-function byId(body: Record<string, unknown>) {
+function byId(body: Record<string, unknown>, duplicates?: Set<string>) {
   if (!Array.isArray(body.results)) throw new Error(`AIsa returned an invalid batch response. ${WRITE_UNKNOWN}`);
   const results = new Map<string, Record<string, unknown>>();
   for (const item of body.results) {
     const entry = record(item);
-    if (typeof entry?.call_id === "string") results.set(entry.call_id, entry);
+    if (typeof entry?.call_id !== "string") continue;
+    if (results.has(entry.call_id)) duplicates?.add(entry.call_id);
+    results.set(entry.call_id, entry);
   }
   return results;
 }
@@ -822,8 +877,8 @@ export function aisaTools(
       inputSchema: batch,
       toModelOutput: externalOutput<RunResult>({
         session, folder: "aisa",
-        inline: (output) => output.ok ? toolOutput.json({ untrusted: true, ...output }) : toolOutput.errorText(JSON.stringify(output)),
-        metadata: ({ ok, spentMicros, billedMicros }) => ({ ok, spentMicros, billedMicros }),
+        inline: (output) => output.ok || output.report?.outcome === "partial" ? toolOutput.json({ untrusted: true, ...output }) : toolOutput.errorText(JSON.stringify(output)),
+        metadata: ({ ok, spentMicros, billedMicros, report }) => ({ ok, spentMicros, billedMicros, report }),
         summarize: ({ calls = [] }) => {
           const previewChars = Math.min(240, Math.floor(1_200 / Math.max(1, calls.length)));
           return { calls: calls.map((call) => call.ok
@@ -977,9 +1032,12 @@ export function aisaTools(
         }
 
         let conversationSettled = false;
-        async function finish(output: RunResult, unknown: UnknownCallRef[] = [], unbounded = 0, unknownCharges = unknown.length) {
+        async function finish(result: Omit<RunResult, "ok" | "report"> & { calls: RunCall[] }, unknown: UnknownCallRef[] = [], unbounded = 0, unknownCharges = unknown.length) {
           const knownCharge = unknownCharges === 0;
-          const outcome = unknown.length ? "unknown" : output.ok ? output.calls?.some(c => !c.ok) ? "partial" : "completed" : "failed";
+          const report = batchReport(result.calls);
+          const output = { ...result, ok: report.outcome === "completed", report };
+          const executed = result.calls.filter(call => call.ok).length;
+          const outcome = unknown.length ? "unknown" : executed === result.calls.length ? "completed" : executed ? "partial" : "failed";
           captureProductEvent("waka_paid_call_finished", agentActor(ctx.session.auth.current, ctx.session.id + ":" + ctx.callId), {
             outcome, charge_known: knownCharge, cost_band: knownCharge ? priceBand(usd(output.billedMicros ?? 0)) : undefined,
             approved: !!ctx.approval,
@@ -1028,13 +1086,16 @@ export function aisaTools(
               unknownCount: input.calls.length,
             });
           }
+          const message = ("message" in result ? result.message : undefined) ?? (isUnknown ? WRITE_UNKNOWN : CALL_FAILED);
+          const calls = input.calls.map(({ tool }, index) => ({ tool: tool.replaceAll(apiKey, "[redacted]"), itemIndex: index + 1, ok: false as const, error, message }));
           return finish(
-            { ok: false, error, spentMicros: isUnknown ? total : 0, billedMicros: 0, message: ("message" in result ? result.message : undefined) ?? (isUnknown ? WRITE_UNKNOWN : CALL_FAILED) },
+            { error, calls, spentMicros: isUnknown ? total : 0, billedMicros: 0, message },
             isUnknown ? refs : [],
             unboundedInc,
           );
         }
-        const results = byId(result.body);
+        const duplicates = new Set<string>();
+        const results = byId(result.body, duplicates);
         let budgetMicros = 0;
         let billedMicros = 0;
         let unknownQuotedMicros = 0;
@@ -1043,21 +1104,22 @@ export function aisaTools(
         let missingUnbounded = false;
         const settled = withIds(input).map((call, index): RunCall => {
           const response = results.get(call.call_id);
-          const reported = micros(response?.customer_cost_micros_usd);
-          if (reported !== null) billedMicros += reported;
-          budgetMicros += reported ?? (!response || response.successful === true ? quoted[index].micros : 0);
-          if (!response) {
+          if (!response || duplicates.has(call.call_id) || typeof response.successful !== "boolean") {
+            budgetMicros += quoted[index].micros;
             unknownCount += 1;
             unknownQuotedMicros += quoted[index].micros;
             missingUnknownRefs.push(refs[index]);
             if (!quoted[index].priceIsCeiling) missingUnbounded = true;
             return { tool: call.tool, ok: false, error: "unknown", message: WRITE_UNKNOWN };
           }
-          if (response.successful !== true) return { ok: false, ...itemFailure(call, index, response.error, apiKey) };
-          if (reported === null) {
+          const reported = micros(response.customer_cost_micros_usd);
+          if (reported !== null) billedMicros += reported;
+          budgetMicros += reported ?? (response.successful ? quoted[index].micros : 0);
+          if (response.successful === true && reported === null) {
             unknownCount += 1;
             unknownQuotedMicros += quoted[index].micros;
           }
+          if (!response.successful) return { ok: false, ...itemFailure(call, index, response.error, apiKey) };
           return { tool: call.tool, ok: true, costUsd: usd(reported ?? quoted[index].micros), data: response.data ?? null, next_calls: response.next_calls };
         });
         if (unknownCount > 0) {
@@ -1083,7 +1145,7 @@ export function aisaTools(
         if (settledCharge && process.env.VERCEL) waitUntil(settledCharge);
         try {
           const output = await finish(
-            { ok: settled.some((item) => item.ok), calls: settled, spentMicros: budgetMicros, billedMicros },
+            { calls: settled, spentMicros: budgetMicros, billedMicros },
             missingUnknownRefs,
             missingUnbounded ? 1 : 0,
             unknownCount,

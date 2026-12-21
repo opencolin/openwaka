@@ -2,12 +2,14 @@
 id: aisa-web-data
 title: Dados da web em tempo real e chamadas pagas da AIsa
 summary: A Waka busca na web por conta própria e usa chamadas pagas da AIsa para dados em tempo real (empresas, preços, redes sociais, finanças) e para gerar imagens ou vídeos, informando o preço antes.
-source: 53793d7b5789
+source: eb031a8bb28f
 ---
 
 ## O que faz
 
 A Waka pode buscar na web pública e ler páginas públicas por conta própria. Para informações mais aprofundadas ou estruturadas, ela usa a AIsa, um catálogo integrado de serviços pagos de dados em tempo real: notícias, clima, produtos, preços e marketplaces, empresas e pessoas, SEO, finanças e ações, e redes sociais. A AIsa também oferece serviços pagos de geração, como imagens e vídeos curtos. A Waka cita as fontes com exatidão e diz o que não conseguiu verificar.
+
+Ao fazer várias consultas, o Waka informa o que encontrou em cada uma e quais resultados não conseguiu verificar. Um resultado vazio significa que o serviço concluiu a consulta sem encontrar correspondências. Se algumas consultas falharem, você ainda recebe os outros resultados. O Waka indica quais consultas podem ser repetidas depois de corrigir os dados, recuperar o acesso, adicionar saldo ou aguardar o fim do limite temporário de solicitações. Se o serviço enviar respostas conflitantes para uma consulta ou omitir seu estado, o valor cotado conta para o orçamento enquanto a cobrança real permanece sem confirmação. O Waka bloqueia uma nova tentativa paga na mesma conversa ou na mesma execução agendada com orçamento.
 
 ## Disponibilidade e pré-requisitos
 
