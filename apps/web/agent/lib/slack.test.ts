@@ -12,6 +12,8 @@ import { slackContinuationToken, type SlackChannelState } from "eve/channels/sla
 
 import { invalidateSlackConnections, resolveSlackBotToken } from "../../lib/slack-connection";
 import slack from "../channels/slack";
+import { turnModel, type TurnModel } from "./model-selection";
+import { slackModelFooter } from "./slack-follow";
 import {
   currentSlackReply,
   trackSlackReply,
@@ -1981,7 +1983,8 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
   const { SessionKey } = requireEve("#context/keys.js");
   const { emptySessionView } = requireEve("#protocol/session-projection/fold.js");
 
-  const runReply = async (value: string) => {
+  const reactions: [string, unknown][] = [];
+  const runReply = async (value: string, model?: TurnModel) => {
     const posts: unknown[] = [];
     const view = emptySessionView();
     const slackThreadId = slackContinuationToken({ channelId: "DDM11", threadTs: "1700.40" });
@@ -1989,7 +1992,7 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
       authenticator: "waka-slack",
       principalType: "user",
       principalId: replyUserId,
-      attributes: { orgId: replyOrgId, userId: replyUserId, memberId: member.id, slackUserId: "UREPLY1", slackTeamId: replyTeamId, slackThreadId },
+      attributes: { orgId: replyOrgId, userId: replyUserId, memberId: member.id, slackUserId: "UREPLY1", slackTeamId: replyTeamId, slackThreadId, slackMessageTs: "1700.42" },
     };
     const session = { id: randomUUID(), auth: { initiator: auth, current: auth }, turn: { id: "turn-1" } };
     const context = new ContextContainer();
@@ -2002,7 +2005,13 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
         channelId: "DDM11",
         threadTs: "1700.40",
         teamId: replyTeamId,
-        request: async () => ({ ok: true }),
+        request: async (op: string, body: unknown) => {
+          if (op.startsWith("reactions.")) {
+            reactions.push([op, body]);
+            if (model?.command === "deep") throw new Error("missing_scope");
+          }
+          return { ok: true };
+        },
       },
       thread: {
         async post(input: unknown) { posts.push(input); return { id: "m1" }; },
@@ -2010,15 +2019,33 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
         async startTyping() {},
       },
     };
-    await contextStorage.run(context, () =>
-      adapter["content.completed"](
+    await contextStorage.run(context, async () => {
+      if (model) {
+        await adapter["turn.started"]({ type: "turn.started", data: { turnId: "turn-1", cause: { deliveryId: "d1" } } }, ctx);
+        turnModel.update(() => ({ ...model, turnId: "turn-1" }));
+        for (const runId of ["r1", "r2"]) await adapter["model.started"]({ type: "model.started", data: { runId } }, ctx);
+      }
+      await adapter["content.completed"](
         { type: "content.completed", data: { kind: "text", phase: "reply", runId: "r1", value }, scope: { turnId: "turn-1" } },
         ctx,
-      ),
-    );
+      );
+      if (model) await adapter["turn.settled"]({ type: "turn.settled", data: { turnId: "turn-1", outcome: "completed" } }, ctx);
+    });
     return posts;
   };
 
+  const fast: TurnModel = { modelId: "anthropic/claude-haiku-5.5", command: "fast", commandApplied: true,
+    internal: true, locale: "en", displayName: "Claude Haiku 5.5" };
+  assert.deepEqual(await runReply("Report", fast), ["Report\n\n_⚡ Fast reply · Claude Haiku 5.5_"]);
+  const deep: TurnModel = { ...fast, command: "deep", modelId: "openai/gpt-6.3-astra", displayName: "GPT-6.3 Astra", locale: "zh" };
+  assert.deepEqual(await runReply("报告", deep), ["报告\n\n_🧠 深度回复 · GPT-6.3 Astra_"]);
+  assert.match(slackModelFooter({ ...fast, locale: "pt-BR" }), /Resposta rápida/);
+  assert.match(slackModelFooter({ ...deep, locale: "de" }), /Ausführliche Antwort/);
+  for (const inactive of [{ ...fast, internal: false }, { ...fast, commandApplied: false }]) {
+    assert.deepEqual(await runReply("Report", inactive), ["Report"]);
+  }
+  assert.deepEqual(reactions, ["zap", "brain"].flatMap(name => ["reactions.add", "reactions.remove"].map(op =>
+    [op, { channel: "DDM11", timestamp: "1700.42", name }])));
   // 1. Plain reply with bare @U ID wraps it as <@U...> before posting markdown.
   const plainPosts = await runReply("Here is the pass. @U0C9FQPDK3L, tell me what to cross-check.");
   assert.deepEqual(plainPosts, ["Here is the pass. <@U0C9FQPDK3L>, tell me what to cross-check."]);

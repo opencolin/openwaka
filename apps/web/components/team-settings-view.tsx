@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { ImageUp, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ModelSettingsSection } from "@/components/model-picker";
 import { OrgAvatar } from "@/components/org-avatar";
 import { PageHeader, PageLoadError } from "@/components/page-header";
 import { SettingRow, SettingsSection, settingsPanel } from "@/components/settings-panel";
@@ -501,6 +502,8 @@ export function TeamSettingsView() {
           </SettingRow>
         </div>
       </SettingsSection>
+
+      <ModelSettingsSection key={organizationId} orgId={organizationId} />
 
       {isAdmin ? (
         <SettingsSection title={t("teamSectionDanger")}>

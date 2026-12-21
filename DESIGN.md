@@ -121,6 +121,7 @@ Charts use `--chart-1` to `--chart-5`; the billing credit bar uses `--credit-1` 
 ## Layout Patterns
 
 - **Shell** ([`shell.tsx`](apps/web/components/shell.tsx)): a 248px sidebar on the left. At the top, the Waka mark, "Waka" and the current team (opens the team switcher); then the main navigation (Chat, Chat apps, Scheduled tasks, Integrations, Docs, Skills); at the bottom the account menu and the settings button, with a dismissible **Set up Waka** card above them (a `rounded-xl` white panel: title, `done/total` count, a 4px progress bar in the accent) while the member has not linked a chat app ([`setup-card.tsx`](apps/web/components/setup-card.tsx)). In settings the sidebar becomes the settings list (Team, Members, Billing when enabled, Profile) with "Back to Waka" on top. There is no top bar on desktop; on narrow screens a bar holding only the navigation toggle appears and the sidebar becomes a drawer.
+- **Model picker** ([`ModelPicker`](apps/web/components/model-picker.tsx)) uses the shared Select in settings rows and Slack channel dialogs. Show the inherited choice first and tier labels only in the open list. Members see shared settings as text.
 - **Slack card** (`/channels`): show the active account scope beside the workspace details. Admins change it with the shared `Switch` primitive. Members see the same status without a control.
 - **Content area**: max width 1040px, 48px from the top. Docs list 976px; settings, Chat apps and integration pages 896px; Chat 768px.
 - **Page header**: title 26px semibold, primary action at the top right.

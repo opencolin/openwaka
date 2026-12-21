@@ -31,6 +31,8 @@ Which tools are available (web data, connectors, team MCP servers) depends on wh
 
 ## How to use it
 
+You can [choose a model](model-selection.md) for everyday chats or add `!fast` or `!deep` to one request.
+
 Write to Waka the way you would write to a colleague. It replies in the language of your latest message. If one source lacks a fact, Waka tries other sources it can read. If a gap remains, it tells you what it found and where it looked. After a review it can offer a concrete next step, such as drafting the follow-up email or updating the tracking sheet. You decide whether to make those changes.
 
 Waka keeps two kinds of space apart:

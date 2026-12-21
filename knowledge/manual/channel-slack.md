@@ -13,23 +13,25 @@ ownerDoc: docs/channels.md
 
 ## What it does
 
-Full members can DM Waka, @mention it in channels it has joined or reply in threads it follows. Waka reads the thread and keeps a separate session for each person.
+DM Waka, mention it in a joined channel or reply in a followed thread. Waka reads the thread but keeps each person’s conversation separate.
 
 A top-level @mention can include up to 20 messages from the past 24 hours (15 per minute on some installations). Ask about older messages, threads and files, including images. Waka can flag limits.
 
-Waka introduces itself in new channels and lists connected tools in verified internal channels with team accounts enabled. Auto uses the inviter’s language, then an admin’s, then English. Greetings, waves to new members, DM `help`, `!stop` and `!mute` are free. Channel `help` is a normal request.
+Waka greets new channels and lists team tools in verified internal channels with team accounts on. Auto follows the inviter’s language, then an admin’s, then English. Greetings, waves, DM `help`, `!stop` and `!mute` are free. Channel `help` is a regular request.
 
 ## Availability and prerequisites
 
 - Chat apps shows availability. Slack is available on openwaka.com.
-- Only team admins with Slack installation rights can connect Slack. Admins can disconnect it. Members see the status.
+- Team admins with Slack installation rights can connect Slack. Admins can disconnect it. Members see its status.
 - Each team links to one Slack workspace and vice versa.
 - No code needed. Waka matches your verified Slack email to a team account. Otherwise a full member’s first DM or @mention creates a Slack-only membership.
 - Older apps may need an admin to reconnect for greetings, waves, the Agent badge, DM starters, live status and the Stop button.
 
 ## How to use it
 
-1. Admins can ask in web chat or choose **Add to Slack** in Chat apps. Approve in the same browser within 10 minutes. Ask Waka who your admins are.
+Admins can set a [channel model](model-selection.md). Try `!fast` or `!deep` for one reply.
+
+1. Admins can ask in web chat or choose **Add to Slack** in Chat apps. Approve in the same browser within 10 minutes.
 2. Use /invite @Waka in each channel. DMs need no invitation.
 3. Full workspace members on the team can press **Stop** or send `!stop` to stop a thread’s latest reply. Only you can stop replies in your DM. Waka names who stopped it. Scheduled runs continue.
 4. Waka follows threads for 7 days after each post, file or greeting. Reply without @Waka. In a channel thread, `!mute` pauses automatic replies for 7 days. Mention Waka to resume sooner. Earlier messages still provide context.

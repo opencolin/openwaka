@@ -48,7 +48,7 @@ What members can do, and what is reserved for admins:
 - Integrations: everyone can add private accounts that only they can use. Only admins add or manage team accounts and custom MCP servers.
 - Docs: the creator of a Doc or an admin can rename it, delete it or change who can see it.
 - Skills: only admins add, import, edit, turn on or off, or delete team skills, and turn built-in skills on or off.
-- Team: members can view the settings. Only admins change them, transfer admin or delete the team.
+- Team lets everyone choose their [personal model](model-selection.md). Only admins change shared settings, transfer admin or delete the team.
 - Members: everyone sees the list. Only admins invite people, manage invitations and the invite link, change roles and remove people.
 - Billing: everyone sees the balance and the current plan, and members can ask an admin for more credits. Only admins change the plan, buy credits, set up automatic top-ups and see invoices.
 - Profile: always your own; each person edits only their own profile.

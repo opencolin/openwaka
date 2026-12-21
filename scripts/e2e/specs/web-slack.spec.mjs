@@ -78,6 +78,7 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
   const uploads = [];
   const outbound = [];
   const modelRequests = [];
+  const reactions = [];
   const senderLookups = [];
   const profiles = {
     [memberId]: { display_name: "Amber", real_name: "Amber Member", email: user.email },
@@ -97,6 +98,7 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
   let replyAttempts = 0;
   let rejectReplies = false;
   async function handleRequest(req, res) {
+    if (req.url === "/favicon.ico") return res.writeHead(204).end();
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const body = Buffer.concat(chunks).toString();
@@ -160,6 +162,16 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
     if (operation !== "upload-pdf" && req.headers.authorization !== `Bearer ${token}`) {
       unexpected.push({ operation, unauthorized: true });
       return json({ ok: false, error: "invalid_auth" });
+    }
+    if (operation === "conversations.list") {
+      return json({ ok: true, channels: [
+        { id: channel, name: "internal", is_member: true, is_private: false, is_shared: false },
+        { id: shared, name: "partners", is_member: true, is_private: false, is_shared: true, is_ext_shared: true },
+      ] });
+    }
+    if (operation === "reactions.add" || operation === "reactions.remove") {
+      reactions.push([operation, fields.channel, fields.timestamp, fields.name]);
+      return json({ ok: true });
     }
     if (operation === "files.getUploadURLExternal") {
       uploads.push({ filename: fields.filename });
@@ -238,6 +250,7 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
     const env = {
       ...fake.env, SLACK_API_URL: origin + "/api/", WAKA_E2E_GATEWAY_ORIGIN: origin,
       WAKA_FLAG_SLACK_EXTERNAL_UX: team.id,
+      WAKA_MODEL_FAST_CONTEXT_TOKENS: "200000",
       WAKA_MODEL: modelId, WAKA_BILLING: "1", WAKA_CREDIT_MARKUP: "1.25",
       AI_GATEWAY_API_KEY: "test-gateway-key",
       WAKA_E2E_BASE_SANDBOX: "1",
@@ -515,12 +528,15 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
 
     // A new Doc from a shared room must be team-only until the requester approves the DM.
     const sharedTs = `${slackBase + 32}.000100`;
-    await receive({ type: "app_mention", channel: shared, user: memberId, text: `<@${botId}> #e2e new Slack Doc`, ts: sharedTs });
+    await receive({ type: "app_mention", channel: shared, user: memberId, text: `<@${botId}> !fast #e2e new Slack Doc`, ts: sharedTs });
     const review = await waitFor(() => find("waka_ext_review_post"), { timeout: 120_000, message: "Slack Doc review DM" });
     const sharedInput = userTexts(JSON.parse(modelRequests.at(-1))).at(-1);
     t.assert.ok(sharedInput.includes(sender(memberId, false)));
     t.assert.doesNotMatch(sharedInput, /email:|@example\.test/);
-    t.assert.equal(review.channel, memberId);
+    // Slack opens a DM by user ID, then enables the controls on the returned DM channel.
+    t.assert.ok(outbound.some(item => item.operation === "chat.postMessage" && item.channel === memberId && item.ts === review.ts));
+    t.assert.deepEqual([review.operation, review.channel], ["chat.update", dm]);
+    t.assert.doesNotMatch(JSON.stringify(review), /Claude Haiku|⚡/);
     t.assert.match(review.text, /Anyone with the link/);
     const reviewBlocks = typeof review.blocks === "string" ? JSON.parse(review.blocks) : review.blocks;
     const approve = reviewBlocks.find(block => block.type === "actions").elements[0];
@@ -537,6 +553,7 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
     }) }).toString(), "application/x-www-form-urlencoded");
     const published = await waitFor(() => outbound.find(message => message.channel === shared), { message: "approved Slack Doc" });
     t.assert.equal(published.thread_ts, sharedTs);
+    t.assert.doesNotMatch(JSON.stringify(published), /Claude Haiku|⚡/);
     t.assert.ok(published.markdown_text.includes("/p/" + draft.id));
     t.assert.deepEqual(await t.query("SELECT visibility FROM doc WHERE id = $1", [draft.id]), [{ visibility: "public" }]);
 
@@ -545,13 +562,41 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
       const before = outbound.length;
       await receive({ type: "app_mention", channel: room, user: memberId, text: `<@${botId}> What did Blue say?`,
         ts: `${slackBase + 33}.000300`, thread_ts: `${slackBase + 33}.000100` });
-      await waitFor(() => outbound.slice(before).some(message => message.channel === memberId && JSON.stringify(message).includes("waka_ext_review_post")),
+      await waitFor(() => outbound.slice(before).some(message => message.channel === dm && JSON.stringify(message).includes("waka_ext_review_post")),
         { message: `${room} reply delivered for review despite a missing profile` });
       const restricted = userTexts(JSON.parse(modelRequests.at(-1))).join("\n");
       t.assert.ok(restricted.includes(sender(memberId, false)) && restricted.includes(sender(outsiderId, false)));
       t.assert.ok(restricted.includes("<sender>\ntype: user\nid: UUNAVAILABLE\n</sender>") && restricted.includes("Another note"));
       t.assert.doesNotMatch(restricted, /email:|@example\.test/);
     }
+
+    // The channel must see the exact decision made by the dynamic model for this signed message.
+    const fastTs = `${slackBase + 40}.000100`;
+    await mention(memberId, "!fast Summarize the discussion", fastTs);
+    const fast = await waitForReply("Claude Haiku 5.5");
+    t.assert.equal(fast.thread_ts, fastTs);
+    await waitFor(() => reactions.length === 2, { message: "temporary Slack model reaction" });
+    t.assert.deepEqual(reactions, [
+      ["reactions.add", channel, fastTs, "zap"],
+      ["reactions.remove", channel, fastTs, "zap"],
+    ]);
+
+    // Model choices are independent of the Slack Connect posting permissions rollout.
+    await slackCard.getByRole("link", { name: "Manage channels" }).click();
+    const internal = bots.getByRole("row").filter({ hasText: "internal" });
+    await internal.getByRole("button", { name: "Edit" }).click({ timeout: 60_000 });
+    const dialog = bots.getByRole("dialog");
+    t.assert.equal(await dialog.getByText("Who can prompt").count(), 0);
+    await dialog.getByRole("combobox", { name: "Default model" }).click();
+    await bots.getByRole("option", { name: "Gemini 4 Neon", exact: true }).click();
+    await dialog.getByRole("button", { name: "Apply" }).click();
+    const save = bots.waitForResponse(r => r.url().endsWith(path + "/channels") && r.request().method() === "PATCH");
+    await bots.getByRole("button", { name: "Save changes" }).click();
+    t.assert.equal((await save).status(), 200);
+    await bots.reload();
+    await internal.getByText("Gemini 4 Neon").waitFor();
+    await t.screenshot(bots, "slack-channel-model", { caption: "An admin can set an internal channel model without enabling external posting controls." });
+    await bots.goto(web.url + "/channels");
 
     // Uninstalling the app in Slack disconnects it from the team.
     await receive({ type: "app_uninstalled" });

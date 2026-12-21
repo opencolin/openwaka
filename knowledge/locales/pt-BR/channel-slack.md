@@ -2,7 +2,7 @@
 id: channel-slack
 title: A Waka no Slack
 summary: Encontre canais do Slack, consulte mensagens e arquivos, publique novidades, responda em uma conversa específica e aprove DMs para colegas.
-source: 83380dfc7bb6
+source: e73cc4daba3b
 ---
 
 ## O que faz
@@ -22,6 +22,8 @@ Ao entrar em um canal, a Waka se apresenta com um resumo do que pode fazer (cone
 - Apps do Slack configurados antes de alguns recursos mais novos podem não tê-los até que um admin atualize as configurações do app no Slack (e reconecte o Slack para permissões adicionadas depois): a mensagem de apresentação quando a Waka é adicionada a um canal, a reação de aceno quando alguém entra em um canal e os recursos de agente do Slack (o selo Agent, os prompts iniciais nas DMs, o status em tempo real de execução e o botão Parar durante uma resposta). DMs, @menções e threads acompanhadas funcionam de qualquer forma.
 
 ## Como usar
+
+Admins podem definir o [modelo do canal](model-selection.md). Use `!fast` ou `!deep` para uma resposta.
 
 1. Como admin, peça à Waka no chat da web para conectar o Slack ou escolha **Adicionar ao Slack** em Apps de mensagens. Aprove no Slack em até 10 minutos no mesmo navegador. Se precisar, pergunte à Waka quem são os admins.
 2. Convide a Waka com `/invite @Waka` nos canais desejados. DMs dispensam o convite.

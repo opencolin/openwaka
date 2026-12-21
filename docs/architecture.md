@@ -174,7 +174,7 @@ Workbench pages are under [`app/(app)/(workbench)/`](<../apps/web/app/(app)/(wor
 | `/reminders`, `/reminders/{id}` | Scheduled tasks and their run history. |
 | `/pages` | Published Docs list. |
 | `/members` | Team members, roles, invitations. |
-| `/team` | Team settings (name, logo, agent name, time zone, invite link). |
+| `/team` | Team settings (name, logo, agent name, time zone, invite link and models). `/settings` redirects here. [Model settings GET/PATCH](../apps/web/app/api/orgs/%5BorgId%5D/model-settings/route.ts) allows members to set their own default and admins to set workspace and command defaults. [Channel models](channels.md#slack-connect-permissions) are managed in Chat apps. |
 | `/billing` | Credits, plan, top-ups, invoices. Returns 404 unless billing is on. |
 | `/account` | Your profile, language and time zone. |
 

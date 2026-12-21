@@ -2,7 +2,7 @@ import { defineAgent } from "eve";
 import { defineDynamic } from "eve/models";
 
 import { compactionThreshold } from "./lib/compaction";
-import { modelSelection, statedContextWindow } from "./lib/model-selection";
+import { modelSelection, resolveTurnModel, statedContextWindow, turnModel } from "./lib/model-selection";
 import { readSessionUsdLimit, sessionUsageReached } from "./lib/session-usage";
 import { currentTurnMark, readTurnLimits, turnLimitReached } from "./lib/turn-limits";
 
@@ -18,7 +18,12 @@ export default defineAgent({
   build: { externalDependencies: ["@sparticuz/chromium", "@fontsource-variable/noto-sans-sc", "playwright-core"] },
   // An AI Gateway model id (AI_GATEWAY_API_KEY locally, OIDC on Vercel), read at run time. WAKA_MODEL_CONTEXT_TOKENS
   // states its context window when the catalog recorded by the build does not list it.
-  model: defineDynamic(() => modelSelection(process.env)),
+  model: defineDynamic(async ctx => {
+    const decision = await resolveTurnModel(ctx, process.env);
+    const turnId = ctx.turn?.id;
+    if (turnId && turnModel.get()?.turnId !== turnId) turnModel.update(() => ({ ...decision, turnId }));
+    return modelSelection(process.env, decision);
+  }),
   ...(compactionAt !== undefined && { compaction: { threshold: compactionAt } }),
   limits: {
     sessionUsage: (usage) =>

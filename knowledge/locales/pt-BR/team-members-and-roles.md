@@ -2,7 +2,7 @@
 id: team-members-and-roles
 title: Membros da equipe e funções
 summary: Como consultar o e-mail ou ID do Slack de colegas, entrar numa equipe, convidar ou remover pessoas, gerenciar funções e trocar de equipe.
-source: 3a63e18e515e
+source: 983606522c8a
 ---
 
 ## O que faz
@@ -48,6 +48,6 @@ Com o e-mail configurado, a Waka envia cada convite. Caso contrário, o admin co
 ## Equívocos comuns
 
 - "Admins podem ler meus arquivos privados ou usar minhas contas privadas." Não. Os direitos de admin valem para as configurações da equipe e os recursos compartilhados, não para os seus arquivos privados, contas conectadas privadas ou memória pessoal.
-- "Membros não veem as configurações da equipe." Eles podem abrir a página "Equipe"; só admins podem alterá-la.
+- “Só admins podem usar a página Equipe.” Todos podem ver as configurações e escolher seu [modelo pessoal](model-selection.md).
 - "Sair de uma equipe apaga a equipe." Não. A equipe e os arquivos compartilhados continuam para todo mundo; só um admin pode excluir uma equipe, na página "Equipe".
 - "Desconectar o Slack remove os membros só do Slack." Não. Eles continuam na equipe até um admin removê-los.

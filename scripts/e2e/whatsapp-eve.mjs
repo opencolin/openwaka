@@ -88,8 +88,12 @@ try {
     WAKA_AGENT_TRACES_ENDPOINT: collector ? collector.origin + agentTracePath : "",
     WAKA_AGENT_TRACES_HEADERS: "Authorization=Bearer%20test-token",
     WAKA_TRACE_CONTENT: "",
-    // A 60k prompt budget on the fake catalog's 200k context window.
-    ...(fakeModel && { WAKA_COMPACTION_TOKENS: "300000" }),
+    // Keep the 60k prompt budget and 200k windows independent of other suites' cached catalogs.
+    ...(fakeModel && {
+      WAKA_MODEL_CONTEXT_TOKENS: "200000", WAKA_COMPACTION_TOKENS: "60000",
+      WAKA_MODEL_FAST: "google/gemini-3.8-flash", WAKA_MODEL_FAST_CONTEXT_TOKENS: "200000",
+      WAKA_MODEL_DEEP: "openai/gpt-6.3-astra", WAKA_MODEL_DEEP_CONTEXT_TOKENS: "200000",
+    }),
     WAKA_LOCAL_BLOB_DIR: join(work, "blobs"),
     S3_BUCKET_NAME: "",
     WAKA_S3_BUCKET_NAME: "",
@@ -135,12 +139,13 @@ try {
   {
     const calls0 = modelCalls().length;
     const sent0 = graph.replies().length;
-    const res = await post(webhook, body(LINKED, "Reply with exactly: PONG-LINKED"));
+    const res = await post(webhook, body(LINKED, (fakeModel ? "!fast " : "") + "Reply with exactly: PONG-LINKED"));
     const replies = await settle(() => graph.replies().slice(sent0).filter((r) => r.to === LINKED), 1);
     const calls = modelCalls().slice(calls0);
     log(`(a) webhook ${res.status}; replies ${JSON.stringify(replies.map((r) => r.text))}; model calls ${calls.length}`);
     check("(a) linked member: exactly one reply", replies.length === 1, `${replies.length} replies`);
     check("(a) linked member: reply comes from the model", /PONG-LINKED/.test(replies[0]?.text ?? ""), replies[0]?.text);
+    if (fakeModel) check("!fast selects the configured fast model", calls[0]?.modelId === serverEnv.WAKA_MODEL_FAST);
     check("(a) linked member: at least one model call", calls.length >= 1, `${calls.length} calls`);
   }
 
@@ -161,13 +166,14 @@ try {
   {
     const calls0 = modelCalls().length;
     const sent0 = graph.replies().length;
-    const delivery = body(LINKED, "Reply with exactly: PONG-ONCE");
+    const delivery = body(LINKED, (fakeModel ? "!deep " : "") + "Reply with exactly: PONG-ONCE");
     const first = await post(webhook, delivery);
     const second = await post(webhook, delivery);
     const replies = await settle(() => graph.replies().slice(sent0).filter((r) => r.to === LINKED), 1);
     const calls = modelCalls().slice(calls0);
     log(`(c) webhooks ${first.status}, ${second.status}; replies ${JSON.stringify(replies.map((r) => r.text))}; model calls ${calls.length}`);
     check("(c) duplicate delivery: exactly one reply", replies.length === 1 && /PONG-ONCE/.test(replies[0].text), JSON.stringify(replies));
+    if (fakeModel) check("!deep selects the configured deep model", calls[0]?.modelId === serverEnv.WAKA_MODEL_DEEP);
     check("(c) duplicate delivery: one turn's model calls", calls.length === 1, `${calls.length} calls`);
   }
 
@@ -185,6 +191,7 @@ try {
     const replies = read();
     const calls = modelCalls().slice(calls0);
     log(`(d) webhooks ${responses.map((r) => r.status).join(", ")}; replies ${JSON.stringify(replies.map((r) => r.text))}; model calls ${calls.length}`);
+    if (fakeModel) check("ordinary messages return to the default model", calls.length > 0 && calls.every(call => call.modelId === MODEL));
     check("(d) two texts together: each text is answered", answered(replies), JSON.stringify(replies));
     check("(d) two texts together: at most one reply per text", replies.length <= markers.length, JSON.stringify(replies));
   }

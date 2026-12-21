@@ -2,7 +2,7 @@
 id: console-overview
 title: O console da Waka
 summary: Um tour pelo console web da Waka: cada página da barra lateral e de "Configurações", em que idioma a Waka responde e quais configurações só os admins da equipe podem mudar.
-source: 14eed375d681
+source: 91a99de16205
 ---
 
 ## O que faz
@@ -42,7 +42,7 @@ O que os membros podem fazer e o que é reservado aos admins:
 - "Integrações": qualquer pessoa pode adicionar contas privadas que só ela usa. Só admins adicionam ou gerenciam contas da equipe e servidores MCP personalizados.
 - "Documentos": quem criou o Doc ou um admin pode renomear, excluir ou mudar quem pode vê-lo.
 - "Habilidades": só admins adicionam, importam, editam, ativam ou desativam e excluem habilidades da equipe, e ativam ou desativam habilidades nativas.
-- "Equipe": membros podem ver as configurações. Só admins as mudam, transferem a função de admin ou excluem a equipe.
+- Em Equipe, todos podem escolher o [modelo pessoal](model-selection.md). Só admins alteram configurações compartilhadas, transferem a função de admin ou excluem a equipe.
 - "Membros": todos veem a lista. Só admins convidam pessoas, gerenciam convites e o link de entrada, mudam funções e removem pessoas.
 - "Cobrança": todos veem o saldo e o plano atual, e membros podem pedir mais créditos a um admin. Só admins mudam o plano, compram créditos, configuram recargas automáticas e veem as faturas.
 - "Perfil": é sempre o seu; cada pessoa edita só o próprio perfil.

@@ -289,6 +289,7 @@ export const member = pgTable("member", {
   organizationId: text().notNull(),
   userId: text().notNull(),
   role: text().default("member").notNull(),
+  defaultModel: text(),
   createdAt: timestamp({ precision: 3 }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (table) => [
   foreignKey({
@@ -370,6 +371,10 @@ export const organization = pgTable("organization", {
   starterCreditsEligible: boolean().default(true).notNull(),
   replyLanguage: text(),
   wakaName: text(),
+  // Null inherits deployment settings. The two command fields also accept "default" to disable the override.
+  defaultModel: text(),
+  fastModel: text(),
+  deepModel: text(),
   stripeCustomerId: text(),
   // Null on legacy settings: no recorded consent to charge a card.
   autoTopUpMode: text({ enum: ["card", "reminder"] }),
@@ -545,6 +550,7 @@ export const slackChannelPolicy = pgTable("slack_channel_policy", {
   organizationId: text("organization_id").notNull().references(() => organization.id, { onUpdate: "cascade", onDelete: "cascade" }),
   slackTeamId: text("slack_team_id").notNull(),
   slackChannelId: text("slack_channel_id").notNull(),
+  defaultModel: text("default_model"),
   allowExternalPrompt: boolean("allow_external_prompt").notNull().default(false),
   threadReplyMode: text("thread_reply_mode").notNull().default("preview"),
   newPostsMode: text("new_posts_mode").notNull().default("preview"),

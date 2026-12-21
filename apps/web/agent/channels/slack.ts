@@ -88,9 +88,11 @@ import {
   reactToSlackMessage,
   slackTextControl,
   slackHelp,
+  slackModelFooter,
   SLACK_REFUSAL,
   slackTeamLocale,
 } from "../lib/slack-follow";
+import { parseModelCommand, turnModel } from "../lib/model-selection";
 import { buildSlackReplyPayload, linkifySlackMarkdown } from "../lib/slack-markdown";
 import { resolveSlackMember, resolveSlackSender } from "../lib/slack-member";
 import { claimPublicSlackRefusal, muteSlackThread, recordSlackInboundEvent, recordWakaSlackEcho, slackThreadActivity, unmuteSlackThread } from "../lib/slack-thread-cache";
@@ -105,6 +107,13 @@ function externalAuth(orgId: string, slackTeamId: string, slackUserId: string, s
   return { auth: memberAuth("waka-slack", { orgId, userId: null, memberId: null }, {
     slackTeamId, slackUserId, slackThreadId, slackExternalSender: "true", ...store?.batch, ...store?.budget,
   }) };
+}
+
+// Save only the command and exact trigger timestamp, never the surrounding thread text.
+function slackModelTrigger(message: SlackMessage, botUserId: string): Record<string, string> {
+  const text = stripSlackBotMention(message.text ?? "", botUserId).replace(/^([ \t]*)&gt;/gm, "$1>");
+  const command = parseModelCommand(text);
+  return command ? { slackMessageTs: message.ts, slackModelCommand: command } : {};
 }
 
 // A DM or @mention. Channel refusals stay private unless the team has public notices enabled.
@@ -157,7 +166,9 @@ async function authenticate(ctx: SlackInboundMessageContext, message: SlackMessa
   if (sender && "external" in sender && !ctx.edit && slackTeamId === connection.slackTeamId &&
       policy?.enabled && policy.workspaceAllowExternal && policy.allowExternalPrompt &&
       (await readSlackRoom(connection.botToken, channelId)).audience === "external") {
-    return withHistory(externalAuth(orgId, slackTeamId, userId, slackContinuationToken({ channelId, threadTs })));
+    const result = externalAuth(orgId, slackTeamId, userId, slackContinuationToken({ channelId, threadTs }));
+    Object.assign(result.auth.attributes, slackModelTrigger(message, connection.botUserId));
+    return withHistory(result);
   }
   const member = sender && "member" in sender ? sender.member : null;
   if (!member) {
@@ -192,6 +203,7 @@ async function authenticate(ctx: SlackInboundMessageContext, message: SlackMessa
     }
   }
   return withHistory({ auth: memberAuth("waka-slack", member, {
+    ...slackModelTrigger(message, connection.botUserId),
     ...(slackTeamId && { slackTeamId }), slackUserId: userId, slackThreadId: slackContinuationToken({ channelId, threadTs }),
   }) });
 }
@@ -254,6 +266,7 @@ async function followThread(ctx: SlackInboundMessageContext, message: SlackMessa
   if (activity === "mentioned" && !state?.active && !await followsSlackThread(connection, channelId, threadTs)) return null;
   return {
     auth: memberAuth("waka-slack", member, {
+      ...slackModelTrigger(message, connection.botUserId),
       ...(slackTeamId && { slackTeamId }), slackUserId: userId, slackThreadId: slackContinuationToken({ channelId, threadTs }),
       slackFollow: "true",
     }),
@@ -293,7 +306,12 @@ export const uploadDocPdf: SlackRenderHandler<"call.settled"> = async (event, ct
   await next();
 };
 
-type ReviewState = SlackChannelState & { wakaExternal?: boolean; wakaReviewId?: string };
+type ReviewState = SlackChannelState & {
+  wakaExternal?: boolean;
+  wakaReviewId?: string;
+  wakaModelReaction?: { timestamp: string; name: string };
+  wakaInternal?: boolean;
+};
 
 function externalTurn(ctx: { channel: { state: ReviewState } }) {
   return ctx.channel.state.wakaExternal;
@@ -328,8 +346,12 @@ async function needsReview(ctx: ChannelEventContext<SlackEventContext>, turnId?:
   const state = ctx.channel.state as ReviewState;
   state.wakaExternal ||= auth?.authenticator !== "waka-slack" ||
     auth.attributes.slackTeamId !== state.installationTeamId ||
-    auth.attributes.slackThreadId !== slackContinuationToken(ctx.channel.slack) ||
-    slackNeedsReview(await chatAudience({ current: auth }));
+    auth.attributes.slackThreadId !== slackContinuationToken(ctx.channel.slack);
+  if (!state.wakaExternal) {
+    const room = await chatAudience({ current: auth });
+    state.wakaInternal = teamAudience(room.audience);
+    state.wakaExternal = slackNeedsReview(room);
+  }
   const scope = memberScope({ current: auth });
   const activeTurn = turnId ?? ctx.session.turn.id;
   if (scope && ctx.session.id && activeTurn) {
@@ -460,6 +482,7 @@ const slack = slackChannel({
         const state = ctx.channel.state as ReviewState & SlackAgentSessionState;
         state.wakaExternal = false;
         state.wakaReviewId = undefined;
+        state.wakaModelReaction = undefined;
         await needsReview(ctx, event.data.turnId);
         state.wakaActiveTurnKey = await trackSlackReply(
           ctx.session.auth.current, slackContinuationToken(ctx.channel.slack), ctx.session.id, event.data.turnId,
@@ -699,6 +722,20 @@ const slack = slackChannel({
         }
         if (!externalTurn(ctx)) await uploadDocPdf(event, ctx, next);
       },
+      // The first model.started is the first point at which the turn's memoized decision exists.
+      async "model.started"(_event, ctx, next) {
+        const state = ctx.channel.state as ReviewState;
+        const timestamp = ctx.session.auth.current?.attributes.slackMessageTs;
+        if (!state.wakaModelReaction && !state.wakaExternal && state.wakaInternal && typeof timestamp === "string") {
+          const model = turnModel.get();
+          if (model?.turnId === ctx.session.turn.id && model.internal && model.commandApplied) {
+            const reaction = { timestamp, name: model.command === "fast" ? "zap" : "brain" };
+            state.wakaModelReaction = reaction;
+            await ctx.channel.slack.request("reactions.add", { channel: ctx.channel.slack.channelId, ...reaction }).catch(() => {});
+          }
+        }
+        await next();
+      },
       async "model.settled"(_event, ctx, next) {
         if (!externalTurn(ctx)) await next();
       },
@@ -733,7 +770,10 @@ const slack = slackChannel({
             if (turnId) (ctx.channel.state as ReviewState).wakaReviewId = await reviewSlackReply(ctx, turnId, data.value);
             return;
           }
-          const linkedValue = linkifySlackMarkdown(data.value);
+          const state = ctx.channel.state as ReviewState;
+          const model = state.wakaInternal && state.wakaModelReaction ? turnModel.get() : null;
+          const footer = model && model.turnId === (scope?.turnId ?? ctx.session.turn.id) ? slackModelFooter(model) : "";
+          const linkedValue = linkifySlackMarkdown(data.value) + footer;
           const tablePayload = buildSlackReplyPayload(linkedValue);
           await deliverFinalReply(
             "slack",
@@ -832,6 +872,11 @@ const slack = slackChannel({
           await ctx.channel.thread.startTyping();
           await ctx.channel.thread.post({ text: notice });
         } finally {
+          if (state.wakaModelReaction) {
+            const reaction = state.wakaModelReaction;
+            state.wakaModelReaction = undefined;
+            await ctx.channel.slack.request("reactions.remove", { channel: ctx.channel.slack.channelId, ...reaction }).catch(() => {});
+          }
           await finishSlackAgentSessionTurn({
             state,
             request: ctx.channel.slack.request,

@@ -460,8 +460,16 @@ function buildAuth(passwordSignIn: boolean) {
         // See schema.ts for the organization and member extension fields below.
         // Only /api/orgs/{orgId}/invite-link reads or writes inviteToken. Better Auth does not expose it.
         schema: {
+          member: {
+            additionalFields: {
+              defaultModel: { type: "string", required: false, input: false, returned: false },
+            },
+          },
           organization: {
             additionalFields: {
+              defaultModel: { type: "string", required: false, input: false, returned: false },
+              fastModel: { type: "string", required: false, input: false, returned: false },
+              deepModel: { type: "string", required: false, input: false, returned: false },
               starterCreditsEligible: { type: "boolean", required: false, input: false, returned: false },
               wakaName: { type: "string", required: false, input: true },
               replyLanguage: { type: "string", required: false, input: true },

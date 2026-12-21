@@ -25,8 +25,8 @@ The console opens on Chat (`/chat`). The sidebar has the main modules; Settings 
 
 Main modules:
 
-1. **Chat** (`/chat`): web chat with Waka for the current team.
-2. **Chat apps** (`/channels`): WhatsApp, Telegram and iMessage as this deployment has configured them, with each member's own link; the team's own Slack app, which an admin connects and disconnects here. Unconfigured apps show an admin setup hint.
+1. **Chat** (`/chat`): web chat for the current team, with `!fast` and `!deep` for one reply.
+2. **Chat apps** (`/channels`): WhatsApp, Telegram and iMessage as this deployment has configured them, with each member's own link; the team's own Slack app, which an admin connects and disconnects here. Admins can set models for joined Slack channels. Unconfigured apps show an admin setup hint.
 3. **Scheduled tasks** (`/reminders`, `/reminders/[reminderId]`): one-off and recurring tasks, as a list or a calendar. Create, edit, pause, resume, cancel (final), run now, and see run history.
 4. **Integrations** (`/connector`, `/connector/[service]`): catalog of connectors with team or personal accounts, plus custom MCP servers (`/connector/mcp/[id]`).
 5. **Docs** (`/docs`): the team's published documents, with search, filters and sharing. `/docs/[docId]` is the reader, which has no sidebar.
@@ -34,7 +34,7 @@ Main modules:
 
 Settings:
 
-- **Team** (`/team`): name, avatar, the agent's display name, delete team (admin).
+- **Team** (`/team`): all members can set their personal model. Admins manage the name, avatar, agent display name, workspace and command models, and team deletion.
 - **Members** (`/members`): members and pending invitations. Admins invite by email or share an invitation link, change roles and remove members; anyone can leave. Roles are admin and member.
 - **Billing** (`/billing`): credits, plan, top-ups. Exists only when billing is enabled on the deployment; otherwise the page is a 404 and the link is hidden.
 - **Profile** (`/account`): name, email, language, time zone, teams, sign out.

@@ -209,6 +209,7 @@ Member evals clear `AISA_API_KEY`, so the AIsa data tools are absent. Set `WAKA_
 
 ```bash
 pnpm e2e                         # every spec
+pnpm e2e web-model-picker --report # reload saved models and check the gateway ID for commands and ordinary replies
 pnpm e2e web-chat web-slack      # specs whose file name contains the text
 pnpm e2e --grep "schedule"       # tests whose name contains the text
 pnpm e2e web-smoke --list        # list tests without starting the stack
@@ -359,6 +360,8 @@ In a prepared Docker or Vercel workspace with the repository's `skills/` and `sc
 node scripts/e2e/whatsapp-eve.mjs               # real model through the AI Gateway
 node scripts/e2e/whatsapp-eve.mjs --fake-model  # local fake model, file delivery and agent trace search export
 ```
+
+The fake-model run also checks the Gateway model ID for `!fast`, `!deep` and the next ordinary messages.
 
 It creates a `waka_e2e_eve_*` database, starts a mock Meta Graph API and `next dev` in `apps/web`, seeds a team with a member linked to a Brazilian number, and signs Cloud API webhooks as Meta would. The real-model run needs `AI_GATEWAY_API_KEY` in the environment or `apps/web/.env.local`; `WAKA_E2E_MODEL` overrides the model (default `anthropic/claude-haiku-5.5`). Checks:
 

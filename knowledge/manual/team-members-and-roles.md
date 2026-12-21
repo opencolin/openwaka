@@ -54,6 +54,6 @@ If email is set up, Waka sends each invitation by email. Otherwise, the admin co
 ## Common misconceptions
 
 - "Admins can read my private files or use my private accounts." No. Admin rights cover team settings and shared resources, not your private files, private connected accounts or personal memory.
-- "Members can't see the team settings." They can open the Team page; only admins can change it.
+- “Only admins can use the Team page.” All members can view settings and choose their [personal model](model-selection.md).
 - "Leaving a team deletes the team." No. The team and its shared files stay for everyone else; only an admin can delete a team, from the Team page.
 - "Disconnecting Slack removes Slack-only members." No. They stay on the team until an admin removes them.
