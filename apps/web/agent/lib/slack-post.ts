@@ -2,6 +2,8 @@ import { resolveSlackChannelPolicy } from "../../lib/slack-channel-policy";
 import { slackConnectionForTeam } from "../../lib/slack-connection";
 import { joinedSlackChannels } from "../../lib/slack-joined-channels";
 import { chatAudience, slackReadAccess } from "./chat-audience";
+import { slackAttribution, slackSenderDetails } from "./slack-attribution";
+import { slackThreadTarget } from "./slack-auth";
 import { readSlackRoom, slackChannelHasMember, SLACK_VERIFICATION_MS, verifiedSlackAudience } from "./slack-channel-meta";
 import { postSlackChannelMessage, reviewSlackPost } from "./slack-external-review";
 import { deliverFinalReply } from "./final-reply";
@@ -26,7 +28,25 @@ function denied(error: string, message: string) {
 const missing = denied("not_in_channel", "Check the channel name and invite @Waka with /invite @Waka. For a private or shared channel, you must also belong to it.");
 const currentOnly = denied("current_channel_only", "External participants can post only in this channel with automatic new posts enabled.");
 const readChannelsOnly = denied("channel_required", "Specify a joined Slack channel to read. Direct messages and group DMs cannot be read.");
-const channelsOnly = denied("channel_required", "Choose a Slack channel for the new post. Direct messages and group DMs are not supported.");
+const channelsOnly = denied("channel_required", "Choose a Slack channel for the post. Direct messages and group DMs are not supported.");
+
+const SLACK_TS = /^\d+\.\d+$/;
+
+function parseSlackThread(value?: string): { threadTs?: string; channelId?: string } | undefined {
+  if (value === undefined) return {};
+  if (SLACK_TS.test(value)) return { threadTs: value };
+  if (!/^https:\/\//i.test(value)) return;
+  const url = URL.parse(value);
+  if (!url || url.username || url.password || url.port ||
+      !/^(?:[a-z0-9-]+\.)*slack\.com$/.test(url.hostname)) return;
+  const match = url.pathname.match(/^\/archives\/([CDG][A-Z0-9]+)\/p(\d{10,20})\/?$/);
+  if (!match) return;
+  const [, channelId, digits] = match;
+  // A reply link points to the child in the path and the root in the query.
+  const root = url.searchParams.get("thread_ts");
+  if (root !== null && !SLACK_TS.test(root)) return;
+  return { channelId, threadTs: root ?? digits.slice(0, -6) + "." + digits.slice(-6) };
+}
 
 export function resolveSlackPostTarget(auth: MemberAuth, channel?: string, signal?: AbortSignal) {
   return resolveSlackChannelTarget(auth, "post", channel, signal);
@@ -86,27 +106,46 @@ export async function resolveSlackChannelTarget(auth: MemberAuth, action: "read"
   };
 }
 
-export async function postToSlackChannel(auth: MemberAuth, text: string, channel: string | undefined, signal: AbortSignal, key: string) {
-  const target = await resolveSlackPostTarget(auth, channel, signal);
+export async function postToSlackChannel(
+  auth: MemberAuth, text: string, channel: string | undefined, signal: AbortSignal, key: string, threadTs?: string,
+) {
+  const thread = parseSlackThread(threadTs?.trim());
+  if (!thread) return denied("invalid_thread_ts", "Specify a valid Slack thread timestamp or Slack message link.");
+  const target = await resolveSlackPostTarget(auth, channel?.trim() || thread.channelId, signal);
   if (!target.ok) return target;
   const { channelId, channelName, connection, slackUserId } = target;
-  const label = channelName ? "#" + channelName : `<#${channelId}>`;
+  if (thread.channelId && thread.channelId !== channelId) {
+    return isExternalSlackSender(auth) ? currentOnly
+      : denied("thread_channel_mismatch", "The Slack link belongs to a different channel than the requested channel.");
+  }
+  const scope = memberScope(auth);
+  const slackThreadId = auth.current?.attributes.slackThreadId;
+  const current = typeof slackThreadId === "string" ? slackThreadTarget(slackThreadId) : undefined;
+  const resolvedThreadTs = thread.threadTs;
+  const remote = channelId !== current?.channelId || (resolvedThreadTs && resolvedThreadTs !== current.threadTs);
+  const sender = remote && scope?.userId ? await slackSenderDetails(scope.userId, text) : undefined;
+  if (sender) {
+    const footer = slackAttribution(sender);
+    text = text.trimEnd();
+    if (!text.endsWith(footer)) text += "\n\n" + footer;
+  }
+  const destination = { channelName, channel: channelName ? "#" + channelName : `<#${channelId}>`,
+    ...(resolvedThreadTs ? { threadTs: resolvedThreadTs } : {}) };
   signal.throwIfAborted();
   if (target.review) {
-    const scope = memberScope(auth);
     if (!scope?.userId || !scope.memberId) return currentOnly;
     const id = await reviewSlackPost({
       orgId: scope.orgId, memberId: scope.memberId, userId: scope.userId, slackUserId,
       channelId, connectionId: connection.id, teamId: connection.slackTeamId,
-    }, connection.botToken, text).catch(() => undefined);
+    }, connection.botToken, text, resolvedThreadTs).catch(() => undefined);
     if (!id) return denied("slack_preview_failed", "Could not send the DM preview. Nothing was posted to the channel.");
-    return { ok: true, status: "pending_review", channelName, channel: label,
+    return { ok: true, status: "pending_review", ...destination,
       message: "Sent a preview to your DM for review before posting to the channel." };
   }
   try {
-    const ts = await deliverFinalReply("slack", () => postSlackChannelMessage(connection.botToken, channelId, text, signal),
+    const ts = await deliverFinalReply("slack", () => postSlackChannelMessage(connection.botToken, channelId, text, signal, resolvedThreadTs),
       undefined, agentActor(auth.current, key));
-    return { ok: true, status: "posted", channelName, channel: label, ts };
+    return { ok: true, status: "posted", ...destination, ts };
   } catch {
     return denied("slack_send_failed", "Delivery could not be confirmed. Check the channel before posting again.");
   }

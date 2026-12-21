@@ -17,7 +17,7 @@ Each team has shared space and each member has private space.
 
 Private to you (teammates and admins cannot open it):
 
-- Slack channel posts and approvals are visible there. Only you can approve your requests. Muting a thread keeps its history. Waka asks before relaying DM replies.
+- Slack posts and approval cards are visible in their channel. For other channels or threads, Waka adds your name if available. Only you can approve your requests. Muting keeps history. DM relays need approval.
 - Files, accounts, tasks and personal memory. Only one-to-one chats use personal memory.
 
 Shared with the whole team:

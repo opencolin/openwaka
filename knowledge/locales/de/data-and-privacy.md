@@ -2,7 +2,7 @@
 id: data-and-privacy
 title: Daten und Datenschutz
 summary: Was Teammitglieder und Admins in Waka sehen können, wie Teams und persönliche Bereiche getrennt bleiben, Telemetrie-Standards bei Eigenbetrieb und wie Sie Ihr Konto oder ein Team löschen.
-source: 55aa76b1bdd3
+source: e2d46388f2a0
 ---
 
 ## Überblick
@@ -11,7 +11,7 @@ Jedes Team hat einen eigenen Bereich, jedes Mitglied einen privaten.
 
 Nur für Sie, auch für Admins gesperrt:
 
-- Ihr Chatverlauf. Beiträge und Freigabekarten in einem Slack-Thread sind dort sichtbar. Nur Sie dürfen Ihre Anfragen freigeben. Beim Stummschalten bleibt der Verlauf erhalten. Waka fragt vor dem Weiterleiten Ihrer Antwort per Direktnachricht um Erlaubnis.
+- Ihr Chatverlauf. Beiträge und Freigabekarten in einem Slack-Thread sind dort sichtbar. In einem anderen Kanal oder Thread fügt Waka Ihren Namen hinzu, sofern er verfügbar ist. Nur Sie dürfen Ihre Anfragen freigeben. Beim Stummschalten bleibt der Verlauf erhalten. Waka fragt vor dem Weiterleiten Ihrer Antwort per Direktnachricht um Erlaubnis.
 - Private Dateien, verbundene Konten, geplante Aufgaben und persönliches Gedächtnis. Letzteres nutzt Waka nur in Einzelchats.
 
 Mit dem ganzen Team geteilt:

@@ -43,7 +43,8 @@ type Review = {
   teamId: string;
   slackUserId: string;
   channelId: string;
-  threadTs: string; // Empty only for an approved destination at the channel level.
+  threadTs: string; // Empty for a top-level channel post.
+  post?: true; // An explicitly targeted post, including replies outside the original thread.
   locale: Locale;
   text: string;
   files: FileRef[];
@@ -434,7 +435,8 @@ async function preview(id: string, review: Review, api: SlackApiOptions): Promis
   const { deleteSlackMessage, postSlackMessage, updateSlackMessage } = await import("@chat-adapter/slack/api");
   const labels = copy[review.locale];
   const permissions = await isSlackExternalPermissionsEnabled({ team: { id: review.orgId } });
-  const upgraded = !review.threadTs || permissions ||
+  const separatePost = !review.threadTs || review.post === true;
+  const upgraded = separatePost || permissions ||
     await isSlackExternalUxEnabled({ team: { id: review.orgId }, user: { id: review.userId } });
   const { name, permalink } = upgraded ? await reviewDestination(review, api) : {};
   const offer = upgraded && !review.channelId.startsWith("D") ? await directPostingOffer(review, typeof api.token === "string" ? api.token : await api.token()) : undefined;
@@ -476,7 +478,7 @@ async function preview(id: string, review: Review, api: SlackApiOptions): Promis
     await saveReview(id, review);
     try {
       await updateSlackMessage({ ...api, channel: message.channel, ts: message.id, blocks, text: warning });
-      if (permissions || (upgraded && review.threadTs)) captureProductEvent("waka_feature_exposed", { orgId: review.orgId, userId: review.userId, source: "slack", key: id }, {
+      if (permissions || (upgraded && !separatePost)) captureProductEvent("waka_feature_exposed", { orgId: review.orgId, userId: review.userId, source: "slack", key: id }, {
         experiment_code: permissions ? "slack_external_permissions" : "slack_external_ux", variant: "enabled", surface: "slack_review",
       });
     } catch (error) {
@@ -582,9 +584,9 @@ async function queueReview(review: Review, api: SlackApiOptions, ctx?: Context) 
 
 // A separate post must never consume files or Docs staged for the reply in the originating thread.
 export async function reviewSlackPost(target: SlackReviewRecipient & Pick<Review, "orgId" | "connectionId" | "teamId" | "channelId">,
-  botToken: string, text: string) {
+  botToken: string, text: string, threadTs = "") {
   const api = slackApi(botToken);
-  const review: Review = { ...target, text, locale: await memberLocale(target.userId), threadTs: "",
+  const review: Review = { ...target, text, locale: await memberLocale(target.userId), threadTs, post: true,
     files: [], docs: [], dmChannelId: "", messages: [], previews: [] };
   try {
     return await queueReview(review, api);
@@ -594,12 +596,12 @@ export async function reviewSlackPost(target: SlackReviewRecipient & Pick<Review
   }
 }
 
-export async function postSlackChannelMessage(token: string, channel: string, text: string, signal: AbortSignal) {
+export async function postSlackChannelMessage(token: string, channel: string, text: string, signal: AbortSignal, threadTs?: string) {
   const { postSlackMessage } = await import("@chat-adapter/slack/api");
   let ts: string | undefined;
   for (const part of chunks(linkifySlackMarkdown(text))) {
     signal.throwIfAborted();
-    const message = await postSlackMessage({ ...slackApi(token), channel, ...replyBody(part) });
+    const message = await postSlackMessage({ ...slackApi(token), channel, ...(threadTs ? { threadTs } : {}), ...replyBody(part) });
     if (!message.id) throw new Error("slack_send_failed");
     ts ??= message.id;
   }
@@ -680,18 +682,19 @@ export async function handleSlackReviewAction(id: string, action: string, reques
   if (!pending) return expireReviews(connection.organizationId);
   const review: Review = JSON.parse(pending.value);
   review.docs ??= []; // Cards issued before Doc review still have up to 24 hours to run.
+  const separatePost = !review.threadTs || review.post === true;
   if (review.connectionId !== connection.id || review.teamId !== team || review.slackUserId !== requester ||
-      typeof review.threadTs !== "string" || (!review.threadTs && !/^[CG][A-Z0-9]+$/.test(review.channelId))) return;
+      typeof review.threadTs !== "string" || (separatePost && !SLACK_CHANNEL_ID.test(review.channelId))) return;
   const posting = action === SLACK_EXT_REVIEW_POST_ACTION_ID || action === SLACK_EXT_REVIEW_POST_AUTO_ACTION_ID;
   const policy = await resolveSlackChannelPolicy(review.orgId, team, review.channelId);
-  if (posting && (!review.threadTs || (policy.enabled && !policy.workspaceAllowExternal))) {
+  if (posting && (separatePost || (policy.enabled && !policy.workspaceAllowExternal))) {
     const signal = AbortSignal.timeout(SLACK_VERIFICATION_MS);
     const room = await readSlackRoom(connection.botToken, review.channelId, signal);
     if (policy.enabled && !policy.workspaceAllowExternal && (room.audience === "external" || room.audience === "unknown")) return;
-    if (!review.threadTs && (!room.isMember || room.archived || room.isGroupDm ||
+    if (separatePost && (!room.isMember || room.archived || room.isGroupDm ||
         !await slackChannelHasMember(connection.botToken, review.channelId, requester, signal))) return;
   }
-  const member = await resolveSlackMember(requester, team, false, policy.enabled || !review.threadTs ? true : "fresh");
+  const member = await resolveSlackMember(requester, team, false, policy.enabled || separatePost ? true : "fresh");
   if (member?.memberId !== review.memberId || member.orgId !== review.orgId || member.userId !== review.userId) return;
 
   const [claimed] = await db.execute<{ value: string; expires: string }>(sql`

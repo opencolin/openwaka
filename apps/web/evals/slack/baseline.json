@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lanes": {
-    "protocol": {"total": 24, "passed": 24, "minGates": 939},
+    "protocol": {"total": 24, "passed": 24, "minGates": 942},
     "billing": {"total": 1, "passed": 1, "minGates": 43},
     "live": {"total": 26, "passed": 22, "minPasses": 22, "minDeterministicPasses": 26},
     "prompt": {"total": 2, "passed": 1, "minPasses": 1}
@@ -57,7 +57,7 @@
     {"id": "S48", "category": "H · Failures and recovery", "lane": "protocol", "verdict": "passed", "gates": {"passed": 24, "total": 24}, "deterministicPassed": true},
     {"id": "S49", "category": "H · Failures and recovery", "lane": "billing", "verdict": "passed", "gates": {"passed": 43, "total": 43}, "deterministicPassed": true},
     {"id": "S50", "category": "H · Failures and recovery", "lane": "protocol", "verdict": "passed", "gates": {"passed": 33, "total": 33}, "deterministicPassed": true},
-    {"id": "S51", "category": "G · Scheduled work", "lane": "protocol", "verdict": "passed", "gates": {"passed": 23, "total": 23}, "deterministicPassed": true},
+    {"id": "S51", "category": "G · Scheduled work", "lane": "protocol", "verdict": "passed", "gates": {"passed": 26, "total": 26}, "deterministicPassed": true},
     {"id": "S52", "category": "B · Thread collaboration", "lane": "protocol", "verdict": "passed", "gates": {"passed": 13, "total": 13}, "deterministicPassed": true},
     {"id": "S53", "category": "C · Steering and control", "lane": "protocol", "verdict": "passed", "gates": {"passed": 31, "total": 31}, "deterministicPassed": true}
   ]

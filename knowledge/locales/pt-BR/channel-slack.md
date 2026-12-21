@@ -1,8 +1,8 @@
 ---
 id: channel-slack
 title: A Waka no Slack
-summary: Liste canais do Slack, consulte mensagens e arquivos, publique novidades e aprove DMs para colegas.
-source: af713df10a81
+summary: Encontre canais do Slack, consulte mensagens e arquivos, publique novidades, responda em uma conversa específica e aprove DMs para colegas.
+source: 83380dfc7bb6
 ---
 
 ## O que faz
@@ -28,7 +28,7 @@ Ao entrar em um canal, a Waka se apresenta com um resumo do que pode fazer (cone
 3. Membros plenos do workspace que fazem parte da equipe podem clicar em **Parar** ou enviar apenas `!stop` para interromper a resposta mais recente em andamento na thread. Na sua DM, só você pode fazer isso. A Waka informa quem interrompeu a resposta. As tarefas agendadas continuam.
 4. Por 7 dias após cada mensagem, arquivo ou saudação da Waka, você pode responder na thread sem mencionar a Waka. Membros plenos podem enviar `!mute` na thread de um canal para pausar respostas automáticas por 7 dias. Uma nova menção a @Waka por um membro retoma as respostas com o histórico da conversa. Os dois comandos são gratuitos.
 5. Confira suas DMs para aprovar ou entrar. Por padrão, as respostas e os [resultados agendados](scheduled-tasks.md) voltam à thread ou DM de origem.
-6. Em uma DM ou canal, peça “Publique este resumo em #vendas” ou “Crie uma nova mensagem neste canal”. A Waka precisa estar no canal. Se for privado ou compartilhado, você também precisa participar. Pessoas externas só podem pedir novas mensagens no canal atual com publicação automática ativada.
+6. Em uma DM ou canal, peça “Publique este resumo em #vendas” ou cole o link de uma mensagem do Slack e peça “Responda nesta conversa”. Ao publicar em outro canal ou em outra conversa, a Waka inclui seu nome, se disponível. Se precisar de aprovação, confira a conversa de destino e o rascunho na sua DM antes de aprovar. A Waka precisa estar no canal. Se for privado ou compartilhado, você também precisa participar. Pessoas externas só podem publicar no canal atual se a publicação automática de novas mensagens estiver ativada.
 7. Pergunte “De quais canais você participa?” ou peça “Resuma o canal #vendas todos os dias”. Em conversas internas verificadas do Slack, tarefas podem ler mensagens e arquivos do canal de destino. Para listar ou consultar outros canais dos quais a Waka participa, quem criou a tarefa precisa ser um membro verificado do workspace e pertencer aos canais privados ou compartilhados. Em uma DM, indique o canal. Tarefas nunca leem DMs individuais ou em grupo.
 8. Tente “Envie o resumo para a Ana por DM”. Confira o destinatário e a prévia antes de aprovar. Se houver nomes iguais, especifique o nome de usuário. A Waka inclui seu nome ao escrever a outro membro pleno do mesmo workspace. Você também pode enviar para si. Em salas externas, com convidados ou não verificadas, só é possível consultar o canal atual em uma conversa interativa, sem buscar canais ou enviar DMs a colegas. A Waka não pode consultar outras DMs. Se receber uma DM de um colega pela Waka, peça que ela envie sua resposta de volta. Você aprova antes do envio.
 

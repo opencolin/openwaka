@@ -13,8 +13,18 @@ export default defineEval<typeof config>({
       f.script = (_, i) => i === 0 ? [{ toolName: "post_to_slack_channel", input: { channel: "#private", text: "Monthly totals" } }] : "Posted.";
       const sent = await begin(f, "Post Monthly totals in #private.");
       const root = sent.posts.find(m => m.channel === f.rooms.private);
-      f.check(root?.text === "Monthly totals" && !root.thread_ts && !!await f.cache("follow", root.channel, root.ts), "new post starts a followed thread");
+      f.check(root?.text === "Monthly totals\n\n_From Alice Chen via Waka_" && !root.thread_ts &&
+        !!await f.cache("follow", root.channel, root.ts), "attributed new post starts a followed thread");
       f.check(sent.posts.some(m => m.channel === f.rooms.room && m.thread_ts === sent.root && m.text === "Posted."), "confirmation stays in the original thread");
+
+      const link = `https://team.slack.com/archives/${f.rooms.private}/p${root?.ts.replace(".", "")}`;
+      const next = f.models.length;
+      f.script = (_, i) => i === next ? [{ toolName: "post_to_slack_channel", input: { threadTs: link, text: "Totals confirmed." } }] : "Replied.";
+      const reply = await begin(f, "#e2e Reply to " + link + " with Totals confirmed.", { channel: f.rooms.dm });
+      const replies = reply.posts.filter(m => m.channel === f.rooms.private);
+      f.check(replies.length === 1 && replies[0].thread_ts === root?.ts &&
+        replies[0].text === "Totals confirmed.\n\n_From Alice Chen via Waka_", "DM request replies once in the linked channel thread");
+      f.check(reply.posts.some(m => m.channel === f.rooms.dm && m.text === "Replied."), "thread confirmation returns to the DM");
 
       for (const name of ["room", "connect"] as const) {
         const channel = f.rooms[name], title = "Digest for " + name;
