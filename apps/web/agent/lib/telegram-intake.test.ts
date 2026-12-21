@@ -8,9 +8,11 @@ import { storeTelegramConnectCallback, setConnectCallbackDeliveryForTests } from
 import type { TelegramMessage } from "eve/channels/telegram";
 
 import { telegramAuth } from "./telegram-auth";
-import sendFile from "../tools/send_file";
+import { fileSender } from "../tools/send_file";
 import { telegramIntake } from "./telegram-intake";
 import { linkedWelcome } from "./chat-link-copy";
+
+const sendFile = fileSender();
 
 const message: TelegramMessage = {
   chat: { type: "private", id: "998877001" },

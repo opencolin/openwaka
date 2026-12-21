@@ -26,11 +26,13 @@ import { workspaceBlobStore } from "../../lib/api/blob-runtime";
 import { languageInstruction } from "../instructions/language";
 import { reminderTools } from "../tools/reminders";
 import reportProblem from "../tools/report_problem";
-import sendFile from "../tools/send_file";
+import { fileSender } from "../tools/send_file";
 import { dispatchDueReminders } from "./scheduled-run";
 import { requireMember } from "./tool-support";
 import { deliveryTurnEvents, settleWebScheduledRun } from "./web-scheduled";
 import { memberAuth } from "./whatsapp-auth";
+
+const sendFile = fileSender();
 
 const orgId = randomUUID();
 const userId = randomUUID();

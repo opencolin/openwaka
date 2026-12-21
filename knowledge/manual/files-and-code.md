@@ -45,6 +45,7 @@ You can send attachments in web chat, WhatsApp, Telegram, iMessage and Slack. In
 
 - On openwaka.com, removing a member immediately stops their open chats from opening files.
 - On openwaka.com, Waka can find files by name and search inside common text files of up to about 250 KB each. For a large folder, narrow the search by subfolder, filename or file type.
+- If Waka sends the same file more than once while answering one request, you receive one copy. A revised file can still arrive under the same name.
 - Sent files can be up to 25 MB. In web chat you get a download link only you can open, and images and videos also show in the reply; WhatsApp, Telegram, iMessage and Slack receive an attachment. Files are never sent automatically. A private download does not publish a team Doc. Ask separately if you want to share it. If an earlier upload was edited, use a new filename to attach the original again.
 - Web reading covers public HTTP and HTTPS pages only, not pages behind a sign-in. Long pages are cut off after about 50 KB.
 - Only team admins can change the team's skills, even though they are stored with the team files.
