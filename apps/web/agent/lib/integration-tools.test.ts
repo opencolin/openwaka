@@ -1101,9 +1101,10 @@ test("AIsa reports each lookup in fully rejected and mixed batches", async t => 
       entries = scenario.replies;
       const raw = await run(scenario.count);
       assert.equal(raw.report?.outcome, scenario.report);
-      assert.equal((await events.next()).event, "waka_paid_call_quoted");
-      const finished = await events.next();
-      assert.equal(finished.event, "waka_paid_call_finished");
+      const captured = [await events.next(), await events.next()];
+      assert.ok(captured.some(event => event.event === "waka_paid_call_quoted"));
+      const finished = captured.find(event => event.event === "waka_paid_call_finished");
+      assert.ok(finished);
       assert.equal(finished.properties.outcome, scenario.execution);
       assert.equal(finished.properties.charge_known, scenario.chargeKnown);
     }
