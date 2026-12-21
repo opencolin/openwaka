@@ -2,21 +2,24 @@
 id: data-and-privacy
 title: Daten und Datenschutz
 summary: Was Teammitglieder und Admins in Waka sehen können, wie Teams und persönliche Bereiche getrennt bleiben, Telemetrie-Standards bei Eigenbetrieb und wie Sie Ihr Konto oder ein Team löschen.
-source: 55aa76b1bdd3
+source: 05b99d50ee1f
 ---
 
 ## Überblick
 
 Jedes Team hat einen eigenen Bereich, jedes Mitglied einen privaten.
 
+In [Slack](channel-slack.md)-Kanälen und Gruppennachrichten kann Waka standardmäßig frühere Nachrichten und Werkzeugergebnisse für Antworten an andere Teammitglieder im selben Thread nutzen. Beiträge und Freigabekarten in einem Slack-Thread sind dort sichtbar. In einem anderen Kanal oder Thread fügt Waka Ihren Namen hinzu, sofern er verfügbar ist. Nur Sie dürfen Ihre Anfragen freigeben. Beim Stummschalten bleibt der Verlauf erhalten. Waka fragt vor dem Weiterleiten Ihrer Antwort per Direktnachricht um Erlaubnis.
+
 Nur für Sie, auch für Admins gesperrt:
 
-- Ihr Chatverlauf. Beiträge und Freigabekarten in einem Slack-Thread sind dort sichtbar. Nur Sie dürfen Ihre Anfragen freigeben. Beim Stummschalten bleibt der Verlauf erhalten. Waka fragt vor dem Weiterleiten Ihrer Antwort per Direktnachricht um Erlaubnis.
+- Ihr Verlauf in Einzelchats.
 - Private Dateien, verbundene Konten, geplante Aufgaben und persönliches Gedächtnis. Letzteres nutzt Waka nur in Einzelchats.
 
 Mit dem ganzen Team geteilt:
 
 - Dateien, Skills, Konten, geplante Aufgaben und Gedächtnis des Teams. Waka kann das Team-Gedächtnis in jedem internen Chat lesen.
+- Das Team teilt [Anweisungen für den Arbeitsbereich und Markenkit](personalization-and-brand-kit.md). Persönliche Wünsche gehören in einen privaten Chat.
 - Neue Docs sind auch bei Slack-Prüfung teamintern. Veröffentlicht ein Autor oder Admin sie, etwa per Slack-Button, kann jeder mit dem Link sie lesen.
 - Unter Mitglieder sehen Sie Name, E-Mail, Rolle, Beitrittsdatum und Verknüpfungen mit WhatsApp, Telegram oder iMessage (nur ja oder nein, nie Nummer oder Benutzername).
 - In verifizierten internen Chats und geplanten Aufgaben zeigt das [Verzeichnis](team-members-and-roles.md) Namen, E-Mail-Adressen und Slack-IDs an, auch von Vollmitgliedern des Slack-Workspaces, die Waka noch nicht beigetreten sind.
@@ -29,7 +32,7 @@ Für den gehosteten Dienst gilt die Datenschutzerklärung auf openwaka.com. Bei 
 
 Bei aktivierter Produktanalyse erfasst Waka pro Team die Nutzung von Funktionen, Freigaben, Zustellergebnisse und Zahlungsschritte. Diese Ereignisse enthalten Kategorien, Anzahlen und Zeitangaben, aber keine Chattexte, Dateinamen oder Zugangsdaten. Das Abschalten der Agentenprotokollierung allein deaktiviert die Produktanalyse nicht. Bei Sammelfreigaben zählt die Auswahl auch dann, wenn die Zustellung scheitert. Bei vertraulichen Notizen kann Waka Speicherort und Leserkreis bestätigen, ohne den Inhalt zu wiederholen.
 
-Wenn Sie über eine Google-Anzeige kommen, können Sie die Erfolgsmessung ablehnen und Waka weiter nutzen. Wenn Sie zustimmen, kann Waka Ihre Registrierung, Ihr neues Abo und Ihre manuellen Guthabenkäufe bis zu 90 Tage lang dieser Anzeige zuordnen.
+Wenn Sie über eine Anzeige von Google oder Meta kommen, nennt der Hinweis die Plattform. Sie können die Erfolgsmessung ablehnen und Waka weiter nutzen. Wenn Sie zustimmen, kann Waka Ihre Registrierung, Ihr neues Abo und Ihre manuellen Guthabenkäufe bis zu 90 Tage lang dieser Anzeige zuordnen.
 
 ## Verwendung
 

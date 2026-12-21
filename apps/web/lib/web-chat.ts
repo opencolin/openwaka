@@ -1,6 +1,7 @@
 import { offeredBudget } from "./aisa-choices";
-import { isApprovalOptionPair, parseTypedApprovalDecision } from "./approval-copy";
+import { APPROVAL_COPY, isApprovalOptionPair, localizeApprovalOptionLabel, parseTypedApprovalDecision } from "./approval-copy";
 import { webBatchCard } from "./batch-selection";
+import type { Locale } from "./locale";
 
 /**
  * The hidden first message the chat page sends when a member's web conversation is empty. The web channel
@@ -183,6 +184,14 @@ export function parseApprovalCardContent(body: string): ApprovalCardContent {
   return { intro, heading, details };
 }
 
+/** Keep live and reloaded continuation prompts in the same numbered format as other binary approvals. */
+export function usageLimitText(options: readonly { id: string; label: string }[], locale: Locale) {
+  return [
+    APPROVAL_COPY[locale].usageLimitPrompt,
+    ...options.map((option, i) => `${i + 1}. ${localizeApprovalOptionLabel(option, locale, "budget")}`),
+  ].join("\n");
+}
+
 function isConfirmationPair(labels: readonly string[]): boolean {
   return isApprovalOptionPair(labels);
 }
@@ -295,7 +304,8 @@ export function matchTypedPromptOption(text: string, options: readonly ChatPromp
     if (byIndex) return byIndex.label;
   }
   if (options[1]?.budget || isApprovalOptionPair(options.map((option) => option.label))) {
-    const decision = parseTypedApprovalDecision(trimmed);
+    const stop = Object.values(APPROVAL_COPY).some(copy => options.at(-1)?.label === copy.stop);
+    const decision = parseTypedApprovalDecision(trimmed, stop ? "budget" : "approval");
     if (decision === "approve") return options[0]!.label;
     if (decision === "deny") return options.at(-1)!.label;
   }

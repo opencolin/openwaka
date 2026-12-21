@@ -1408,8 +1408,8 @@
       "description": "Explore the Waka partner program. Estimate commissions on Team plans and top-ups, see how to refer a client by email and check payout rules."
     }
   },
-  "GoogleAdsConsent": {
-    "text": "May Waka save this ad click in a cookie and use PostHog to match your sign-up and purchases to Google Ads for 90 days?",
+  "AdConsent": {
+    "text": "May Waka save this ad click in a cookie and use PostHog to match your sign-up and purchases to {platform} for up to 90 days?",
     "privacy": "Privacy policy",
     "decline": "Decline",
     "allow": "Allow"

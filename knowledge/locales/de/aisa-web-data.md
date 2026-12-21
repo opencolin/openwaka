@@ -2,12 +2,14 @@
 id: aisa-web-data
 title: Aktuelle Webdaten und kostenpflichtige AIsa-Aufrufe
 summary: Waka sucht selbst im Web und nutzt kostenpflichtige AIsa-Aufrufe für Live-Daten zu Unternehmen, Preisen, Social Media und Finanzen und zum Erstellen von Bildern und Videos, mit Preis vorab.
-source: 35a0e7c0891c
+source: eb031a8bb28f
 ---
 
 ## Überblick
 
 Waka kann selbst im öffentlichen Web suchen und öffentliche Seiten lesen. Für tiefere oder strukturierte Informationen nutzt er AIsa, einen eingebauten Katalog kostenpflichtiger Live-Datendienste: Nachrichten, Wetter, Produkte, Preise und Marktplätze, Unternehmen und Personen, SEO, Finanzen und Aktien sowie Social Media. AIsa bietet außerdem kostenpflichtige Dienste zum Erstellen von Inhalten, etwa Bilder und kurze Videos. Waka zitiert Quellen genau und sagt, was er nicht prüfen konnte.
+
+Bei mehreren Abfragen zeigt Waka für jede einzelne, was der Dienst gefunden hat und wo sich das Ergebnis nicht bestätigen lässt. Ein leeres Ergebnis bedeutet, dass der Dienst die Abfrage abgeschlossen und keine Treffer gefunden hat. Schlagen einzelne Abfragen fehl, bleiben die übrigen Ergebnisse verfügbar. Waka gibt an, welche Abfragen Sie nach einer Korrektur der Eingabe, nach Wiederherstellung des Zugriffs, mit neuem Guthaben oder nach Ablauf einer vorübergehenden Anfragebegrenzung wiederholen können. Liefert der Dienst widersprüchliche Antworten zu einer Abfrage oder fehlt ihr Status, zählt der Angebotspreis zum Budget. Die tatsächlichen Kosten bleiben unbestätigt. Waka sperrt einen erneuten kostenpflichtigen Versuch im selben Chat oder im selben geplanten Lauf mit Budget.
 
 ## Verfügbarkeit und Voraussetzungen
 
@@ -27,13 +29,13 @@ Das Budget gilt sieben Tage lang nur für Sie in dieser Unterhaltung oder diesem
 
 ## Grenzen
 
-- Waka kann nur Aufrufe ausführen, die er in derselben Anfrage veranschlagt hat, mit genau denselben Eingaben.
+- Waka kann nur Aufrufe ausführen, die er in derselben Anfrage veranschlagt hat, mit genau denselben Eingaben. Schlägt eine neue Preisanfrage für dieselbe Abfrage fehl, muss Waka vor der Ausführung erneut einen Preis einholen.
 - Ein Stapel enthält höchstens 20 Aufrufe.
 - Gibt es für eine Abfrage keine Preisobergrenze, warnt die Freigabekarte vor möglichen Mehrkosten, auch bei einer Schätzung von null.
 - Geplante Aufgaben können Freigaben nicht sofort beantworten. Standardmäßig wird eine Abfrage, die den Lauf über 0,30 US-Dollar bringen würde, in einem geplanten Lauf abgelehnt, es sei denn, Sie geben beim Erstellen oder Bearbeiten der Aufgabe vorab ein AIsa-Datenbudget pro Lauf frei. Ein Budget von 0,00 US-Dollar für die Aufgabe blockiert kostenpflichtige oder unbegrenzte Abfragen.
 - Ist die Abrechnung aktiv, lehnt Waka eine Abfrage ab, deren Kostenschätzung höher ist als das verbleibende Guthaben des Teams, und sagt Ihnen, dass das Team nicht genug Guthaben hat. Erreicht das Guthaben null, kann Waka keine Anfragen mehr annehmen, bis Guthaben aufgeladen wird. Admins erhalten einen Link zur Seite Abrechnung, andere Mitglieder werden gebeten, sich an einen Admin zu wenden.
 - Läuft ein kostenpflichtiger Aufruf in ein Zeitlimit, kann er trotzdem gelaufen und abgebucht worden sein. Im Chat und in geplanten Läufen mit Budget blockiert Waka eine Wiederholung desselben Aufrufs mit Zeitüberschreitung und pausiert weitere kostenpflichtige Aufrufe nach zwei unbegrenzten Stapeln mit Zeitüberschreitung im selben Lauf.
-- Lehnt der Datendienst einen Aufruf ab, sagt Waka, dass er nicht prüfen konnte, statt zu raten.
+- Lehnt ein Dienst eine Abfrage oder eine Preisanfrage ab, kann Waka den Grund nennen, sofern der Dienst eine Erklärung liefert, die Waka weitergeben darf. Andernfalls teilt Waka Ihnen mit, was sich nicht prüfen ließ.
 
 ## Häufige Irrtümer
 

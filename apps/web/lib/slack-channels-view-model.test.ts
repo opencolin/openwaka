@@ -206,6 +206,14 @@ describe("isPermissiveDelta", () => {
 });
 
 describe("computePendingPatch", () => {
+  it("sends only the model for joined internal and external channels even with posting controls off", () => {
+    const drafts = buildDraftPolicies(SAMPLE_RESPONSE.channels);
+    const defaultModel = "google/gemini-4-neon";
+    for (const id of ["C_INT_1", "C_EXT_2"]) drafts[id].defaultModel = defaultModel;
+    const { payload } = computePendingPatch({ ...SAMPLE_RESPONSE, externalPermissionsEnabled: false }, true, drafts);
+    assert.deepEqual(payload, { updates: [{ channelId: "C_EXT_2", defaultModel }, { channelId: "C_INT_1", defaultModel }] });
+  });
+
   it("returns zero changes when drafts match baseline", () => {
     const drafts = buildDraftPolicies(SAMPLE_RESPONSE.channels);
     const result = computePendingPatch(SAMPLE_RESPONSE, true, drafts);

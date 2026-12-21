@@ -1,10 +1,8 @@
-import { db } from "@waka/db";
-
-import { inferApprovalLocale } from "../../lib/approval-copy";
-import { isLocale, type Locale } from "../../lib/locale";
+import type { Locale } from "../../lib/locale";
 import { liveInternalSlackChat } from "./chat-audience";
 import { deliverFinalReply } from "./final-reply";
 import { agentActor } from "./product-events";
+import { slackAttribution, slackLabel, slackSenderDetails } from "./slack-attribution";
 import { SLACK_VERIFICATION_MS } from "./slack-channel-meta";
 import { postSlackChannelMessage } from "./slack-external-review";
 import type { SlackUser } from "./slack-member";
@@ -13,10 +11,10 @@ import { fetchSlackDirectory, slackContact, type SlackContact } from "./team-dir
 import type { MemberAuth } from "./tool-support";
 
 const copy = {
-  en: { question: (name: string) => `Send a Slack DM to ${name}?`, recipient: "Recipient: ", from: (name: string) => `_From ${name} via Waka_` },
-  zh: { question: (name: string) => `给 ${name} 发送 Slack 私信吗？`, recipient: "收件人：", from: (name: string) => `_由 ${name} 通过 Waka 发送_` },
-  "pt-BR": { question: (name: string) => `Enviar uma mensagem direta para ${name} no Slack?`, recipient: "Destinatário: ", from: (name: string) => `_De ${name} via Waka_` },
-  de: { question: (name: string) => `Nachricht an ${name} über Slack senden?`, recipient: "Empfänger: ", from: (name: string) => `_Von ${name} über Waka_` },
+  en: { question: (name: string) => `Send a Slack DM to ${name}?`, recipient: "Recipient: " },
+  zh: { question: (name: string) => `给 ${name} 发送 Slack 私信吗？`, recipient: "收件人：" },
+  "pt-BR": { question: (name: string) => `Enviar uma mensagem direta para ${name} no Slack?`, recipient: "Destinatário: " },
+  de: { question: (name: string) => `Nachricht an ${name} über Slack senden?`, recipient: "Empfänger: " },
 };
 
 export type SlackDm = {
@@ -35,12 +33,8 @@ type Input = { recipient: string; text: string };
 const unavailable = "Choose an active full member of this Slack workspace by name, handle, email or mention.";
 const changed = "The approved Slack DM changed. Request a new approval.";
 
-function label(value?: string) {
-  return value?.replace(/[<>\r\n\t]/g, " ").trim().slice(0, 100);
-}
-
 function name(person: SlackContact) {
-  return label(person.slackDisplayName) || label(person.slackRealName) || label(person.slackHandle);
+  return slackLabel(person.slackDisplayName) || slackLabel(person.slackRealName) || slackLabel(person.slackHandle);
 }
 
 function withHandle(display: string, handle?: string) {
@@ -58,7 +52,7 @@ async function directoryRecipient(botToken: string, team: string, requested: str
   const found = directory.users.filter(person => matches(person, requested));
   if (!found.length) throw new Error(unavailable);
   if (found.length > 1) {
-    const names = found.slice(0, 10).map(person => withHandle(name(person) ?? "Teammate", label(person.slackHandle)));
+    const names = found.slice(0, 10).map(person => withHandle(name(person) ?? "Teammate", slackLabel(person.slackHandle)));
     throw new Error(`Several teammates match: ${names.join(", ")}. Ask which person to message.`);
   }
   return found[0].slackUserId;
@@ -87,21 +81,17 @@ async function verifyDm(auth: MemberAuth, input: Input, pinned?: SlackDm, signal
 export async function prepareSlackDm(auth: MemberAuth, input: Input, pinned?: SlackDm): Promise<SlackDm> {
   const { chat, person, recipientName } = await verifyDm(auth, input, pinned);
   if (pinned) return pinned;
-  const sender = await db.query.user.findFirst({
-    where: { id: chat.userId }, columns: { name: true, locale: true },
-  }).catch(() => null);
-  const senderName = label(sender?.name);
-  if (!senderName) throw new Error("Could not verify your name for the Slack DM.");
+  const sender = await slackSenderDetails(chat.userId, input.text);
+  if (!sender) throw new Error("Could not verify your name for the Slack DM.");
   return {
-    connectionId: chat.connection.id, senderSlackUserId: chat.slackUserId, senderName,
-    recipientSlackUserId: person.slackUserId, recipientName, handle: label(person.slackHandle),
-    locale: inferApprovalLocale(input.text, isLocale(sender?.locale) ? sender.locale : "en"),
+    connectionId: chat.connection.id, senderSlackUserId: chat.slackUserId, ...sender,
+    recipientSlackUserId: person.slackUserId, recipientName, handle: slackLabel(person.slackHandle),
     requested: input.recipient, body: input.text,
   };
 }
 
 function deliveredText(dm: SlackDm) {
-  return dm.senderSlackUserId === dm.recipientSlackUserId ? dm.body : copy[dm.locale].from(dm.senderName) + "\n\n" + dm.body;
+  return dm.senderSlackUserId === dm.recipientSlackUserId ? dm.body : slackAttribution(dm) + "\n\n" + dm.body;
 }
 
 export function slackDmPrompt(dm: SlackDm) {

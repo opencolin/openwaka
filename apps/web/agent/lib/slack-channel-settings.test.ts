@@ -61,7 +61,7 @@ test("an admin lists joined channels and changes one after approval", async t =>
   const listed = await f.list({}, { session: f.session });
   const channels = listed.externalChannels as { id: string; threadReplyMode: string }[];
   assert.deepEqual(channels.map(c => [c.id, c.threadReplyMode]), [["CACME", "preview"]]);
-  assert.deepEqual(listed.otherChannels, [{ id: "CGENERAL", name: "general" }]);
+  assert.deepEqual(listed.otherChannels, [{ id: "CGENERAL", name: "general", defaultModel: null }]);
   const internal = await f.approval.request({ session: f.session, callId: "internal", toolInput: { channel: "general", threadReplyMode: "auto" } });
   assert.match(String((internal as { reason: string }).reason), /no people from outside the team, so the setting does not apply/);
   await assert.rejects(f.update({ channel: "CGENERAL", threadReplyMode: "auto" }, { session: f.session, callId: "i2", approval: {} }), /does not apply/);
@@ -115,14 +115,33 @@ test("replies cannot go back to review while outside people may ask Waka in the 
   assert.deepEqual([posts.threadReplyMode, posts.newPostsMode], ["auto", "auto"]);
 });
 
-test("members, other chats and teams without the rollout cannot use the settings tools", async t => {
+test("only admins in direct chats can configure Slack, and posting controls require the rollout", async t => {
   const f = await setup(t, "member");
   await assert.rejects(f.list({}, { session: f.session }), /Only team admins/);
   await db.update(tables.member).set({ role: "admin" }).where(eq(tables.member.id, f.memberId));
   process.env.WAKA_FLAG_SLACK_EXTERNAL_PERMISSIONS = "off";
-  await assert.rejects(f.list({}, { session: f.session }), /not available for this team/);
+  const modelsOnly = await f.list({}, { session: f.session });
+  assert.equal(modelsOnly.externalChannelsAllowed, undefined);
+  assert.equal(JSON.stringify(modelsOnly).includes("threadReplyMode"), false);
+  const disabled = await f.approval.request({ session: f.session, callId: "posting", toolInput: { channel: "CACME", newPostsMode: "auto" } });
+  assert.match((disabled as { reason: string }).reason, /not available for this team/);
   process.env.WAKA_FLAG_SLACK_EXTERNAL_PERMISSIONS = f.orgId;
   const scheduled = { ...f.session.auth.current, attributes: { ...f.session.auth.current.attributes, scheduledOccurrenceId: "run" } };
   await assert.rejects(f.list({}, { session: { ...f.session, auth: { current: scheduled } } }), /only be changed in a direct chat/);
   await assert.rejects(f.update({ channel: "CACME" }, { session: f.session, approval: {} }), /threadReplyMode, newPostsMode or both/);
+});
+
+test("approved channel model changes work in internal and external rooms even with posting controls off", async t => {
+  const f = await setup(t);
+  process.env.WAKA_FLAG_SLACK_EXTERNAL_PERMISSIONS = "off";
+  for (const channel of ["CGENERAL", "CACME"]) {
+    const input = { channel, defaultModel: "google/gemini-4-neon", language: "en" };
+    const ctx = { session: f.session, callId: channel, toolInput: input };
+    assert.equal(await f.approval.request(ctx), "user-approval");
+    assert.match(f.approval.prompt(ctx), /Default model: Inherit default → Gemini 4 Neon/);
+    await assert.rejects(f.update({ ...input, defaultModel: null }, { ...ctx, approval: {} }), /fresh review/);
+    assert.equal((await f.update(input, { ...ctx, approval: {} })).defaultModel, input.defaultModel);
+    const bad = await f.approval.request({ ...ctx, callId: channel + "bad", toolInput: { channel, defaultModel: "bad" } });
+    assert.match((bad as { reason: string }).reason, /available model/);
+  }
 });

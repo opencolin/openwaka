@@ -56,7 +56,7 @@ export function isScheduledSlackTurn(auth: SlackAgentSessionAuth): boolean {
   return typeof auth?.attributes?.scheduledSegmentId === "string";
 }
 
-// Eve scopes thread sessions to each requester. Slack Stop names only the thread.
+// Slack Stop names only the thread, which can also have isolated requester sessions.
 // Keep exact live session/turn pairs so a late Stop can never cancel a later scheduled turn.
 export async function trackSlackReply(auth: SlackAgentSessionAuth, thread: string, sessionId: string, turnId: string) {
   const attrs = auth?.attributes;

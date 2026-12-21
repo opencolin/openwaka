@@ -69,6 +69,19 @@ describe("summarizeTurn", () => {
     assert.equal(summary.reason, null);
   });
 
+  it("keeps task assessment separate from delivery and hides it while work is unfinished", () => {
+    for (const taskOutcome of ["blocked", "partial", "completed"] as const) {
+      const trigger: TurnRow = { ...anchor, parts: [{ type: "data-scheduled-trigger", data: {
+        reminderId: "r", title: "Check", instruction: "Check files", scheduledAt: "2026-11-19T08:00:00Z", timeZone: "UTC", taskOutcome,
+      } }] };
+      const run = (row: TurnRow) => runOf({ status: "executed", error: null }, summarizeTurn([trigger, row]));
+      assert.deepEqual(run(segment("done", [tool("post_message", "output-available")])), { status: "delivered", reason: null, taskOutcome });
+      assert.equal(run(segment("running")).taskOutcome, undefined);
+      assert.equal(run(segment("unknown")).taskOutcome, undefined);
+      assert.equal(run(segment("failed")).status, "failed");
+    }
+  });
+
   it("completes a silent scheduled turn and preserves failed sends", () => {
     const trigger: TurnRow = { ...anchor, parts: [{ type: "data-scheduled-trigger", data: {
       reminderId: "r", title: "Check", instruction: "Only notify on feedback", scheduledAt: "2026-11-19T08:00:00Z", timeZone: "UTC",

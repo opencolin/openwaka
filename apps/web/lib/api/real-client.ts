@@ -5,6 +5,7 @@
 import type { CustomOAuthClient } from "@waka/connector-client";
 import { MeContextResponseSchema, type MeContextBody } from "../contracts/me";
 import type { SlackChannelsPatchPayload } from "../slack-channels-view-model";
+import type { UsageRange } from "../billing-model";
 import type { InvitationPreview } from "./invitation-preview";
 
 type JsonBody = Record<string, unknown> & { items?: unknown[]; empty?: boolean; error?: unknown };
@@ -58,6 +59,10 @@ export async function fetchInvitationPreview(id: string) {
 /** `invoiceAfter`: the next page of invoices (`invoiceNextCursor`). */
 export async function fetchOrgBilling(orgId: string, invoiceAfter?: string) {
   return getJson(`/api/orgs/${orgId}/billing${invoiceAfter ? `?invoiceAfter=${encodeURIComponent(invoiceAfter)}` : ""}`);
+}
+
+export function fetchOrgBillingUsage(orgId: string, range: UsageRange) {
+  return getJson(`/api/orgs/${orgId}/billing/usage?range=${range}`);
 }
 
 /** The team's balance alone (the account menu): `{ balanceMicros }`, read from the database without Stripe. */

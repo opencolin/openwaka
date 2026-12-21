@@ -2,7 +2,7 @@
 id: approvals
 title: Freigaben
 summary: Einige Aktionen warten auf Ihre Freigabe, bevor Waka sie ausführt. Sie geben im Chat frei oder lehnen ab, und geplante Läufe geben nie von selbst frei.
-source: 328fa5de2595
+source: c55d9fb1fde5
 ---
 
 ## Überblick
@@ -12,6 +12,7 @@ Bei bestimmten Aktionen wartet Waka auf Ihre Freigabe. Lehnen Sie ab, bleibt die
 Diese Aktionen warten auf Freigabe:
 
 - Jede Slack-Direktnachricht, die Waka für Sie sendet, auch Antworten an Kollegen und Nachrichten an Sie selbst. Prüfen Sie Empfänger und Vorschau.
+- Bei Änderungen am [Kommunikationsstil oder den Anweisungen](personalization-and-brand-kit.md) im Chat muss der anfragende Admin zustimmen.
 - Verbundene Apps fragen vor dem Senden, Weiterleiten, Posten, Rundsenden, Einladen von Personen, Teilen von Zugriff, Anfordern von Zahlungen, Ausstellen von Steuerbelegen wie brasilianischen NF-e- oder NFS-e-Rechnungen oder vor zerstörerischen Aktionen. Auch Kalenderänderungen mit Teilnehmenden oder aktivierten Benachrichtigungen fragen nach.
 - Das Trennen eines verbundenen Drittanbieter-Kontos im Chat. Die Freigabe nennt den Dienst, den Kontonamen und ob es ein persönliches oder ein Teamkonto ist.
 - Auf einem eigenen MCP-Server jedes Tool, das der Server nicht als schreibgeschützt kennzeichnet.
@@ -22,7 +23,7 @@ Diese Aktionen warten auf Freigabe:
 - Das Löschen jedes [Online-Docs](online-docs.md). Waka nennt den Titel und warnt, falls der öffentliche Link sofort ungültig wird.
 - Kostenpflichtige Daten über 0,30 US-Dollar pro Anfrage (Standard) oder über dem Chat- oder Aufgabenbudget. Die Karte warnt, wenn die Kosten die Schätzung übersteigen können. Geben Sie einen Stapel frei, legen Sie ein Chatbudget für sieben Tage fest oder lehnen Sie ab. Änderungen am Chatbudget erfordern immer eine Freigabe.
 
-Waka fragt auch vor Überschreitung von 1 US-Dollar Modellkosten oder 15 Minuten Arbeit seit Ihrer letzten Nachricht. Pro Unterhaltung fragt Waka bei 5 US-Dollar und jeder Verdopplung. Die Grenzen sind konfigurierbar. Geplante Aufgaben halten hier an.
+Standardmäßig pausiert Waka nach 15 Minuten Arbeit. Wählen Sie **Freigeben**, um fortzufahren, oder **Stoppen**. Der Hinweis erscheint in der Antwortsprache des Teams oder, falls keine festgelegt ist, in Ihrer Kontosprache. Ausgabenlimits sind optional. Geplante Aufgaben stoppen ohne Rückfrage.
 
 Waka bietet Tasten oder nummerierte Optionen an. Passen mehrere Konten, wählen Sie vor der Freigabe eines aus. Prüfen Sie Name und Kontotyp. Ein Wechsel oder erneutes Verbinden erfordert eine neue Freigabe.
 
@@ -40,7 +41,7 @@ In allen Chat-Apps kann nur die anfragende Person zustimmen oder ablehnen. Schal
 
 Lesen Sie die Anfrage und entscheiden Sie. Bei Ablehnung fährt Waka ohne die Aktion fort.
 
-Eine neue Anfrage zieht die offene Freigabe zurück. Im Slack-Thread zählt nur eine neue Anfrage mit @Erwähnung von Waka. Normale Antworten und `!mute` lassen die Karte offen. Weder `!stop` noch `!mute` erteilen eine Freigabe.
+Ihre neue Anfrage zieht Ihre offene Freigabe zurück. In einem gemeinsamen Slack-Thread bleibt sie bei Nachrichten anderer offen. Wer Waka erwähnt, erhält privat den Hinweis, es nach Ihrer Antwort erneut zu versuchen. In einem Slack-Thread, dem Waka folgt, reicht „Kürze die E-Mail“ ohne @Waka. Nutzen Sie zur Freigabe die Schaltfläche oder schreiben Sie „@Waka ja“. Ein einfaches „Ja“, eine Erwähnung einer anderen Person oder Gruppe und `!mute` lassen die Karte offen. Weder `!stop` noch `!mute` erteilen eine Freigabe.
 
 Ohne Antwort oder neue Nachricht bleibt die Anfrage offen. Es gibt kein Zeitlimit.
 

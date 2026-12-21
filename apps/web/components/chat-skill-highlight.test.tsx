@@ -49,3 +49,16 @@ describe("ComposerSkillMirror", () => {
     assert.ok(html.endsWith("\nline 2\n\u200b</div>"));
   });
 });
+
+it("shares model pills between the mirror and history without highlighting code, quotes or conflicts", () => {
+  const text = "/aisa !FAST now `!deep`\n> !deep";
+  const models = ["fast", "deep"] as const;
+  for (const view of [<ComposerSkillMirror key="draft" parts={splitLeadingSkillCommand(text, KNOWN)} models={models} />,
+    <UserMessageText key="sent" text={text} knownSkills={KNOWN} models={models} />]) {
+    const html = renderToStaticMarkup(view);
+    assert.match(html, /data-skill-command="aisa"/);
+    assert.match(html, /data-model-command="fast"[^>]*>!FAST/);
+    assert.doesNotMatch(html, /data-model-command="deep"/);
+  }
+  assert.equal(renderToStaticMarkup(<UserMessageText text="!fast !deep" knownSkills={KNOWN} models={models} />), "!fast !deep");
+});

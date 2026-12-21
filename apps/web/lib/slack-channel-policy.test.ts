@@ -47,7 +47,7 @@ test("saving part of a channel policy keeps the other saved fields and checks th
   await saveSlackChannelPolicies(organizationId, null, { updates: [{ channelId: "C1", allowExternalPrompt: true }] });
   const second = await saveSlackChannelPolicies(organizationId, null, { updates: [{ channelId: "C1", threadReplyMode: "preview" }] });
   // Letting outside people ask Waka always posts its thread replies directly.
-  assert.deepEqual(second?.policies.C1, { allowExternalPrompt: true, threadReplyMode: "auto", newPostsMode: "auto" });
+  assert.deepEqual(second?.policies.C1, { defaultModel: null, allowExternalPrompt: true, threadReplyMode: "auto", newPostsMode: "auto" });
   assert.equal((await events.next()).event, "waka_channel_policy_changed");
   const changed = await events.next();
   assert.deepEqual([changed.properties.thread_reply, changed.properties.external_prompt], ["auto", true]);

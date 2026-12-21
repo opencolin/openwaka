@@ -1,7 +1,7 @@
 ---
 id: overview
 title: What Waka is
-summary: Waka is your team's shared AI coworker. Each member talks to it privately in web chat, WhatsApp, Telegram, iMessage or Slack, and it works with the team's skills, files and connected apps.
+summary: Waka is your team’s AI coworker. Chat privately or work together in Slack threads using your team’s skills, files and connected apps.
 category: getting-started
 visibility: public
 status: shipped
@@ -15,9 +15,11 @@ ownerDoc: README.md
 
 Waka is an AI coworker that a whole team shares. There is one Waka per team: skills, files, Docs and connected apps are set up once for the team, and every member's conversations use them. Admins can give the team's agent a different display name; "Waka" is the default.
 
-Each member talks to Waka on their own. Your conversation history is yours: it does not cross to other members or to other teams, even when several people talk to Waka in the same Slack thread.
+Your private chat history stays with you. By default, teammates in the same [Slack](channel-slack.md) channel or group DM thread can continue each other’s work. Each team has separate conversations.
 
 It can answer questions, work with files, publish Docs, run scheduled tasks, remember durable facts, follow team skills and use connected apps.
+
+You can [personalize Waka](personalization-and-brand-kit.md) with a team tone, standing instructions and a shared brand kit for presentations and reports.
 
 ## Availability and prerequisites
 
@@ -30,6 +32,8 @@ You can talk to Waka in five places:
 Which tools are available (web data, connectors, team MCP servers) depends on what your installation and team have set up.
 
 ## How to use it
+
+You can [choose a model](model-selection.md) for everyday chats or add `!fast` or `!deep` to one request.
 
 Write to Waka the way you would write to a colleague. It replies in the language of your latest message. If one source lacks a fact, Waka tries other sources it can read. If a gap remains, it tells you what it found and where it looked. After a review it can offer a concrete next step, such as drafting the follow-up email or updating the tracking sheet. You decide whether to make those changes.
 
@@ -48,6 +52,6 @@ Each of these has its own article: scheduled tasks, memory, files and Docs, conn
 
 ## Common misconceptions
 
-- "Everyone on the team sees my chat." No. Each member has a private conversation. Only things deliberately saved to team space, team memory or a team Doc are shared.
+- Your teammates cannot open your private chats. They can read team Docs, including reports Waka publishes from a private chat.
 - "Each chat app is a different assistant." No. All five places reach the same team agent with the same skills, files and connections.
 - "Waka can see any of my accounts." No. It can use only the connections you or your team have added.

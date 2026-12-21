@@ -18,6 +18,7 @@ import { BatchApprovalChoices, ChatApprovalCard, ChatApprovalChoices } from "@/c
 import { ChatCopyReply } from "@/components/chat-reply-parts";
 import { ChatSignInCard } from "@/components/chat-sign-in-card";
 import { COMPOSER_FIELD_CLASSES, ComposerSkillMirror, UserMessageText } from "@/components/chat-skill-highlight";
+import { useModelSettings } from "@/components/model-picker";
 import { PageLoadError } from "@/components/page-header";
 import { WakaMark } from "@/components/waka-mark";
 import { ChatSkeleton } from "@/components/workbench-loading";
@@ -26,6 +27,8 @@ import { useWorkbenchOrg } from "@/components/workbench-state";
 import { trackProductEvent } from "@/lib/analytics/product-client";
 import type { ChatAppId } from "@/lib/chat-apps";
 import { useLocale } from "@/lib/i18n";
+import { MODEL_USE_DEFAULT, modelDisplayName } from "@/lib/model-catalog";
+import { modelCommandPrefix, parseModelCommand, type ModelCommand } from "@/lib/model-command";
 import type { Locale } from "@/lib/locale";
 import { ChatStarterButton } from "@/components/chat-starter-button";
 import { featuredChatStarters, skillCommandText } from "@/lib/skill-showcase";
@@ -170,6 +173,12 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
   const [names, setNames] = React.useState<string[]>([]);
   const [dismissed, setDismissed] = React.useState(false);
   const [selected, setSelected] = React.useState(-1);
+  const [caret, setCaret] = React.useState<number | null>(null);
+  const prefix = !dismissed && caret !== null ? modelCommandPrefix(draft, caret) : null;
+  const { settings } = useModelSettings(orgId, !!prefix);
+  const commands: ModelCommand[] = !settings?.multiModelEnabled ? []
+    : settings.deepModel === MODEL_USE_DEFAULT ? ["fast"] : ["fast", "deep"];
+  const modelMatches = prefix?.commands.filter(command => commands.includes(command)) ?? [];
   const completing = !dismissed && /^\/[a-z0-9-]*$/.test(draft);
   const loadedOrgRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -193,6 +202,8 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
   }, [completing, orgId]);
   const knownSkills = React.useMemo(() => new Set(names), [names]);
   const skillCommand = React.useMemo(() => splitLeadingSkillCommand(draft, knownSkills), [draft, knownSkills]);
+  const modelCommand = parseModelCommand(draft);
+  const showMirror = !!skillCommand || (!!modelCommand && commands.includes(modelCommand));
   const syncMirror = React.useCallback(() => {
     const textarea = input.current;
     const backdrop = mirror.current;
@@ -203,16 +214,27 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
     backdrop.style.right = `${scrollbarWidth}px`;
   }, []);
   React.useLayoutEffect(() => {
-    if (!skillCommand) return;
+    if (!showMirror) return;
     syncMirror();
     const textarea = input.current;
     if (!textarea || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(syncMirror);
     observer.observe(textarea);
     return () => observer.disconnect();
-  }, [draft, skillCommand, syncMirror]);
-  const matches = completing ? names.filter((name) => name.startsWith(draft.slice(1))) : [];
+  }, [draft, showMirror, syncMirror]);
+  const matches = completing ? names.filter((name) => name.startsWith(draft.slice(1))) : modelMatches;
   function complete(name: string) {
+    if (prefix && (name === "fast" || name === "deep")) {
+      const token = `!${name} `;
+      const position = prefix.start + token.length;
+      setDraft(draft.slice(0, prefix.start) + token + draft.slice(prefix.end).replace(/^ /, ""));
+      setCaret(null);
+      setSelected(-1);
+      input.current?.focus();
+      requestAnimationFrame(() => input.current?.setSelectionRange(position, position));
+      trackProductEvent("waka_model_command", { org_id: orgId, command: name, stage: "selected" });
+      return;
+    }
     trackProductEvent("waka_skill_selected", { origin: "composer", org_id: orgId });
     setDraft(`/${name} `);
     setSelected(-1);
@@ -440,7 +462,7 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
                   <UserAttachments files={fileParts(message)} />
                   {textOf(message) ? (
                     <p className="max-w-[85%] rounded-2xl rounded-br-xs bg-muted px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-foreground">
-                      <UserMessageText text={textOf(message)} knownSkills={knownSkills} />
+                      <UserMessageText text={textOf(message)} knownSkills={knownSkills} models={commands} />
                     </p>
                   ) : null}
                 </div>
@@ -518,13 +540,20 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
         <ComposerAttachments items={attachments.items} skipped={attachments.skipped} onAcknowledgeSkipped={attachments.acknowledgeSkipped}
           onRemove={attachments.remove} onRetry={attachments.retry} />
         {matches.length > 0 && (
-          <ul id="skill-suggestions" role="listbox" aria-label={t("navSkills")}
+          <ul id="skill-suggestions" role="listbox" aria-label={t(prefix ? "modelCommands" : "navSkills")}
             className="absolute inset-x-0 bottom-full z-10 mb-1 max-h-48 overflow-y-auto rounded-lg border bg-popover p-1 shadow-overlay">
             {matches.map((name, index) => (
               <li key={name} id={`skill-option-${index}`} role="option" aria-selected={selected === index}
                 className="cursor-pointer rounded-sm px-3 py-2 text-sm hover:bg-accent aria-selected:bg-accent"
                 onMouseDown={(event) => event.preventDefault()} onClick={() => complete(name)}>
-                /{name}
+                {prefix && settings ? (
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="font-medium">!{name}</span>
+                    <span className="truncate text-[13px] text-muted-foreground">
+                      {modelDisplayName(name === "fast" ? settings.effectiveFastModel : settings.effectiveDeepModel)}
+                    </span>
+                  </span>
+                ) : `/${name}`}
               </li>
             ))}
           </ul>
@@ -552,7 +581,7 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
             <Paperclip aria-hidden className="size-[18px]" />
           </button>
           <div className="relative min-w-0 flex-1">
-            {skillCommand ? <ComposerSkillMirror mirrorRef={mirror} parts={skillCommand} /> : null}
+            {showMirror ? <ComposerSkillMirror mirrorRef={mirror} parts={skillCommand} text={draft} models={commands} /> : null}
             <textarea
               ref={input}
               name="message"
@@ -562,6 +591,11 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
               rows={1}
               value={draft}
               onScroll={syncMirror}
+              onSelect={event => {
+                const { selectionStart, selectionEnd } = event.currentTarget;
+                if (selectionStart !== caret || selectionStart !== selectionEnd) setCaret(null);
+              }}
+              onBlur={() => setCaret(null)}
               onPaste={(event) => {
                 const files = [...event.clipboardData.files];
                 if (!files.length) return;
@@ -571,6 +605,7 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
               }}
               onChange={(event) => {
                 setDraft(event.currentTarget.value);
+                setCaret(event.currentTarget.selectionStart);
                 setSelected(-1);
                 setDismissed(false);
               }}
@@ -588,9 +623,10 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
                   setDismissed(true);
                   return;
                 }
-                if (matches[selected] && event.key === "Enter" && !event.shiftKey) {
+                const choice = matches[selected] ?? (prefix ? matches[0] : undefined);
+                if (choice && (event.key === "Enter" || event.key === "Tab") && !event.shiftKey) {
                   event.preventDefault();
-                  complete(matches[selected]!);
+                  complete(choice);
                   return;
                 }
                 if (event.key !== "Enter" || event.shiftKey) return;
@@ -602,7 +638,7 @@ function ChatConversation({ initialMessages, chatApps }: { initialMessages: UIMe
               className={cn(
                 "field-sizing-content relative z-10 block max-h-52 min-h-9 w-full resize-none overflow-x-hidden overflow-y-auto bg-transparent outline-none placeholder:text-subtle-foreground",
                 COMPOSER_FIELD_CLASSES,
-                skillCommand ? "text-transparent caret-foreground selection:bg-primary/20 selection:text-transparent dark:selection:bg-primary/35" : "text-foreground",
+                showMirror ? "text-transparent caret-foreground selection:bg-primary/20 selection:text-transparent dark:selection:bg-primary/35" : "text-foreground",
               )}
             />
           </div>

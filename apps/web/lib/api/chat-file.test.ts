@@ -10,10 +10,12 @@ import { test } from "node:test";
 import type { ToolContext } from "eve/tools";
 
 import { memberAuth } from "../../agent/lib/whatsapp-auth";
-import sendFile from "../../agent/tools/send_file";
+import { fileSender } from "../../agent/tools/send_file";
 import { GET } from "../../app/api/orgs/[orgId]/files/[hash]/[filename]/route";
 import { setSessionResolverForTests } from "../auth/session-user";
 import { workspaceBlobStore } from "./blob-runtime";
+
+const sendFile = fileSender();
 
 test("web send_file keeps binary versions private to the member who received them", async (t) => {
   const orgId = randomUUID(), memberId = randomUUID(), userId = randomUUID();

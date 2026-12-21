@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { ImageUp, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ModelSettingsSection } from "@/components/model-picker";
 import { OrgAvatar } from "@/components/org-avatar";
 import { PageHeader, PageLoadError } from "@/components/page-header";
 import { SettingRow, SettingsSection, settingsPanel } from "@/components/settings-panel";
@@ -22,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth/client";
 import { isSlackPlaceholderEmail } from "@/lib/auth/placeholder-email";
@@ -40,7 +42,11 @@ import { CONSOLE_HOME } from "@/lib/auth/post-auth-destination";
 import { errorCopyKey } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n";
 import { LOCALE_LABELS } from "@/lib/locale";
-import { DEFAULT_WAKA_NAME, REPLY_LANGUAGES, TEAM_NAME_MAX, WAKA_NAME_MAX, isReplyLanguage } from "@/lib/team-settings";
+import { skillChatHref } from "@/lib/skill-showcase";
+import {
+  DEFAULT_WAKA_NAME, PERSONALITIES, REPLY_LANGUAGES, TEAM_NAME_MAX, WAKA_NAME_MAX, WORKSPACE_INSTRUCTIONS_MAX,
+  isPersonality, isReplyLanguage,
+} from "@/lib/team-settings";
 import { browserTimeZone, timeZoneOptions } from "@/lib/time-zone";
 import { DEFAULT_TIME_ZONE } from "@waka/db/reminder-schedule";
 import { visibleEmail } from "@/lib/utils";
@@ -52,6 +58,8 @@ type Team = {
   logo: string | null;
   wakaName: string | null;
   replyLanguage: string | null;
+  personality: string | null;
+  workspaceInstructions: string | null;
   timeZone: string | null;
   members: TeamMember[];
 };
@@ -75,6 +83,8 @@ async function fetchTeam(organizationId: string): Promise<Loaded> {
       logo: data.logo ?? null,
       wakaName: data.wakaName ?? null,
       replyLanguage: data.replyLanguage ?? null,
+      personality: data.personality ?? null,
+      workspaceInstructions: data.workspaceInstructions ?? null,
       timeZone: data.timeZone ?? null,
       members: data.members ?? [],
     },
@@ -102,6 +112,12 @@ async function logoDataUrl(file: File): Promise<string> {
  * Members see read-only values without destructive actions.
  */
 export function TeamSettingsView() {
+  const { orgId } = useWorkbenchOrg();
+  // A team switch can keep this page mounted. Never carry a draft into another team.
+  return <TeamSettingsForm key={orgId} />;
+}
+
+function TeamSettingsForm() {
   const { locale, t } = useLocale();
   const router = useRouter();
   const workbench = useWorkbenchOrg();
@@ -116,6 +132,7 @@ export function TeamSettingsView() {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [nameError, setNameError] = useState(false);
   const [wakaDraft, setWakaDraft] = useState<string | null>(null);
+  const [instructionsDraft, setInstructionsDraft] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const browserZone = useMemo(() => browserTimeZone(), []);
 
@@ -167,6 +184,9 @@ export function TeamSettingsView() {
     }
     if (key === "replyLanguage" || (key === "timeZone" && team?.timeZone !== data.timeZone)) {
       trackProductEvent("waka_preference_changed", { org_id: organizationId, scope: "team", setting_class: key === "timeZone" ? "time_zone" : "language" });
+    }
+    if (key === "personality" || key === "workspaceInstructions") {
+      trackProductEvent("waka_preference_changed", { org_id: organizationId, scope: "team", setting_class: key });
     }
     toast.success(success);
     setVersion((value) => value + 1);
@@ -361,6 +381,11 @@ export function TeamSettingsView() {
   const wakaValue = wakaDraft ?? team.wakaName ?? "";
   const language = isReplyLanguage(team.replyLanguage) ? team.replyLanguage : AUTO;
   const languageLabel = (value: string) => (value === AUTO ? t("teamReplyLanguageAuto") : (isReplyLanguage(value) ? LOCALE_LABELS[value] : value));
+  const style = isPersonality(team.personality) ? team.personality : "standard";
+  const instructions = instructionsDraft ?? team.workspaceInstructions ?? "";
+  const length = Array.from(instructions).length;
+  const overLimit = length > WORKSPACE_INSTRUCTIONS_MAX;
+  const normalized = instructions.trim() || null;
   const others = team.members.filter((member) => member.userId !== myUserId && !isSlackPlaceholderEmail(member.user.email));
   const transferTarget = others.find((member) => member.id === transferTo) ?? null;
   const memberLabel = (member: TeamMember) => member.user.name || visibleEmail(member.user.email);
@@ -499,8 +524,76 @@ export function TeamSettingsView() {
               }}
             />
           </SettingRow>
+          <SettingRow label={t("teamStyle")} hint={t(style === "warm" ? "teamWarmHint" : "teamStandardHint")}>
+            <Select
+              value={style}
+              disabled={!isAdmin || saving !== null}
+              onValueChange={(value) => {
+                if (!isPersonality(value) || value === style) return;
+                void save("personality", { personality: value === "standard" ? null : value }, t("teamStyleSaved"));
+              }}
+            >
+              <SelectTrigger className="w-full" aria-label={t("teamStyle")}>
+                <SelectValue>{t(style === "warm" ? "teamWarm" : "teamStandard")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false} align="start">
+                {PERSONALITIES.map((value) => (
+                  <SelectItem key={value} value={value}>{t(value === "warm" ? "teamWarm" : "teamStandard")}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <SettingRow
+            label={t("teamInstructions")}
+            labelFor="team-instructions"
+            hint={t(isAdmin ? "teamInstructionsHint" : "teamInstructionsReadOnly")}
+          >
+            <Textarea
+              id="team-instructions"
+              rows={5}
+              className="field-sizing-fixed resize-y"
+              placeholder={isAdmin ? t("teamInstructionsExample") : undefined}
+              value={instructions}
+              disabled={!isAdmin || saving === "workspaceInstructions"}
+              aria-invalid={overLimit}
+              aria-describedby="team-instructions-count"
+              onChange={(event) => setInstructionsDraft(event.target.value)}
+            />
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span id="team-instructions-count" className={overLimit ? "text-destructive" : undefined}>
+                {length.toLocaleString(locale)} / {WORKSPACE_INSTRUCTIONS_MAX.toLocaleString(locale)}
+              </span>
+              {isAdmin && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={saving !== null || overLimit || normalized === team.workspaceInstructions}
+                  onClick={async () => {
+                    if (await save("workspaceInstructions", { workspaceInstructions: normalized }, t("teamInstructionsSaved"))) {
+                      setLoaded({ kind: "ready", team: { ...team, workspaceInstructions: normalized } });
+                      setInstructionsDraft(null);
+                    }
+                  }}
+                >
+                  {saving === "workspaceInstructions" && <Loader2 className="animate-spin" />}
+                  {t("save")}
+                </Button>
+              )}
+            </div>
+          </SettingRow>
+          <SettingRow label={t("teamBrand")} hint={<span className="wrap-anywhere">{t("teamBrandHint")}</span>}>
+            <Link
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+              href={skillChatHref("brand-kit", t("teamBrandPrompt"))}
+              onClick={() => trackProductEvent("waka_skill_selected", { org_id: organizationId, origin: "team_settings" })}
+            >
+              {t("teamBrandSetup")} →
+            </Link>
+          </SettingRow>
         </div>
       </SettingsSection>
+
+      <ModelSettingsSection key={organizationId} orgId={organizationId} />
 
       {isAdmin ? (
         <SettingsSection title={t("teamSectionDanger")}>

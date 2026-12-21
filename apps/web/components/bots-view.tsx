@@ -364,7 +364,7 @@ function SlackCard({
             slack.openUrl || slack.canManage ? (
               <>
                 {slack.openUrl ? <ChannelOpenLink href={slack.openUrl} /> : null}
-                {slack.canManage && slack.externalPermissionsEnabled ? (
+                {slack.canManage ? (
                   <Link href="/channels/slack" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
                     {t("slackManageChannels")}
                   </Link>

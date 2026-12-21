@@ -24,9 +24,19 @@ export function isMetaPixelExcludedUrl(pathname: string, search = ""): boolean {
   return META_PIXEL_EXCLUDED_PATH.test(cleanPath) || META_PIXEL_EXCLUDED_QUERY.test(search);
 }
 
-/** Check whether the one-shot Meta Pixel registration flag cookie is present in document.cookie. */
-export function hasMetaPixelRegistrationCookie(cookieHeader: string): boolean {
-  return /(?:^|;\s*)waka_meta_reg=1(?:;|$)/.test(cookieHeader);
+/** Standalone Pixel sends a flag. Consented PostHog conversions share their UUID with the browser for deduplication. */
+export function metaPixelRegistration(cookieHeader: string) {
+  return /(?:^|;\s*)waka_meta_reg=(1|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:;|$)/.exec(cookieHeader)?.[1];
+}
+
+/** Run the same guarded snippet only after Allow or on the return from a consented registration. */
+export function startConsentedPixel() {
+  const pixelId = metaPixelId(process.env.NEXT_PUBLIC_META_PIXEL_ID);
+  if (!pixelId || window.fbq || isMetaPixelExcludedUrl(location.pathname, location.search)) return;
+  if (navigator.doNotTrack === "1" || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) return;
+  const script = document.createElement("script");
+  script.textContent = metaPixelInitScript(pixelId);
+  document.head.appendChild(script);
 }
 
 /**

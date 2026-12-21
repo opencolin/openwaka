@@ -14,6 +14,7 @@ type ApiReminderRun = {
   triggeredBy?: ApiPerson;
   durationMs?: number | null;
   status?: string;
+  taskOutcome?: string;
   reason?: string | null;
   channel?: string | null;
   runAt?: string | null;
@@ -118,6 +119,7 @@ function mapReminderRun(run: ApiReminderRun): SimulationRecord {
     // A value this client does not know shows as unknown. Defaulting to pending made a stale run look like it was still
     // waiting to run, which it never would.
     status: isRunStatus(run.status) ? run.status : "unknown",
+    taskOutcome: run.taskOutcome === "completed" || run.taskOutcome === "blocked" || run.taskOutcome === "partial" ? run.taskOutcome : undefined,
     reason,
     summary: reason ?? "",
     messages: strings(run.messages),

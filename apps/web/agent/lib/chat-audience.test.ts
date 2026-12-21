@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { createReminder, db, grantManualCredits, readCreditBalance, LocalDirBlobStore, sandboxSpaceMounts, tables } from "@waka/db";
 import type { SandboxRunOptions } from "eve/sandbox";
+import { z } from "zod";
+import { defineTool } from "eve/tools";
 import type { DynamicContext, ToolContext, ToolModelOutputContext } from "eve/tools";
 
 import managedBundle from "../../lib/generated/managed-skills.json";
@@ -20,7 +22,7 @@ import dynamicConnectors, { connectorTools } from "../tools/connectors";
 import dynamicDocs, { deleteDocTool, docTools } from "../tools/docs";
 import { reminderTools } from "../tools/reminders";
 import searchFiles from "../tools/search_files";
-import sendFile from "../tools/send_file";
+import { fileSender } from "../tools/send_file";
 import { runtimeCapabilities } from "./runtime-capabilities";
 import { markExternalSlackTurn } from "./slack-external-review";
 import { slackWorkspace } from "./slack-room-fixture";
@@ -33,12 +35,26 @@ import { conversationMemory } from "./memory-slot";
 import { memberAuth } from "./whatsapp-auth";
 import { acquireOrRenewLowBalanceLease, recordTurnCharge } from "./turn-credits";
 import { eq, sql } from "drizzle-orm";
-import { sandboxSpace, SCRATCH_WORKSPACE, workspaceDirectory } from "./workspace";
+import { sandboxSpace, SCRATCH_WORKSPACE, withWorkspace, workspaceDirectory } from "./workspace";
 import { searchWorkspaceFiles } from "./workspace-search";
+
+const sendFile = fileSender();
 
 const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/tools"));
 const { dynamicEvaluate } = requireEve("#dynamic/definition.js");
 after(() => db.$client.end());
+
+test("a shared Slack turn cannot switch to personal connectors after the admin changes mode", async t => {
+  const { makeContext, orgId, memberId } = await slackWorkspace(t);
+  const connection = await db.query.slackConnection.findFirst({ where: { organizationId: orgId } });
+  assert.ok(connection);
+  const { auth } = makeContext("CPUBLIC").session;
+  const shared = { current: { ...auth.current, issuer: `slack:${connection.id}:${memberId}:USENDER` } };
+  assert.equal((await chatAudience(shared)).teamAllowed, true);
+  await db.update(tables.slackConnection).set({ allowTeamAccountsInChannels: false }).where(eq(tables.slackConnection.id, connection.id));
+  assert.equal((await chatAudience(auth)).personalAccountsOnly, true);
+  assert.equal((await chatAudience(shared)).teamAllowed, false);
+});
 
 async function assertNoDocDeletion(ctx: DynamicContext) {
   const tools = await dynamicEvaluate(dynamicDocs)(ctx);
@@ -282,7 +298,7 @@ test("Slack stages scratch files, uploads internal files, rejects escaping symli
   };
   const tool = { ...makeContext("CPUBLIC"), getSandbox: async () => sandbox } as unknown as ToolContext;
   room.external = true;
-  assert.deepEqual(await sendFile.execute({ path: "report.txt" }, tool), { sent: "report.txt" });
+  assert.equal(record(await sendFile.execute({ path: "report.txt" }, tool))?.sent, "report.txt");
   assert.equal(post.mock.callCount(), 0);
   const staged = await db.query.chatStateCache.findFirst({ where: { cacheKey: JSON.stringify([tool.session.id, tool.session.turn.id]) } });
   assert.ok(staged?.expiresAt);
@@ -302,6 +318,101 @@ test("Slack stages scratch files, uploads internal files, rejects escaping symli
     await assert.rejects(async () => sendFile.execute({ path: "report.txt" }, tool), /Slack audience changed before file delivery/);
   }
   assert.equal(post.mock.callCount(), 1);
+});
+
+test("send_file only raises the 25 MiB limit for an authenticated Slack chat", async t => {
+  const { SlackAdapter } = await import("@chat-adapter/slack");
+  const { makeContext, orgId, memberId, userId } = await slackWorkspace(t);
+  process.env.SLACK_SIGNING_SECRET = randomUUID();
+  const post = t.mock.method(SlackAdapter.prototype, "postMessage", async () => ({}));
+  const chunk = Buffer.alloc(1024 * 1024, "x");
+  const send = async (channel: "web" | "slack", mb: number) => {
+    const ctx = makeContext("CPUBLIC");
+    if (channel === "web") {
+      const current = memberAuth("waka-web", { orgId, memberId, userId });
+      ctx.session.auth = { current, initiator: current };
+    }
+    const path = channel === "slack" ? "/team/workspace/report.csv" : "/workspace/report.csv";
+    const sandbox = {
+      run: async () => ({ exitCode: 0, stdout: path, stderr: "" }),
+      readFile: async () => new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < mb; i++) controller.enqueue(chunk);
+          controller.enqueue(Buffer.from("\n"));
+          controller.close();
+        },
+      }),
+    };
+    return sendFile.execute({ path }, { ...ctx, getSandbox: async () => sandbox } as unknown as ToolContext);
+  };
+  await assert.rejects(send("web", 25), /25 MB limit/);
+  await assert.rejects(send("slack", 100), /100 MB limit/);
+  assert.equal(post.mock.callCount(), 0);
+  await send("slack", 25);
+  assert.equal(post.mock.callCount(), 1);
+  const message = post.mock.calls[0].arguments[1];
+  assert.ok(message && typeof message === "object" && "files" in message && message.files?.length);
+  const { data } = message.files[0];
+  assert.ok(Buffer.isBuffer(data) && data.length === 25 * chunk.length + 1);
+});
+
+test("a generated file finishes before duplicate send calls share one readable attachment", async t => {
+  const { SlackAdapter } = await import("@chat-adapter/slack");
+  const { makeContext } = await slackWorkspace(t);
+  process.env.SLACK_SIGNING_SECRET = randomUUID();
+  const post = t.mock.method(SlackAdapter.prototype, "postMessage", async () => ({}));
+  const file = "/team/workspace/outputs/report.json";
+  let bytes = "";
+  let started!: () => void;
+  const writing = new Promise<void>(resolve => { started = resolve; });
+  const producer = withWorkspace(defineTool({
+    description: "Create a report.",
+    inputSchema: z.object({}),
+    async execute() {
+      bytes = '{"total":';
+      started();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      bytes += "12}";
+      return { status: "completed", exitCode: 0 };
+    },
+  }), input => input);
+  const sandbox = {
+    async run({ command }: SandboxRunOptions) {
+      if (!command.includes("realpath")) return { exitCode: 0, stdout: "", stderr: "" };
+      const found = command.endsWith("'" + file + "'");
+      return { exitCode: found ? 0 : 1, stdout: found ? file + "\n" : "", stderr: "" };
+    },
+    readFile: async () => new Response(bytes).body,
+  };
+  const ctx = { ...makeContext("CPUBLIC"), getSandbox: async () => sandbox } as unknown as ToolContext;
+  const generation = (async () => {
+    const result = await producer.execute({}, { ...ctx, toolName: "bash" });
+    assert.ok(result && Symbol.asyncIterator in result);
+    for await (const output of result) assert.equal(output.exitCode, 0);
+  })();
+  await writing;
+  const step = fileSender();
+  const send = (path: string) => step.execute({ path }, ctx);
+  await Promise.all([generation, send("outputs/report.json"), send(file)]);
+  await send(file);
+  const message = post.mock.calls[0].arguments[1];
+  assert.ok(message && typeof message === "object" && "files" in message && message.files?.length);
+  const { data } = message.files[0];
+  assert.ok(Buffer.isBuffer(data));
+  assert.deepEqual(JSON.parse(data.toString()), { total: 12 });
+  assert.equal(post.mock.callCount(), 1);
+  await assert.rejects(async () => send("wrong/report.json"), /existing file/);
+  await assert.rejects(async () => send("/member/workspace/outputs/report.json"), /within the session workspace/);
+  assert.equal(post.mock.callCount(), 1);
+  bytes = '{"total":25}';
+  await send(file);
+  assert.equal(post.mock.callCount(), 2);
+
+  bytes = '{"total":30}';
+  post.mock.mockImplementation(async () => { throw new Error("Connection closed before acknowledgment"); });
+  await assert.rejects(async () => send(file), /before acknowledgment/);
+  await assert.rejects(async () => send(file), /before acknowledgment/);
+  assert.equal(post.mock.callCount(), 3);
 });
 
 test("verified external participants use team capabilities and host credits without personal access", async t => {

@@ -15,10 +15,13 @@ export default defineEval<typeof config>({
       const generate = { toolName: "bash", input: { command: "printf 'plan,amount\\nElm,400\\n' > report.csv" } };
       const send = { toolName: "send_file", input: { path } };
       const channel = f.rooms.room;
-      const sent = await scriptedTurn(f, [[generate], [send], ""]);
-      sent.observed.calledTool("send_file", { status: "completed" });
+      const delayed = { ...generate, input: { command: "sleep 0.5 && " + generate.input.command } };
+      const sent = await scriptedTurn(f, [[delayed, send, send], [send], ""]);
+      const deliveries = sent.observed.toolCalls.filter(call => call.name === "send_file");
+      f.check(deliveries.length === 3 && deliveries.every(call => call.status === "completed"), "first and repeated sends complete");
       const shares = () => [...f.files.values()].filter(v => digest(v.bytes) === digest(Buffer.from(csv)));
-      f.check(shares().some(v => v.info.channels.includes(channel)) && sent.posts.some(p => p.thread_ts === sent.root && p.files), "exact CSV in original root");
+      f.check(shares().filter(v => v.info.channels.includes(channel)).length === 1 &&
+        sent.posts.filter(p => p.thread_ts === sent.root && p.files).length === 1, "one complete CSV in original root after concurrent and repeated sends");
       f.check(!!await f.cache("follow", channel, sent.root), "G7 accepted file starts a follow without echo");
       const index = f.models.length;
       // The webhook acknowledges before Eve dispatches. Wait for Bob's actual turn so it
@@ -56,7 +59,7 @@ export default defineEval<typeof config>({
       if (review) await f.click(review, reject);
       f.check(!shares().some(v => v.info.channels.includes(f.rooms.dm) || v.info.channels.includes(f.rooms.guest)), "scratch rejected privately");
 
-      const { default: sendFile } = await import("../../agent/tools/send_file");
+      const { fileSender } = await import("../../agent/tools/send_file");
       const threadTs = f.ts(), auth = await f.roomAuth(channel, threadTs);
       const before = f.count("files.getUploadURLExternal");
       let read = false, error = "";
@@ -72,7 +75,7 @@ export default defineEval<typeof config>({
         }),
       };
       try {
-        await sendFile.execute({ path }, {
+        await fileSender().execute({ path }, {
           session: { auth, id: randomUUID(), turn: { id: "turn_0" } }, abortSignal: f.signal,
           channel: { metadata: { channelId: channel, threadTs, teamId: f.team } }, getSandbox: async () => sandbox,
         } as never);

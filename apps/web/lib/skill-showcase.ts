@@ -7,11 +7,11 @@ type SkillCategory = PlaybookCategory | "team";
 type SkillSetupKind = "aisa" | "ready" | "team";
 
 /**
- * Built-in file-format skills that stay active in the agent runtime so Waka can read and export
- * PDF, PowerPoint, Excel, and Word deliverables, but are hidden from the `/skills` UI gallery
+ * The brand kit launches from Team settings. It and the file-format utilities stay active
+ * in the agent runtime but are hidden from the `/skills` UI gallery
  * so the page stays focused on outcome-oriented playbooks and team skills.
  */
-export const HIDDEN_UTILITY_MANAGED_SKILLS: ReadonlySet<string> = new Set(["docx", "pdf", "pptx", "xlsx"]);
+export const HIDDEN_UTILITY_MANAGED_SKILLS: ReadonlySet<string> = new Set(["brand-kit", "docx", "pdf", "pptx", "xlsx"]);
 
 export function isGalleryManagedSkill(name: string): boolean {
   return !HIDDEN_UTILITY_MANAGED_SKILLS.has(name);

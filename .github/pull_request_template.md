@@ -1,6 +1,8 @@
 <!-- Follow the semantic-change guidance in AGENTS.md ("Documentation and reviews"). -->
 <!-- When changing the database schema (schema.ts or a new migration), follow AGENTS.md: prefix the title with [Schema change], begin with a bold database-change summary, and add an IMPORTANT alert listing every table added, altered, or dropped, the migration name, and the review questions. -->
 
+Agreed issue: <!-- Link the issue where a maintainer agreed to this change. Required for new channels, external services, permissions, privacy, billing, new features and schema changes; write "Not needed" for bug fixes, docs and small changes. See CONTRIBUTING.md ("Agree on larger changes first"). -->
+
 ## Semantic changes
 
 <!-- For each affected area: describe the trigger and before/after behavior, and link its page under docs/. For a pure refactor, state that behavior is unchanged. -->
@@ -11,7 +13,8 @@
 <!-- Follow docs/testing.md#verification-levels: give the command and result for each level the change requires, explain any required level not run, and write "Not required" with the reason for the others. -->
 
 - Deterministic tests (`pnpm test`, `pnpm e2e <spec>`):
-- Real service tests (need development credentials; if you have none, write "Not run" and a maintainer runs them):
+- Real service tests (need development credentials; give what you sent, what came back, and screenshots or message links. If you have none, write "Not run": a maintainer runs them, and the pull request stays open until they have):
+- Feature flag (new channels and large features; see CONTRIBUTING.md ("What a pull request needs before merge")): <!-- Name the flag and confirm it defaults to off, or write "Not applicable". -->
 
 ## Change demo
 

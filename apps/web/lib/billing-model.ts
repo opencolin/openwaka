@@ -2,6 +2,9 @@ import { AUTO_TOP_UP_LIMITS, decimalRatio, MICROS_PER_USD, roundRatio } from "@w
 
 import type { BillingReport } from "@/lib/api/billing";
 
+export const usageRanges = ["7d", "30d", "90d", "cycle"] as const;
+export type UsageRange = (typeof usageRanges)[number];
+
 type StripeReport = NonNullable<BillingReport["stripe"]>;
 /** The team's subscription with the admin's Stripe details. */
 export type Subscription = Omit<NonNullable<BillingReport["subscription"]>, "price"> & Pick<StripeReport, "periodStart" | "scheduledPlan">;
