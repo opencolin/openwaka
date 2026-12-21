@@ -2,7 +2,7 @@
 id: approvals
 title: Aprovações
 summary: Algumas ações esperam sua aprovação antes de a Waka rodá-las; você aprova ou recusa no chat, e execuções agendadas nunca aprovam sozinhas.
-source: 9b5cbd415e00
+source: c55d9fb1fde5
 ---
 
 ## O que faz
@@ -41,7 +41,7 @@ Em todos os apps, só quem pediu pode aprovar ou recusar. Botões e status segue
 
 Confira a ação e aprove ou recuse. Se recusar, a Waka segue sem executar a ação.
 
-Um novo pedido retira a aprovação pendente. Em uma thread do Slack que a Waka acompanha, basta escrever “Encurte o e-mail” sem usar @Waka. Para aprovar, use o botão ou escreva “@Waka sim”. Um “sim” sozinho, uma resposta que menciona um colega ou grupo e o comando `!mute` deixam o cartão aberto. Nem `!stop` nem `!mute` aprovam ações.
+Um novo pedido seu retira sua aprovação pendente. Em uma thread compartilhada do Slack, mensagens de colegas deixam o cartão aberto. Se mencionarem a Waka, receberão um aviso privado para tentar de novo após sua resposta. Em uma thread do Slack que a Waka acompanha, basta escrever “Encurte o e-mail” sem usar @Waka. Para aprovar, use o botão ou escreva “@Waka sim”. Um “sim” sozinho, uma resposta que menciona um colega ou grupo e o comando `!mute` deixam o cartão aberto. Nem `!stop` nem `!mute` aprovam ações.
 
 Um pedido não expira por tempo. Ele fica aberto até você responder ou seguir com a conversa.
 

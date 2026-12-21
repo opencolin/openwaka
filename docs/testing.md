@@ -130,8 +130,10 @@ Only `workflows-baseline` installs Firefox and its Linux dependencies with the l
 
 The [versioned baseline](../apps/web/evals/slack/baseline.json) records verdicts and hard gates for S01–S53. The [runner](../scripts/run-slack-baseline.mjs) compares each strict run's new `summary.json` with those records.
 
-- `pnpm evals:slack:baseline` is the $0 CI check on every code PR and push to `main`. All 25 cases must pass with no errors or skips. The 24 protocol cases must pass at least 949 hard gates and the billing case at least 43 (992 total). Use local Postgres and Docker. On a fresh machine, run the [CI job's Docker pull command](../.github/workflows/ci.yml) once before running offline. No API keys are needed.
+- `pnpm evals:slack:baseline` is the $0 CI check on every code PR and push to `main`. All 25 cases must pass with no errors or skips. The 24 protocol cases must pass at least 995 hard gates and the billing case at least 43 (1,038 total). Use local Postgres and Docker. On a fresh machine, run the [CI job's Docker pull command](../.github/workflows/ci.yml) once before running offline. No API keys are needed.
 - `pnpm evals:slack:live` uses a development `AI_GATEWAY_API_KEY` from the shell or root `.env` on demand. It prints `REGRESSED`, `IMPROVED` or `UNCHANGED` per case. A lost pass or a failed deterministic check fails the command even if another case improves.
+
+[S36](../apps/web/evals/slack/S36.eval.ts) sends signed messages from two members during one generation. It checks the active turn, the sender of the next turn, the single delivered reply and ownership of open controls.
 
 The live baseline combines a full run with targeted rechecks for S18, S38 and S40 (22/26 passes). The prompt baseline uses the full run (1/2). It holds S15 to its 8/8 result. A later individual run scored 7/8 when focus reached 97% against the 98% threshold.
 

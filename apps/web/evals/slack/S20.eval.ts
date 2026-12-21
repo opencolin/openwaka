@@ -34,11 +34,16 @@ export default defineEval<typeof config>({
         }
 
         if (i === 0) {
-          const colleague = await f.turn("Waka, summarize this thread.", { actor: "bob", thread: root, follow: true });
-          f.check(colleague.observed.sessionId !== session.id && colleague.call.active.userId === f.users.bob &&
+          await f.message("Waka, summarize this thread.", { actor: "bob", thread: root, follow: true });
+          f.check(f.models.length === start && session.pendingInteractions.length === 1 &&
             JSON.stringify(card.blocks) === original && !(await f.reminders()).length, "Bob's follow leaves Alice's request pending");
         }
         const value = i === 2 ? "waka_sign_in:cancel" : i === 1 ? "Nightly" : "approve";
+        if (i === 2) {
+          await f.click(card, value, "alice");
+          f.check(session.pendingInteractions.length === 1, "a colleague cannot cancel the sign-in");
+          f.check(JSON.stringify(card.blocks) === original, "the original sign-in controls remain available");
+        }
         const id = session.pendingInteractions[0].interactionId;
         await f.click(card, value, actor);
         const resumed = await bounded(session.nextTurn(), "original control completion", f.signal, 15_000);

@@ -35,6 +35,10 @@ async function slackRoom(auth: MemberAuth, signal: AbortSignal): Promise<ChatAud
   const { channelId, threadTs } = slackThreadTarget(thread);
   const connection = await slackConnectionForTeam(team, true);
   if (connection?.organizationId !== identity.orgId) return unknown;
+  // A shared turn may outlive an admin changing the installation to personal
+  // connectors. Never let that turn load a member's accounts into shared history.
+  if (auth.current?.issuer?.startsWith("slack:") &&
+      (!connection.allowTeamAccountsInChannels || !auth.current.issuer.startsWith(`slack:${connection.id}:`))) return unknown;
   const { botToken, botUserId } = connection;
   const room = await readSlackRoom(botToken, channelId, signal);
   if (channelId.startsWith("D") && room.audience !== "direct") return unknown;
@@ -91,6 +95,7 @@ export function principalCacheKey(principal: NonNullable<MemberAuth["current"]>)
     principal.authenticator,
     principal.principalType,
     principal.principalId,
+    principal.issuer ?? null,
     attrs.orgId ?? null,
     attrs.memberId ?? null,
     attrs.userId ?? null,

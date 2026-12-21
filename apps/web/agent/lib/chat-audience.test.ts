@@ -44,6 +44,18 @@ const requireEve = createRequire(createRequire(import.meta.url).resolve("eve/too
 const { dynamicEvaluate } = requireEve("#dynamic/definition.js");
 after(() => db.$client.end());
 
+test("a shared Slack turn cannot switch to personal connectors after the admin changes mode", async t => {
+  const { makeContext, orgId, memberId } = await slackWorkspace(t);
+  const connection = await db.query.slackConnection.findFirst({ where: { organizationId: orgId } });
+  assert.ok(connection);
+  const { auth } = makeContext("CPUBLIC").session;
+  const shared = { current: { ...auth.current, issuer: `slack:${connection.id}:${memberId}:USENDER` } };
+  assert.equal((await chatAudience(shared)).teamAllowed, true);
+  await db.update(tables.slackConnection).set({ allowTeamAccountsInChannels: false }).where(eq(tables.slackConnection.id, connection.id));
+  assert.equal((await chatAudience(auth)).personalAccountsOnly, true);
+  assert.equal((await chatAudience(shared)).teamAllowed, false);
+});
+
 async function assertNoDocDeletion(ctx: DynamicContext) {
   const tools = await dynamicEvaluate(dynamicDocs)(ctx);
   assert.equal(tools?.delete_doc, undefined);

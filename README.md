@@ -24,7 +24,7 @@ If you find me useful, please [**give me a star ⭐**](https://github.com/openwa
 ## Why OpenWaka?
 
 - **One AI employee per team, not one bot per person.** Skills, Docs, files and connected apps are set up once, and every member's conversations use them.
-- **Private conversations.** Each member talks to Waka on their own. History never crosses members or teams, even in a shared Slack thread.
+- **Private chats and shared threads.** Direct chats stay private. By default, teammates can build on each other’s requests in the same Slack thread. Only the requester can approve an action.
 - **Asks before anything hard to undo.** Sending, posting, deleting, paying and recurring tasks wait for a member's approval in the chat ([what needs approval](docs/security.md#actions-that-need-a-members-approval)).
 
 From the agent to the team console, you can inspect the code, change how Waka works and [deploy your own copy](#deploy-on-vercel) on Vercel.

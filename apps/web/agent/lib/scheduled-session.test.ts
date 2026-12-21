@@ -40,6 +40,7 @@ const waUserId = "5511999887766";
 const phoneNumberId = "100000000000099";
 const telegramUserId = "998877665";
 const slackTeamId = "T" + randomUUID().replaceAll("-", "").slice(0, 11).toUpperCase();
+const installationId = randomUUID();
 const slackChannelId = "C0123456789";
 const slackThreadTs = "1796000010.000001";
 const slackThread = `${slackChannelId}:${slackThreadTs}`;
@@ -61,7 +62,7 @@ before(async () => {
   await db.insert(tables.member).values({ id: memberId, organizationId: orgId, userId, role: "admin" });
   await db.insert(tables.telegramBinding).values({ memberId, telegramUserId, boundAt });
   await db.insert(tables.slackConnection).values({
-      organizationId: orgId, slackTeamId, slackTeamName: "Test Slack", appId: "A12345",
+      id: installationId, organizationId: orgId, slackTeamId, slackTeamName: "Test Slack", appId: "A12345",
       botUserId: "UBOT", botTokenSealed: sealChannelSecret("xoxb-test-token"),
     });
   invalidateSlackConnections();
@@ -172,11 +173,16 @@ test("scheduledSessionAddress maps personal tasks to the conversation address an
     JSON.stringify([telegramUserId, "occ-tg-o"]),
   );
 
-  // Slack
-  assert.equal(
-    scheduledSessionAddress("slack", slackThread, memberAuth("waka-slack", { orgId, userId, memberId }, { scheduledOccurrenceId: "occ-sl-p" })),
-    JSON.stringify([slackThread, memberId]),
-  );
+  const connection = { id: installationId, allowTeamAccountsInChannels: true };
+  const personal = memberAuth("waka-slack", { orgId, userId, memberId }, { scheduledOccurrenceId: "occ-sl-p" });
+  assert.equal(scheduledSessionAddress("slack", slackThread, personal, connection), JSON.stringify([slackThread, "team", installationId]));
+  assert.equal(scheduledSessionAddress("slack", slackThread, personal, { ...connection, allowTeamAccountsInChannels: false }),
+    JSON.stringify([slackThread, memberId]));
+  const dm = "D123:" + slackThreadTs;
+  assert.equal(scheduledSessionAddress("slack", dm, personal, connection), JSON.stringify([dm, memberId]));
+  assert.equal(scheduledSessionAddress("slack", slackThread, { ...personal, attributes: {
+    ...personal.attributes, scheduledContextMode: "task",
+  } }, connection), JSON.stringify([slackThread, "occ-sl-p"]));
   assert.equal(
     scheduledSessionAddress("slack", slackThread, memberAuth("waka-slack", { orgId, userId: null, memberId: null }, { scheduledOccurrenceId: "occ-sl-o" })),
     JSON.stringify([slackThread, "occ-sl-o"]),
@@ -315,7 +321,7 @@ test("Telegram and Slack route receive() to shared vs isolated sessions", async 
         scheduledOccurrenceId: "occ-sl-p", scheduledSegmentId: "seg-sl-p", threadId: slackThread, slackTeamId,
       }),
     }, personal.ctx);
-    assert.equal(personal.sent[0].address, JSON.stringify([slackThread, memberId]));
+    assert.equal(personal.sent[0].address, JSON.stringify([slackThread, "team", installationId]));
 
     const org = captureReceiveContext();
     await slackChannel.receive!({

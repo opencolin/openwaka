@@ -95,15 +95,15 @@ export async function checkBeforeFirstPost(f: Fixture) {
   stream = [];
   await deliver();
   f.check(sends.length, "existing empty stream accepts a detail", 2);
-  stream.push({ type: "turn.started", data: { turnId: "current" } });
+  stream.push({ type: "turn.started", data: { turnId: "current", cause: { deliveryId: "first" } } });
   await deliver(false, f.users.bob);
-  f.check(sends.length, "another sender cannot bridge a mention", 2);
+  f.check(sends.length, "another member can steer before the first reply", 3);
   stream.push({ type: "turn.settled", data: { turnId: "current" } });
   await deliver();
-  f.check(sends.length, "idle session rejects a detail", 2);
+  f.check(sends.length, "idle session rejects a detail", 3);
   landPost = true;
   await deliver();
-  f.check(sends.length, "first post during lookup reopens follow", 3);
+  f.check(sends.length, "first post during lookup reopens follow", 4);
 }
 
 export async function checkHistoryLimits(f: Fixture) {

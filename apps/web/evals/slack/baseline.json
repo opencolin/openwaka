@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lanes": {
-    "protocol": {"total": 24, "passed": 24, "minGates": 949},
+    "protocol": {"total": 24, "passed": 24, "minGates": 995},
     "billing": {"total": 1, "passed": 1, "minGates": 43},
     "live": {"total": 26, "passed": 22, "minPasses": 22, "minDeterministicPasses": 26},
     "prompt": {"total": 2, "passed": 1, "minPasses": 1}
@@ -42,7 +42,7 @@
     {"id": "S33", "category": "E · Rendering and language", "lane": "protocol", "verdict": "passed", "gates": {"passed": 23, "total": 23}, "deterministicPassed": true},
     {"id": "S34", "category": "F · Approvals and review", "lane": "live", "verdict": "passed", "gates": {"passed": 69, "total": 69}, "deterministicPassed": true},
     {"id": "S35", "category": "F · Approvals and review", "lane": "live", "verdict": "passed", "gates": {"passed": 45, "total": 45}, "deterministicPassed": true},
-    {"id": "S36", "category": "F · Approvals and review", "lane": "protocol", "verdict": "passed", "gates": {"passed": 48, "total": 48}, "deterministicPassed": true},
+    {"id": "S36", "category": "F · Approvals and review", "lane": "protocol", "verdict": "passed", "gates": {"passed": 94, "total": 94}, "deterministicPassed": true},
     {"id": "S37", "category": "F · Approvals and review", "lane": "live", "verdict": "passed", "gates": {"passed": 70, "total": 70}, "deterministicPassed": true},
     {"id": "S38", "category": "F · Approvals and review", "lane": "live", "verdict": "passed", "gates": {"passed": 22, "total": 22}, "deterministicPassed": true},
     {"id": "S39", "category": "F · Approvals and review", "lane": "live", "verdict": "passed", "gates": {"passed": 37, "total": 37}, "deterministicPassed": true},

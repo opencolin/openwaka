@@ -1,7 +1,7 @@
 ---
 id: overview
 title: What Waka is
-summary: Waka is your team's shared AI coworker. Each member talks to it privately in web chat, WhatsApp, Telegram, iMessage or Slack, and it works with the team's skills, files and connected apps.
+summary: Waka is your team’s AI coworker. Chat privately or work together in Slack threads using your team’s skills, files and connected apps.
 category: getting-started
 visibility: public
 status: shipped
@@ -15,7 +15,7 @@ ownerDoc: README.md
 
 Waka is an AI coworker that a whole team shares. There is one Waka per team: skills, files, Docs and connected apps are set up once for the team, and every member's conversations use them. Admins can give the team's agent a different display name; "Waka" is the default.
 
-Each member talks to Waka on their own. Your conversation history is yours: it does not cross to other members or to other teams, even when several people talk to Waka in the same Slack thread.
+Your private chat history stays with you. By default, teammates in the same [Slack](channel-slack.md) channel or group DM thread can continue each other’s work. Each team has separate conversations.
 
 It can answer questions, work with files, publish Docs, run scheduled tasks, remember durable facts, follow team skills and use connected apps.
 
@@ -52,6 +52,6 @@ Each of these has its own article: scheduled tasks, memory, files and Docs, conn
 
 ## Common misconceptions
 
-- "Everyone on the team sees my chat." No. Each member has a private conversation. Only team space, team memory and team Docs are shared. Waka publishes a long report, research or analysis as a team Doc even when you ask for it in your private chat.
+- Your teammates cannot open your private chats. They can read team Docs, including reports Waka publishes from a private chat.
 - "Each chat app is a different assistant." No. All five places reach the same team agent with the same skills, files and connections.
 - "Waka can see any of my accounts." No. It can use only the connections you or your team have added.

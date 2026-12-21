@@ -2,7 +2,7 @@
 id: approvals
 title: Freigaben
 summary: Einige Aktionen warten auf Ihre Freigabe, bevor Waka sie ausführt. Sie geben im Chat frei oder lehnen ab, und geplante Läufe geben nie von selbst frei.
-source: 9b5cbd415e00
+source: c55d9fb1fde5
 ---
 
 ## Überblick
@@ -41,7 +41,7 @@ In allen Chat-Apps kann nur die anfragende Person zustimmen oder ablehnen. Schal
 
 Lesen Sie die Anfrage und entscheiden Sie. Bei Ablehnung fährt Waka ohne die Aktion fort.
 
-Eine neue Anfrage zieht die offene Freigabe zurück. In einem Slack-Thread, dem Waka folgt, reicht „Kürze die E-Mail“ ohne @Waka. Nutzen Sie zur Freigabe die Schaltfläche oder schreiben Sie „@Waka ja“. Ein einfaches „Ja“, eine Erwähnung einer anderen Person oder Gruppe und `!mute` lassen die Karte offen. Weder `!stop` noch `!mute` erteilen eine Freigabe.
+Ihre neue Anfrage zieht Ihre offene Freigabe zurück. In einem gemeinsamen Slack-Thread bleibt sie bei Nachrichten anderer offen. Wer Waka erwähnt, erhält privat den Hinweis, es nach Ihrer Antwort erneut zu versuchen. In einem Slack-Thread, dem Waka folgt, reicht „Kürze die E-Mail“ ohne @Waka. Nutzen Sie zur Freigabe die Schaltfläche oder schreiben Sie „@Waka ja“. Ein einfaches „Ja“, eine Erwähnung einer anderen Person oder Gruppe und `!mute` lassen die Karte offen. Weder `!stop` noch `!mute` erteilen eine Freigabe.
 
 Ohne Antwort oder neue Nachricht bleibt die Anfrage offen. Es gibt kein Zeitlimit.
 

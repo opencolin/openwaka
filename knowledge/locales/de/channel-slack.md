@@ -2,12 +2,12 @@
 id: channel-slack
 title: Waka in Slack
 summary: Slack-Kanäle finden, Nachrichten und Dateien lesen, Beiträge posten, in einem bestimmten Thread antworten und Direktnachrichten an Kollegen freigeben.
-source: 6659f050aa74
+source: e65c64a20ebe
 ---
 
 ## Überblick
 
-Mitglieder können Waka direkt schreiben, ihn in einem Kanal mit @ erwähnen oder in einem Thread antworten, dem er folgt. Waka liest den Thread und führt für jede Person eine eigene Sitzung.
+Vollmitglieder können Waka direkt schreiben, ihn in einem Kanal mit @ erwähnen oder in einem Thread antworten, dem er folgt. In Kanälen und Gruppennachrichten teilen Teammitglieder standardmäßig den Kontext eines Threads. Sie können schon vor Wakas erster Antwort Details ergänzen.
 
 Bei einer neuen @Erwähnung außerhalb eines Threads kann Waka bis zu 20 Nachrichten der letzten 24 Stunden einbeziehen (bei manchen Installationen 15 pro Minute). Fragen Sie nach früheren Nachrichten, Threads, Bildern und Dateien. Waka kann Dateien mit bis zu 100 MB pro Datei empfangen, lesen und senden.
 
@@ -56,6 +56,6 @@ Admins können die Verbindung auf der Slack-Karte trennen oder die App in Slack 
 
 - Ein Admin verbindet Slack für alle. Es gibt keinen Verknüpfungscode.
 - Waka antwortet auf Direktnachrichten, Erwähnungen und Antworten in Threads, an denen er beteiligt ist.
-- Sitzungen und Freigaben bleiben persönlich.
+- In Einzelchats und bei ausschließlich persönlichen Konten in Kanälen und Gruppen bleiben Gespräche pro Person getrennt. Das gilt auch für externe Teilnehmende. Nur die anfragende Person kann eine offene Frage beantworten oder eine Aktion freigeben.
 - Nach dem Trennen bleiben reine Slack-Mitglieder im Team.
 - Ohne Beitrittsmeldung kann die Begrüßung fehlen. Nachrichten funktionieren trotzdem.

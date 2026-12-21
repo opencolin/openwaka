@@ -1,15 +1,15 @@
 ---
 id: overview
 title: O que é a Waka
-summary: A Waka é a colega de IA da sua equipe. Cada membro fala com ela no privado pelo chat na web, WhatsApp, Telegram, iMessage ou Slack, e ela usa as habilidades, arquivos e apps da equipe.
-source: 8efb82874325
+summary: A Waka é a colega de IA da equipe. Converse em particular ou colabore nas threads do Slack usando as habilidades, arquivos e apps conectados da equipe.
+source: 8a67355041d0
 ---
 
 ## O que faz
 
 A Waka é uma colega de IA que a equipe inteira compartilha. Há uma Waka por equipe: habilidades, arquivos, Docs e apps conectados são configurados uma vez para a equipe, e as conversas de todos os membros usam esses recursos. Admins podem dar outro nome de exibição à agente da equipe; "Waka" é o padrão.
 
-Cada membro fala com a Waka individualmente. O seu histórico de conversa é seu: ele não passa para outros membros nem para outras equipes, mesmo quando várias pessoas falam com a Waka na mesma thread do Slack.
+Seu histórico de conversas individuais é privado. Por padrão, colegas podem continuar o trabalho uns dos outros na mesma thread de um canal ou de uma DM em grupo do [Slack](channel-slack.md). As conversas de cada equipe ficam separadas.
 
 Ela pode responder perguntas, trabalhar com arquivos, publicar Docs, rodar tarefas agendadas, lembrar fatos duradouros, seguir as habilidades da equipe e usar os apps conectados.
 
@@ -46,6 +46,6 @@ Cada um destes temas tem o próprio artigo: tarefas agendadas, memória, arquivo
 
 ## Equívocos comuns
 
-- "Todo mundo da equipe vê o meu chat." Não. Cada membro tem uma conversa privada. Só o espaço da equipe, a memória da equipe e os Docs da equipe são compartilhados. A Waka publica relatórios longos, pesquisas e análises como Doc da equipe mesmo quando você pede na sua conversa privada.
+- Seus colegas não podem abrir suas conversas privadas. Eles podem ler os Docs da equipe, inclusive relatórios publicados pela Waka a partir de uma conversa privada.
 - "Cada app de mensagem é uma assistente diferente." Não. Os cinco lugares levam à mesma agente da equipe, com as mesmas habilidades, arquivos e conexões.
 - "A Waka consegue ver qualquer conta minha." Não. Ela só pode usar as conexões que você ou a sua equipe adicionaram.

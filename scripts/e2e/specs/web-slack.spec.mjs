@@ -325,6 +325,8 @@ test("Slack authorizes signed mentions, bills the team, admits workspace senders
     const find = (text) => outbound.find((message) => JSON.stringify(message).includes(text));
     const waitForReply = (text) => waitFor(() => find(text), { timeout: 50_000, message: text });
 
+    // Exercise isolated tool history and independent pending requests in personal-account mode.
+    await t.query('UPDATE slack_connection SET allow_team_accounts_in_channels=false WHERE "organizationId"=$1', [team.id]);
     await mention(memberId, "/aisa Hello", rootTs);
     const reply = await waitForReply("Hello from OpenWaka.");
     t.assert.equal(replyAttempts, 2);
@@ -652,7 +654,7 @@ test("Slack greets a channel it joins, follows threads it posted in, and answers
     if (req.url?.endsWith("/language-model")) {
       const input = JSON.parse(body);
       const lastUser = input.prompt.findLastIndex((message) => message.role === "user");
-      const latest = JSON.stringify(input.prompt[lastUser]);
+      const latest = JSON.stringify(input.prompt[lastUser]).split("</slack_thread_context>").at(-1);
       const answered = (id) => input.prompt.slice(lastUser + 1).some((message) => message.role === "tool" && message.content.some((part) => part.toolCallId === id));
       modelRequests.push(latest);
       fullPrompts.push(JSON.stringify(input.prompt));
@@ -826,8 +828,7 @@ test("Slack greets a channel it joins, follows threads it posted in, and answers
     const lunch = envelope({ type: "message", channel, channel_type: "channel", user: "USECOND", text: "Lunch at noon?", ts: slackClock(), thread_ts: greeting.ts });
     await signedPost(lunch);
     await waitFor(() => modelRequests.find((request) => request.includes("Lunch at noon?")), { timeout: 50_000, message: "the chatter's model call" });
-    // The second member's new session sees the thread in order: greeting, the first question, Waka's actual answer, then
-    // the chatter.
+    // The shared session keeps the greeting, first question, answer and chatter in order.
     const chatterInput = fullPrompts.find((prompt) => prompt.includes("Lunch at noon?"));
     const order = ["Hi, I'm Waka", "Waka, what can you do?", ANSWER, "Lunch at noon?"].map((text) => chatterInput.indexOf(text));
     t.assert.ok(order.every((index, position) => index >= 0 && (position === 0 || index > order[position - 1])), `thread history in order: ${order}`);
@@ -884,7 +885,7 @@ test("Slack greets a channel it joins, follows threads it posted in, and answers
     await receive({ type: "app_mention", channel, user: "UFIRST", text: "<@UBOT> #e2e draft request", ts: fresh });
     await waitFor(() => modelRequests.some(input => input.includes("#e2e draft request")), { message: "the pending mention" });
     t.assert.equal(posts(message => message.thread_ts === fresh).length, 0);
-    await say("UFIRST", "#e2e follow reply include returns", slackClock(), fresh);
+    await say("USECOND", "#e2e follow reply include returns", slackClock(), fresh);
     const steered = await waitFor(() => fullPrompts.find(prompt => prompt.includes("include returns")),
       { message: "a follow-up to steer the pending mention before its first reply" });
     t.assert.ok(steered.includes("#e2e draft request") && steered.indexOf("#e2e draft request") < steered.indexOf("include returns"));
@@ -908,13 +909,16 @@ test("Slack greets a channel it joins, follows threads it posted in, and answers
       { timeout: 50_000, message: "the revision without a mention" });
     t.assert.equal((await reminders()).length, 0, "revising a request never executes it");
 
-    // Addressing a colleague leaves the requester's card open. Others can still use their own sessions.
+    // A teammate cannot answer or displace the open request, even by mentioning Waka.
     const approvalRoot = slackClock();
     const card = await requestReminder(approvalRoot);
     await say("UFIRST", "<@USECOND> #e2e follow reply sounds good", slackClock(), approvalRoot);
     await say("USECOND", "#e2e follow reply I'm curious too", slackClock(), approvalRoot);
-    await waitFor(() => posts((message) => message.thread_ts === approvalRoot && (message.text === ANSWER || message.markdown_text === ANSWER))[0],
-      { timeout: 50_000, message: "the other member's answer while the approval is open" });
+    await receive({ type: "app_mention", channel, user: "USECOND", text: "<@UBOT> yes", ts: slackClock(), thread_ts: approvalRoot });
+    await waitFor(() => outbound.find(m => m.operation === "chat.postEphemeral" && m.user === "USECOND" && m.thread_ts === approvalRoot),
+      { message: "private notice for the other member" });
+    t.assert.equal((await reminders()).length, 0);
+    t.assert.equal(modelRequests.some(request => request.includes("I'm curious too")), false);
     t.assert.equal(modelRequests.filter((request) => request.includes("sounds good")).length, 0, "the requester's chatter did not reach the paused turn");
     const button = findApproval(typeof card.blocks === "string" ? JSON.parse(card.blocks) : card.blocks);
     t.assert.ok(button, "the card still has its approve button");

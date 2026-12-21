@@ -33,7 +33,7 @@ Waka can offer buttons or numbered choices. If several accounts match, pick one 
 
 ## Availability and prerequisites
 
-Approvals work in every chat app. Only the person who made the request can approve or deny it. Buttons and status labels follow your chat language. When you have a single open approval, you can also reply with a standalone confirmation or cancellation word in your language (such as yes, ok, cancel, 同意, 取消, sim, or não); when more than one approval is open at the same time, tap the button on the card you want to answer.
+Approvals work in every chat app. Only the requester can approve or deny. Buttons and status labels follow your chat language. For one open approval, reply with a single word such as yes, cancel, 同意, 取消, sim or não. For several, tap the button on the right card.
 
 - Web chat: the request appears at the end of Waka's reply with localized buttons, such as Approve and Deny. You can also type the option's number, label, or a short confirmation or cancellation word. The buttons lock once you choose or the conversation moves on. If you lose the connection, the buttons come back the next time the chat checks for the pending request.
 - WhatsApp: the request arrives with localized reply buttons or a numbered list; tap a button, reply with the number, or reply with a short confirmation or cancellation word.
@@ -45,7 +45,7 @@ Approvals work in every chat app. Only the person who made the request can appro
 
 Read what the request says it will do, then approve or deny. If you deny, Waka is told the action was refused and carries on without it.
 
-A new request withdraws an open approval. In a Slack thread Waka follows, “Make the email shorter” works without @Waka. To approve, use the button or type “@Waka yes”. A plain “yes”, a reply tagging someone else or a group, and `!mute` leave the card open. Neither `!stop` nor `!mute` approves anything.
+Your new request withdraws your approval. In a shared Slack thread, colleagues’ messages leave it open. If they @mention Waka, it privately asks them to retry later. In followed threads, “Make the email shorter” works without @Waka. Approve by button or “@Waka yes”. A plain “yes”, tagging others or `!mute` leaves the card open. Neither `!stop` nor `!mute` approves anything.
 
 A request does not expire on a timer. It stays open until you answer it or move the conversation on.
 

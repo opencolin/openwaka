@@ -14,6 +14,7 @@ import {
 export type SlackWebhookConnection = NonNullable<Awaited<ReturnType<typeof slackConnectionForTeam>>>;
 export const slackWebhookContext = new AsyncLocalStorage<{
   connection?: SlackWebhookConnection;
+  sender?: Record<string, unknown>;
   resolveSession?: (address: string) => Promise<SessionReader | undefined>;
   channelId?: string;
   channelType?: string;
@@ -70,7 +71,8 @@ export async function verifySlackWebhook(request: Request, body: string) {
 
   const { payload, form, teamId } = slackWebhookPayload(body, request.headers.get("content-type"));
   if (typeof teamId !== "string" || typeof payload?.api_app_id !== "string") return true;
-  const connection = await slackConnectionForTeam(teamId);
+  // Webhooks routed by another process must observe connector mode changes immediately.
+  const connection = await slackConnectionForTeam(teamId, true);
   if (!connection || connection.appId !== payload.api_app_id) return true;
 
   const scope = slackWebhookContext.getStore();
