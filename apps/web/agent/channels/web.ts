@@ -21,18 +21,19 @@ import {
   chatSignInSettledMarkdown,
   narrationEnd,
   narrationStart,
+  usageLimitText,
   webReplyPrefix,
   type ChatSignInSettled,
 } from "../../lib/web-chat";
 import {
   clearTrackedInteractions,
   extractPlainMessageText,
+  interactionLocale,
   resolveTypedApprovalInput,
   trackOpenedInteraction,
   trackSettledInteraction,
   type ApprovalUxState,
 } from "../lib/approval-ux";
-import { memberLocale } from "../lib/connector-sign-in";
 import { parseSignInTarget, signInEnding } from "../lib/slack-sign-in";
 import { connectedAccountLabel, signInMember, type SignInMember } from "../lib/telegram-sign-in";
 import { downloadFile, downloadLink, fileLink } from "../lib/doc-export";
@@ -196,8 +197,7 @@ const bridge = chatSdkChannel({
         (item.request.kind !== "sign-in" || item.request.link));
       if (prompt) {
         const trackedLocale = (ctx.channel.state as ApprovalUxState).wakaPendingApprovals?.[prompt.interactionId]?.locale;
-        const userId = typeof attrs.userId === "string" ? attrs.userId : null;
-        const fallback = trackedLocale ?? (userId ? await memberLocale(userId) : "en");
+        const fallback = trackedLocale ?? await interactionLocale(prompt.request, attrs);
         await appendReply(
           attrs.webThreadId,
           replyId(attrs.webMessageId, ctx.session.id, prompt.interactionId),
@@ -226,9 +226,7 @@ const bridge = chatSdkChannel({
           },
         };
       }
-      const userId = attrs?.userId;
-      const fallback = typeof userId === "string" ? await memberLocale(userId) : "en";
-      const locale = inferApprovalLocale(data.request.prompt, fallback);
+      const locale = await interactionLocale(data.request, attrs);
       trackOpenedInteraction(
         ctx.channel.state as ApprovalUxState,
         {
@@ -491,7 +489,8 @@ async function* replyText(
   }
 
   const [first] = open.entries();
-  const tail = first ? promptText(first[1], member.locale, delivery.sessionId + "." + first[0]) : notice;
+  const locale = first?.[1].kind === "budget" ? await interactionLocale(first[1], member) : member.locale;
+  const tail = first ? promptText(first[1], locale, delivery.sessionId + "." + first[0]) : notice;
   if (tail) {
     yield* write("tail", tail);
   }
@@ -502,6 +501,7 @@ function promptText(
   fallbackLocale: Locale = "en",
   interactionId?: string,
 ) {
+  if (request.kind === "budget") return usageLimitText(request.options ?? [], fallbackLocale);
   // A sign-in link becomes a card on the chat page (parseChatSignIn), named after the service.
   if (request.kind === "sign-in" && request.link) {
     const service = request.signIn?.displayName ?? request.title ?? request.link.label;

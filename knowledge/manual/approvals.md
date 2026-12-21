@@ -28,7 +28,7 @@ These actions wait for approval:
 - Deleting any [online Doc](online-docs.md). Waka names it and warns if its public link will stop working immediately.
 - Paid data above US$0.30 per request by default or above your chat or task budget. Cards warn if costs can exceed the estimate. Approve once, set a seven-day chat budget or deny. Chat budget changes always need approval.
 
-A request also asks before passing US$1 of AI model cost or 15 minutes since your last message. A conversation asks at US$5, then at double each time. Installations can change these limits. Scheduled runs cannot ask, so they stop.
+After 15 minutes of work, Waka normally asks you to **Approve** to continue or **Stop**. This safety check follows your team’s language, then yours. Spending limits are optional. Scheduled runs stop without asking.
 
 Waka can offer buttons or numbered choices. If several accounts match, pick one before approval. Check the account name and whether it is personal or shared. Reconnecting or switching accounts requires fresh approval.
 

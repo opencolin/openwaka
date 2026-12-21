@@ -3,6 +3,7 @@ import type { Locale } from "./locale";
 export type ApprovalDecision = "approve" | "deny";
 
 export const APPROVAL_COPY: Record<Locale, {
+  usageLimitPrompt: string;
   approve: string;
   deny: string;
   stop: string;
@@ -16,6 +17,7 @@ export const APPROVAL_COPY: Record<Locale, {
   multiplePendingHint: string;
 }> = {
   en: {
+    usageLimitPrompt: "Waka paused this conversation as a safety check for long-running activity. If everything looks right, approve to keep going.",
     approve: "Approve",
     deny: "Deny",
     stop: "Stop",
@@ -29,6 +31,7 @@ export const APPROVAL_COPY: Record<Locale, {
     multiplePendingHint: "There are multiple pending approvals. Tap the button on the one you want to confirm.",
   },
   zh: {
+    usageLimitPrompt: "当前会话已触发防异常长跑安全保护，暂时暂停。如果任务运行正常，点「批准」即可继续。",
     approve: "批准",
     deny: "拒绝",
     stop: "停止",
@@ -42,6 +45,7 @@ export const APPROVAL_COPY: Record<Locale, {
     multiplePendingHint: "当前有多个待确认的操作，请直接点击对应卡片上的按钮。",
   },
   "pt-BR": {
+    usageLimitPrompt: "Esta conversa foi pausada como proteção contra execuções muito longas. Se estiver tudo certo, aprove para continuar.",
     approve: "Aprovar",
     deny: "Recusar",
     stop: "Parar",
@@ -55,6 +59,7 @@ export const APPROVAL_COPY: Record<Locale, {
     multiplePendingHint: "Há várias aprovações pendentes. Toque no botão do cartão que deseja confirmar.",
   },
   de: {
+    usageLimitPrompt: "Diese Unterhaltung wurde als Schutz vor ungewöhnlich langen Durchläufen pausiert. Wenn alles in Ordnung aussieht, geben Sie die Fortsetzung frei.",
     approve: "Freigeben",
     deny: "Ablehnen",
     stop: "Stoppen",
@@ -99,10 +104,11 @@ export function inferApprovalLocale(prompt: string | undefined, fallback: Locale
   return fallback;
 }
 
-export function localizeApprovalOptionLabel(option: { id: string; label: string }, locale: Locale): string {
+export function localizeApprovalOptionLabel(option: { id: string; label: string }, locale: Locale, kind?: string): string {
   const copy = APPROVAL_COPY[locale];
   if (option.id === "approve") return copy.approve;
-  if (option.id === "deny") return copy.deny;
+  // Eve's budget request uses the same "deny" ID as tool approvals, but labels it Stop.
+  if (option.id === "deny") return kind === "budget" ? copy.stop : copy.deny;
   if (option.id === "stop") return copy.stop;
   return option.label;
 }
@@ -111,10 +117,11 @@ export function localizeApprovalOutcome(
   outcome: string | undefined,
   locale: Locale,
   answeredBy?: string,
+  kind?: string,
 ): string {
   const copy = APPROVAL_COPY[locale];
   if (outcome !== "accepted" && outcome !== "declined") return copy.expired;
-  const base = outcome === "accepted" ? copy.approved : copy.cancelled;
+  const base = outcome === "accepted" ? copy.approved : kind === "budget" ? copy.stopped : copy.cancelled;
   if (!answeredBy) return base;
   if (locale === "zh") return `${base}（${answeredBy}）`;
   if (locale === "pt-BR") return `${base} por ${answeredBy}`;
@@ -244,17 +251,18 @@ const TRAILING_PUNCTUATION = /[\s.。!！~～]+$/u;
 const LEADING_WHITESPACE = /^\s+/u;
 
 /**
- * Strictly parse a whole-message typed approval/denial in English, Simplified Chinese, or Brazilian Portuguese.
+ * Strictly parse a whole-message typed approval/denial in all four locales. Only budget prompts accept continuation words.
  * Only matches standalone confirmation/cancellation words (with optional trailing punctuation), never sentences or
  * unrelated greetings such as "你好".
  */
-export function parseTypedApprovalDecision(text: string): ApprovalDecision | null {
+export function parseTypedApprovalDecision(text: string, kind?: string): ApprovalDecision | null {
   const normalized = text
     .replace(LEADING_WHITESPACE, "")
     .replace(TRAILING_PUNCTUATION, "")
     .replace(/\s+/g, " ")
     .toLowerCase();
   if (!normalized || normalized.length > 24) return null;
+  if (kind === "budget" && ["continue", "继续", "continuar", "fortfahren"].includes(normalized)) return "approve";
   if (APPROVE_WORDS.has(normalized)) return "approve";
   if (DENY_WORDS.has(normalized)) return "deny";
   return null;

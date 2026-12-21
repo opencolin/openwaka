@@ -2,7 +2,7 @@
 id: credits-and-billing
 title: Créditos e cobrança
 summary: Como funcionam os créditos pré-pagos da equipe: o que consome créditos, onde ver o saldo, os planos Grátis e Team, quem usa a página "Cobrança" e o que acontece no zero.
-source: 374ac0159e21
+source: b01993c013ed
 ---
 
 ## O que faz
@@ -57,7 +57,7 @@ Todos da equipe podem abrir a página "Cobrança". Membros veem o saldo, o plano
 - Enquanto uma fatura de renovação do Team não é paga, a Waka libera apenas uma carência temporária limitada (10% dos créditos mensais do plano, com teto de US$ 25) por até 7 dias e mostra um aviso com o prazo em "Cobrança". O pagamento adiciona o restante dos créditos do plano e restaura o prazo normal; sem pagamento, a carência não usada expira. Um reembolso parcial ou contestação de pagamento limita o saldo restante da fatura à parcela não reembolsada e não contestada. Um reembolso total, contestação total, fatura anulada ou marcada como incobrável retira os créditos restantes dessa fatura.
 - Pedir créditos a um admin exige e-mail configurado na instalação e pelo menos um admin com e-mail verificado.
 - Uma equipe com assinatura Stripe pendente ou ativa ou fatura Pix de upgrade pendente não pode ser excluída (inclusive por exclusão de conta de admin único) até cancelar a assinatura em "Cobrança"; veja [Dados e privacidade](data-and-privacy.md).
-- Independentemente dos créditos, a Waka pausa com uma pergunta sobre o limite de uso quando um único pedido já usou US$ 1 de custo do modelo de IA ou trabalhou por 15 minutos, e quando uma conversa já consumiu muito no total. Aprove para continuar ou pare. Quem administra a instalação pode alterar esses limites. Veja [Aprovações](approvals.md).
+- Por padrão, a Waka faz uma pausa após 15 minutos de trabalho em um pedido. Escolha **Aprovar** para continuar ou **Parar** para encerrar o pedido. Os limites de custo do modelo por pedido e por conversa vêm desativados. Quem administra a instalação pode alterar essas opções. Aprovar a continuação não adiciona créditos nem autoriza consultas pagas. Veja [Aprovações](approvals.md).
 
 ## Equívocos comuns
 

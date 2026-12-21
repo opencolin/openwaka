@@ -11,6 +11,7 @@ import type { SlackChannelState } from "eve/channels/slack";
 import type { ToolContext } from "eve/tools";
 
 import { deleteAccountForUser, setDeletionDepsForTests } from "../../lib/api/deletion";
+import { APPROVAL_COPY } from "../../lib/approval-copy";
 import slack from "../channels/slack";
 import { publishDocTool } from "../tools/docs";
 import {
@@ -480,6 +481,30 @@ const approval = {
     kind: "approval", prompt: "Approve this lookup?", options: [{ id: "approve", label: "Approve" }, { id: "deny", label: "Deny" }],
   },
 };
+
+test("Slack uses the team language for Eve's budget controls and keeps it through settlement", async t => {
+  const f = await fixture(t, "de", false);
+  await db.update(tables.organization).set({ replyLanguage: "zh" }).where(eq(tables.organization.id, f.orgId));
+  const { createSessionLimitContinuationRequest } = requireEve("#harness/hitl/budget-request.js");
+  const budget = createSessionLimitContinuationRequest({ sessionId: "test", turnSequence: 1, windowIndex: 0 });
+  await f.emit("interaction.opened", { ...budget, subject: { turnId: "turn" } });
+  const card = f.posts[0] as { text: string; blocks: { elements: { options: { value: string; text: { text: string } }[] }[] }[] };
+  assert.equal(card.text, APPROVAL_COPY.zh.usageLimitPrompt);
+  assert.doesNotMatch(JSON.stringify(card), /usage limit|usage window|Stop now/);
+  assert.deepEqual(card.blocks[1].elements[0].options.map(o => [o.value, o.text.text]), [["approve", "批准"], ["deny", "停止"]]);
+  for (const [message, optionId] of [["批准", "approve"], ["继续", "approve"], ["停止", "deny"]]) {
+    const result = await adapter.deliver({ message, state: { wakaTypedText: message } }, f.ctx);
+    assert.deepEqual(result.answers, [{ interactionId: budget.interactionId, optionId }]);
+  }
+  const updates: unknown[] = [];
+  t.mock.method(f.ctx.slack, "request", async (operation: string, body: unknown) => {
+    if (operation === "chat.update") updates.push(body);
+    return { ok: true };
+  });
+  await f.emit("interaction.settled", { interactionId: budget.interactionId, outcome: "declined" });
+  assert.match(JSON.stringify(updates), /已停止/);
+  assert.doesNotMatch(JSON.stringify(updates), /eve_input:|usage limit/);
+});
 
 test("an internal approval stays in the thread", async t => {
   const f = await fixture(t, "en", false);

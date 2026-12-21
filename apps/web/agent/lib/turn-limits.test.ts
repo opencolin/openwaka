@@ -36,9 +36,21 @@ test("zero turns a rule off, and a session without a turn mark never pauses here
   assert.equal(turnLimitReached(limits, { costUsd: 0, activeSinceMs: 0 }, { total: {}, window: {} }, minute), false);
 });
 
-test("reads the limits from the environment with $1 and 15 minutes as defaults", () => {
-  assert.deepEqual(readTurnLimits({}), { usd: 1, minutes: 15 });
-  assert.deepEqual(readTurnLimits({ WAKA_TURN_USD_LIMIT: "2.5", WAKA_TURN_MINUTES_LIMIT: "0" }), { usd: 2.5, minutes: 0 });
-  assert.deepEqual(readTurnLimits({ WAKA_TURN_USD_LIMIT: "-1", WAKA_TURN_MINUTES_LIMIT: "soon" }), { usd: 1, minutes: 15 });
-  assert.deepEqual(readTurnLimits({ WAKA_TURN_USD_LIMIT: " " }), { usd: 1, minutes: 15 });
+test("defaults to a 15-minute check without a per-turn dollar pause", () => {
+  const defaults = readTurnLimits({});
+  assert.deepEqual(defaults, { usd: 0, minutes: 15 });
+  const mark = { costUsd: 0, activeSinceMs: 0 };
+  assert.equal(turnLimitReached(defaults, mark, at(3.4), minute), false);
+  assert.equal(turnLimitReached(defaults, mark, at(3.4), 15 * minute), true);
+  for (const value of ["-1", " ", "soon", "Infinity"]) {
+    assert.deepEqual(readTurnLimits({ WAKA_TURN_USD_LIMIT: value, WAKA_TURN_MINUTES_LIMIT: value }), defaults);
+  }
+});
+
+test("positive turn limits opt in and zero disables either rule", () => {
+  const mark = { costUsd: 0, activeSinceMs: 0 };
+  const custom = readTurnLimits({ WAKA_TURN_USD_LIMIT: "3", WAKA_TURN_MINUTES_LIMIT: "0" });
+  assert.equal(turnLimitReached(custom, mark, at(2.99), 20 * minute), false);
+  assert.equal(turnLimitReached(custom, mark, at(3), 20 * minute), true);
+  assert.deepEqual(readTurnLimits({ WAKA_TURN_USD_LIMIT: "0", WAKA_TURN_MINUTES_LIMIT: "2.5" }), { usd: 0, minutes: 2.5 });
 });

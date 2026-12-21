@@ -1057,7 +1057,7 @@ test("web chat approves the usage limit and then a conversation AIsa budget", as
   const approval = "Run this paid request for an estimated US$0.11?";
   const detail = "• Keyword overview — 3 keywords (tenda, tenda atacado, …) · Brazil · pt";
   const done = "Paid lookup complete.";
-  const budget = "This session has hit its usage limit";
+  const budget = "Waka paused this conversation as a safety check";
   const calls = [{
     tool: "post_dataforseo_labs_google_keyword_overview_live",
     arguments: { body: [{ keywords: ["tenda", "tenda atacado", "tenda ofertas"], location_name: "Brazil", language_code: "pt" }] },

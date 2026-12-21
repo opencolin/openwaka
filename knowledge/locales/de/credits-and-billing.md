@@ -2,7 +2,7 @@
 id: credits-and-billing
 title: Guthaben und Abrechnung
 summary: So funktioniert das vorausbezahlte Team-Guthaben von Waka: was es verbraucht, wo Sie das Guthaben sehen, die Tarife Kostenlos und Team, wer die Abrechnung nutzen kann und was bei null passiert.
-source: 374ac0159e21
+source: b01993c013ed
 ---
 
 ## Überblick
@@ -57,7 +57,7 @@ Alle im Team können die Seite Abrechnung öffnen. Mitglieder sehen das Guthaben
 - Solange eine Verlängerungsrechnung des Team-Tarifs unbezahlt ist, gewährt Waka nur eine begrenzte vorübergehende Kulanz (10 % des monatlichen Guthabens des Tarifs, höchstens 25 US-Dollar) für bis zu 7 Tage und zeigt auf der Seite Abrechnung ein Banner mit der Frist. Mit der Zahlung der Rechnung wird das übrige Tarif-Guthaben hinzugefügt und der volle Gültigkeitszeitraum wiederhergestellt. Bleibt sie unbezahlt, verfällt die nicht genutzte Kulanz. Bei einer teilweisen Erstattung oder einer Zahlungsanfechtung ist das verbleibende Guthaben aus dieser Rechnung auf seinen nicht erstatteten, nicht strittigen Anteil begrenzt. Bei einer vollständigen Erstattung, einer vollständigen Zahlungsanfechtung oder einer stornierten oder uneinbringlichen Rechnung entfällt das verbleibende Guthaben.
 - Für die Bitte an einen Admin um Guthaben muss auf der Installation E-Mail eingerichtet sein und mindestens ein Admin eine bestätigte E-Mail-Adresse haben.
 - Ein Team mit einem ausstehenden oder aktiven Stripe-Abonnement oder einer unbezahlten Pix-Upgrade-Rechnung kann nicht gelöscht werden (auch nicht über die Kontolöschung als einziger Admin), bis das Abonnement auf der Seite Abrechnung gekündigt ist. Siehe [Daten und Datenschutz](data-and-privacy.md).
-- Unabhängig vom Guthaben hält Waka mit einer Frage zum Nutzungslimit an, wenn eine einzelne Anfrage 1 US-Dollar an KI-Modellkosten verbraucht oder 15 Minuten gearbeitet hat, und wenn eine Unterhaltung insgesamt sehr viel verbraucht hat. Geben Sie frei, um fortzufahren, oder stoppen Sie. Ihre Installation kann diese Grenzen ändern. Siehe [Freigaben](approvals.md).
+- Standardmäßig pausiert Waka nach 15 Minuten Arbeit an einer Anfrage. Wählen Sie **Freigeben**, um fortzufahren, oder **Stoppen**, um die Anfrage zu beenden. Die Ausgabenlimits für Modellkosten pro Anfrage und pro Unterhaltung sind standardmäßig deaktiviert. Diese Einstellungen lassen sich ändern. Die Freigabe erhöht das Guthaben nicht und erlaubt keine kostenpflichtigen Abfragen. Siehe [Freigaben](approvals.md).
 
 ## Häufige Irrtümer
 

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { captureProductEvent } from "../../lib/analytics/product-server";
 import { agentActor, approvalPresentation } from "../lib/product-events";
 import { chatAudience, requireScheduledSlackAudience, slackNeedsReview, teamAudience } from "../lib/chat-audience";
@@ -20,10 +21,10 @@ import { loadTopLevelSlackChannelContext } from "../lib/slack-channel-history";
 import { SLACK_EXTERNAL_NOTICE } from "../lib/slack-refusal";
 import { isSlackExternalPermissionsEnabled, isSlackExternalUxEnabled } from "../../lib/feature-flags";
 import { resolveSlackBotToken } from "../../lib/slack-connection";
-import { inferApprovalLocale } from "../../lib/approval-copy";
 import {
   clearTrackedInteractions,
   extractPlainMessageText,
+  interactionLocale,
   isRedirectedSlackDecision,
   localizeSlackApprovalCard,
   resolveTypedApprovalInput,
@@ -34,7 +35,6 @@ import {
   type ApprovalUxState,
 } from "../lib/approval-ux";
 import { slackBatchSelection, slackBudgetSelection } from "../lib/batch-channel-controls";
-import { memberLocale } from "../lib/connector-sign-in";
 import {
   SLACK_SIGN_IN_CANCEL_ACTION_ID,
   SLACK_SIGN_IN_OPEN_ACTION_ID,
@@ -368,6 +368,10 @@ function internalSlackRoom(botToken: string, teamId: string, botUserId: string, 
   return Promise.race([verified, new Promise<boolean>(resolve => signal.addEventListener("abort", () => resolve(false), { once: true }))]);
 }
 
+// Eve's synchronous card renderer receives a session view but no channel state. Scope the
+// pending locales to each render, including answer previews and settlement after a replay.
+const renderingApprovals = new AsyncLocalStorage<ApprovalUxState["wakaPendingApprovals"]>();
+
 const slack = slackChannel({
   botName: "Waka",
   turnPolicy: "steer",
@@ -448,7 +452,8 @@ const slack = slackChannel({
   },
   renderers: [{
     interactionCard(card, next) {
-      return localizeSlackApprovalCard(card, next(card)) as ReturnType<typeof next>;
+      const pending = renderingApprovals.getStore()?.[card.interaction.interactionId];
+      return localizeSlackApprovalCard(card, next(card), pending?.locale) as ReturnType<typeof next>;
     },
     events: {
       async "turn.started"(event, ctx, next) {
@@ -491,9 +496,8 @@ const slack = slackChannel({
       async "interaction.opened"(event, ctx, next) {
         const attrs = ctx.session.auth.current?.attributes;
         if (attrs?.scheduledOccurrenceId && event.data.request.kind === "budget") return;
-        const userId = attrs?.userId;
-        const fallback = typeof userId === "string" ? await memberLocale(userId) : "en";
         const request = event.data.request;
+        const fallback = await interactionLocale(request, attrs);
         const signIn = request.kind === "sign-in" ? request.signIn : undefined;
         const subject = event.data.subject;
         const target = signIn ? parseSignInTarget(signIn.name) : null;
@@ -588,22 +592,28 @@ const slack = slackChannel({
             return;
           }
         }
-        const locale = inferApprovalLocale(request.prompt, fallback);
+        const state = ctx.channel.state as SlackChannelState & ApprovalUxState;
         trackOpenedInteraction(
-          ctx.channel.state as SlackChannelState & ApprovalUxState,
+          state,
           {
             interactionId: event.data.interactionId,
             kind: request.kind,
             prompt: request.prompt,
             options: request.options,
           },
-          locale,
+          fallback,
         );
-        await next();
+        await renderingApprovals.run(state.wakaPendingApprovals, next);
         const cards = (ctx.channel.state as { interactionCards?: { ts: string; requests: { interactionId: string }[] }[] }).interactionCards;
-        if (request.kind === "approval" && cards?.some(card => card.ts && card.requests.some(item => item.interactionId === event.data.interactionId))) {
+        if ((request.kind === "approval" || request.kind === "budget") && cards?.some(card => card.ts && card.requests.some(item => item.interactionId === event.data.interactionId))) {
           approvalPresentation(attrs, "slack", event.data.interactionId);
         }
+      },
+      "response.admitted"(_event, ctx, next) {
+        return renderingApprovals.run((ctx.channel.state as ApprovalUxState).wakaPendingApprovals, next);
+      },
+      "response.settled"(_event, ctx, next) {
+        return renderingApprovals.run((ctx.channel.state as ApprovalUxState).wakaPendingApprovals, next);
       },
       async "interaction.settled"(event, ctx, next) {
         const state = ctx.channel.state as SlackChannelState & ApprovalUxState & SlackSignInState;
@@ -663,8 +673,9 @@ const slack = slackChannel({
           }
           return;
         }
+        const pending = state.wakaPendingApprovals;
         trackSettledInteraction(state, event.data.interactionId);
-        await next();
+        await renderingApprovals.run(pending, next);
         if (event.data.outcome !== "withdrawn" && !state.wakaPromptOrder?.length && !state.wakaSignIns) {
           await resumeSlackAgentSession({
             auth: ctx.session.auth.current,

@@ -1007,10 +1007,11 @@ test("signed Slack follow-ups can revise open requests without approving them or
   await deliver("For this week");
   assert.equal(sends.length, 5, "a running turn accepts a follow-up in a followed thread");
   const adapter = Reflect.get(slack, "adapter");
-  const keep = ["yes", "<@UOTHER> check this", "<!here> look"];
-  const steer = ["Make it shorter with bullet points", "cancel"];
+  const keep = ["yes", "批准", "继续", "<@UOTHER> check this", "<!here> look"];
+  const steer = ["Make it shorter with bullet points", "cancel", "停止"];
   const states = {
     approval: { wakaPromptOrder: ["approval"], wakaPendingApprovals: { approval: { optionIds: ["approve", "deny"] } } },
+    budget: { wakaPromptOrder: ["budget"], wakaPendingApprovals: { budget: { kind: "budget", optionIds: ["approve", "deny"] } } },
     question: { wakaPromptOrder: ["question"], wakaOpenOtherPrompts: ["question"] },
     "sign-in": { wakaSignIns: { pending: {} } },
   };
