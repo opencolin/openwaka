@@ -19,3 +19,21 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope
+      description: What this change will not do.
+  - type: textarea
+    id: testing
+    attributes:
+      label: How it will be tested
+      description: For a channel or external service, how you will test against the real service, and whether you have credentials for it. See CONTRIBUTING.md ("Agree on larger changes first").
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Will you open the pull request?
+      description: If yes, wait for a maintainer to agree on this issue before writing the code.
+      options:
+        - "No, I am suggesting it"
+        - "Yes, after a maintainer agrees"
