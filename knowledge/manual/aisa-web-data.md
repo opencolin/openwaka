@@ -33,7 +33,7 @@ The budget applies only to you in this conversation or Slack thread for seven da
 
 ## Limits and boundaries
 
-- Waka can only run calls it has quoted in the same request, with exactly the same inputs.
+- Waka can only run calls it has quoted in the same request, with exactly the same inputs. If a new quote for the same lookup fails, Waka must get a fresh price before it can run that lookup.
 - One batch holds at most 20 calls.
 - If any lookup has no price ceiling, the approval card warns that the actual cost may be higher, even when the estimate is zero.
 - Scheduled tasks cannot answer approvals on the spot. By default, a lookup that would bring the run above US$0.30 is refused in a scheduled run unless you pre-approve a per-run AIsa data budget on that task when creating or editing it. Setting the task's budget to US$0.00 blocks paid or uncapped lookups on it.

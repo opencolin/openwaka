@@ -54,7 +54,7 @@ The Slack audience limits in [Channels](channels.md#chats) apply to the tools be
 | `report_problem` | Records that a scheduled task or its environment is broken (missing tool, expired account, unreachable source, unclear instruction) as an `agent.report` event with that category; the model's description stays in the session history. | Scheduled runs only. |
 | `aisa_search` | Finds AIsa data and media generation tools (web, finance, social, company, SEO, e-commerce, image/video generation). Free. | When `AISA_API_KEY` is set. |
 | `aisa_get_schema` | Returns the argument schema of named AIsa tools. Free. | Same. |
-| `aisa_quote` | Quotes exact calls, free. A quote is required before running them in the same turn. | Same. |
+| `aisa_quote` | Quotes exact calls, free. Running a call requires a successful quote for its exact inputs in this turn, including long inputs. A failed re-quote invalidates the prior price for each call in that batch. | Same. |
 | `aisa_run` | Runs up to 20 quoted calls. Without an approved budget, a turn may spend up to [`WAKA_AISA_TURN_USD_LIMIT`](deploy/env.md#model-and-agent) (default $0.30) automatically; no single-call limit applies. An approved conversation budget replaces this limit. A model usage approval never covers a lookup. | Same. |
 | `aisa_set_budget` | Requests approval for an explicit conversation budget up to US$100. Setting a new cap preserves prior spend. | Interactive chats with `AISA_API_KEY` set. |
 | `connector_search_actions` | Finds connector actions by keyword and lists the personal and team accounts the member can use. | When the OOMOL connector is configured. |

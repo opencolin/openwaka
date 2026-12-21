@@ -52,6 +52,10 @@ type TurnSpendState = {
 const turnSpend = defineState<TurnSpendState>("waka.aisa.turnSpend", () => ({
   turnId: "", micros: 0, unknownCalls: [], unboundedUnknownBatches: 0,
 }));
+// Eve can omit large quote inputs from later steps, including when the quote failed.
+const quoteInputs = defineState<{ turnId: string; byCallId: Record<string, string[]> }>(
+  "waka.aisa.quoteInputs", () => ({ turnId: "", byCallId: {} }),
+);
 const name = z.string().regex(/^[A-Za-z0-9_.:-]{1,200}$/);
 const batch = z.object({ calls: z.array(z.object({ tool: name, arguments: z.record(z.string(), z.unknown()) })).min(1).max(20) }).strict();
 const setBudget = z.object({
@@ -59,6 +63,7 @@ const setBudget = z.object({
   language: z.enum(["en", "zh", "pt-BR", "de"]).optional(),
 }).strict();
 const quoteResult = z.object({ fingerprint: z.string(), micros: z.number().int().nonnegative(), priceIsCeiling: z.boolean().optional() });
+const quoteResults = z.array(quoteResult).nonempty();
 type Batch = z.infer<typeof batch>;
 function priceBand(dollars: number) {
   if (dollars === 0) return "free";
@@ -498,27 +503,41 @@ export function aisaTools(
     return result.body;
   }
 
-  function quotedEntries(input: Batch): QuotedCall[] {
+  const savedInputs = turnId ? quoteInputs.get() : null;
+  const retainedInputs = savedInputs && savedInputs.turnId === turnId ? savedInputs.byCallId : {};
+  let stepQuotes: Map<string, QuotedCall> | undefined;
+  function currentQuotes() {
+    if (stepQuotes) return stepQuotes;
     const quotes = new Map<string, QuotedCall>();
+    // Fold in request order, even if parallel quotes settled in the opposite order.
     for (const call of turnCalls) {
       if (call.name !== "aisa_quote") continue;
-      const quotedInput = batch.safeParse(call.input);
-      if (!quotedInput.success) continue;
-      for (const item of quotedInput.data.calls) quotes.delete(fingerprint(item));
-      const entries = record(call.output)?.calls;
-      if (call.state !== "completed" || !Array.isArray(entries)) continue;
-      for (const entry of entries) {
-        const parsed = quoteResult.safeParse(entry);
-        if (parsed.success) {
-          quotes.set(parsed.data.fingerprint, { micros: parsed.data.micros, priceIsCeiling: parsed.data.priceIsCeiling === true });
+      const inputKeys = retainedInputs[call.callId] ?? batch.safeParse(call.input).data?.calls.map(fingerprint);
+      if (inputKeys) {
+        for (const key of inputKeys) quotes.delete(key);
+      }
+      const result = call.state === "completed" && quoteResults.safeParse(record(call.output)?.calls);
+      if (result && result.success) {
+        for (const item of result.data) {
+          quotes.set(item.fingerprint, { micros: item.micros, priceIsCeiling: item.priceIsCeiling === true });
         }
+      } else if (!inputKeys && call.inputRef) {
+        // An older checkpoint cannot identify which prices the unsuccessful quote invalidated.
+        quotes.clear();
       }
     }
-    return input.calls.map((call) => {
-      const entry = quotes.get(fingerprint(call));
-      if (!entry) throw new Error("Use aisa_quote with these exact tools and arguments in this turn first.");
-      return entry;
-    });
+    stepQuotes = quotes;
+    return quotes;
+  }
+
+  function quotedEntry(key: string): QuotedCall {
+    const entry = currentQuotes().get(key);
+    if (!entry) throw new Error("Use aisa_quote with these exact tools and arguments in this turn first.");
+    return entry;
+  }
+
+  function quotedEntries(input: Batch): QuotedCall[] {
+    return input.calls.map(call => quotedEntry(fingerprint(call)));
   }
 
   const turnCap = aisaTurnLimitMicros(env);
@@ -725,6 +744,15 @@ export function aisaTools(
         return projectQuote(visible, ctx);
       },
       async execute(input, ctx) {
+        const keys = input.calls.map(fingerprint);
+        const quotes = currentQuotes();
+        for (const key of keys) quotes.delete(key);
+        if (turnId && ctx.callId) {
+          quoteInputs.update(current => ({
+            turnId,
+            byCallId: { ...(current.turnId === turnId && current.byCallId), [ctx.callId]: keys },
+          }));
+        }
         const results = byId(await lookup("batch_quote", { calls: withIds(input) }, ctx.abortSignal));
         const priced = withIds(input).map((call, index) => {
           const result = results.get(call.call_id);
@@ -747,7 +775,7 @@ export function aisaTools(
           );
           return {
             tool: call.tool,
-            fingerprint: fingerprint({ tool: call.tool, arguments: call.arguments }),
+            fingerprint: keys[index],
             micros: amount,
             priceUsd: usd(amount),
             mayExceedEstimate,
@@ -911,6 +939,8 @@ export function aisaTools(
         const expected = ctx.approval?.responder?.attributes.budgetMicros;
         // No awaits between checking availability and reserving it. The cache row also serializes other workers.
         const reserve = (state?: ConversationSpend) => {
+          // A parallel re-quote may have invalidated the price during the async checks above.
+          for (const ref of refs) quotedEntry(ref.fingerprint);
           if (state) {
             const decision = interactiveDecision(state, quoted, refs);
             if (decision.blockedReason) throw new Error(decision.blockedReason);

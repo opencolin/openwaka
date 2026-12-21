@@ -2,7 +2,7 @@
 id: aisa-web-data
 title: Aktuelle Webdaten und kostenpflichtige AIsa-Aufrufe
 summary: Waka sucht selbst im Web und nutzt kostenpflichtige AIsa-Aufrufe für Live-Daten zu Unternehmen, Preisen, Social Media und Finanzen und zum Erstellen von Bildern und Videos, mit Preis vorab.
-source: 2f2464284a4d
+source: 53793d7b5789
 ---
 
 ## Überblick
@@ -27,7 +27,7 @@ Das Budget gilt sieben Tage lang nur für Sie in dieser Unterhaltung oder diesem
 
 ## Grenzen
 
-- Waka kann nur Aufrufe ausführen, die er in derselben Anfrage veranschlagt hat, mit genau denselben Eingaben.
+- Waka kann nur Aufrufe ausführen, die er in derselben Anfrage veranschlagt hat, mit genau denselben Eingaben. Schlägt eine neue Preisanfrage für dieselbe Abfrage fehl, muss Waka vor der Ausführung erneut einen Preis einholen.
 - Ein Stapel enthält höchstens 20 Aufrufe.
 - Gibt es für eine Abfrage keine Preisobergrenze, warnt die Freigabekarte vor möglichen Mehrkosten, auch bei einer Schätzung von null.
 - Geplante Aufgaben können Freigaben nicht sofort beantworten. Standardmäßig wird eine Abfrage, die den Lauf über 0,30 US-Dollar bringen würde, in einem geplanten Lauf abgelehnt, es sei denn, Sie geben beim Erstellen oder Bearbeiten der Aufgabe vorab ein AIsa-Datenbudget pro Lauf frei. Ein Budget von 0,00 US-Dollar für die Aufgabe blockiert kostenpflichtige oder unbegrenzte Abfragen.

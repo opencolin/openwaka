@@ -2,7 +2,7 @@
 id: aisa-web-data
 title: Dados da web em tempo real e chamadas pagas da AIsa
 summary: A Waka busca na web por conta própria e usa chamadas pagas da AIsa para dados em tempo real (empresas, preços, redes sociais, finanças) e para gerar imagens ou vídeos, informando o preço antes.
-source: 2f2464284a4d
+source: 53793d7b5789
 ---
 
 ## O que faz
@@ -27,7 +27,7 @@ O orçamento vale só para você nesta conversa ou thread do Slack por sete dias
 
 ## Limites
 
-- A Waka só pode rodar chamadas que orçou no mesmo pedido, com exatamente as mesmas entradas.
+- A Waka só pode rodar chamadas que orçou no mesmo pedido, com exatamente as mesmas entradas. Se uma nova cotação para a mesma consulta falhar, a Waka precisa obter um novo preço antes de executá-la.
 - Um lote tem no máximo 20 chamadas.
 - Se alguma consulta não tiver preço máximo, o cartão de aprovação avisa que o custo real pode ser maior, mesmo quando a estimativa é zero.
 - Tarefas agendadas não podem responder a aprovações na hora. Por padrão, consultas que levariam a execução acima de US$ 0,30 são recusadas em execuções agendadas, a menos que você pré-aprove um orçamento de dados AIsa por execução ao criar ou editar a tarefa. Definir o orçamento da tarefa como US$ 0,00 bloqueia consultas pagas ou sem teto garantido.
