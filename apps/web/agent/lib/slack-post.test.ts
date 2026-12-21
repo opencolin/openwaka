@@ -65,7 +65,11 @@ async function setup(t: TestContext, source = "CROOM", external = false) {
       if (id === "CERROR") throw new Error("temporarily unavailable");
       return ok({ members: ["UBOT", ...(allowed.has(id) ? ["USENDER"] : []), ...(id === "CGUEST" ? ["UGUEST"] : [])] });
     }
-    if (op === "users.list") return ok({ members: ["USENDER", "UGUEST"].map(user => ({ id: user, team_id: team, is_restricted: user === "UGUEST" })) });
+    if (op === "users.list") return ok({ members: [
+      { id: "USENDER", team_id: team, is_restricted: false },
+      { id: "UGUEST", team_id: team, is_restricted: true },
+      { id: "U00000001", team_id: team, is_restricted: false, profile: { display_name: "Maya Lin" } },
+    ] });
     if (op === "chat.getPermalink") return ok({ permalink: link(id) });
     if (op.startsWith("chat.")) return ok({ channel: id === "USENDER" ? "DPREVIEW" : id,
       ts: fields.ts ?? Math.floor(Date.now() / 1000) + "." + String(calls.length).padStart(6, "0") });
@@ -128,14 +132,17 @@ test("DM requests use joined channels, bounded name lookup and verified private 
   assert.equal(await f.tools(), null);
 });
 
-test("channel posts preserve Slack mentions and wrap only bare Slack user IDs", async t => {
+test("channel posts and thread replies resolve workspace names after leaving the DM and preserve attribution", async t => {
   const f = await setup(t, "DDM");
-  const text = "<@U0123ALEX> <@W01234SAM|Sam> @U0123RORY quoted “@Alex” @twitter_handle alex@example.com";
+  const text = "@Maya Lin <@U0123ALEX> <@W01234SAM|Sam> @U0123RORY quoted “@Alex” @twitter_handle alex@example.com";
   assert.equal((await f.send("#other", text)).status, "posted");
   const [message] = f.all();
   assert.equal(message.thread_ts, undefined);
   assert.equal(message.markdown_text,
-    "<@U0123ALEX> <@W01234SAM|Sam> <@U0123RORY> quoted “@Alex” @twitter_handle alex@example.com\n\n_From Member via Waka_");
+    "<@U00000001> <@U0123ALEX> <@W01234SAM|Sam> <@U0123RORY> quoted “@Alex” @twitter_handle alex@example.com\n\n_From Member via Waka_");
+  assert.equal((await f.send("COTHER", "@maya lin", threadTs)).status, "posted");
+  assert.equal(f.all()[1].markdown_text, "<@U00000001>\n\n_From Member via Waka_");
+  assert.equal(f.all("users.list").length, 1);
 });
 
 test("DM requests post attributed replies and follow the destination root, not the child", async t => {
@@ -265,12 +272,15 @@ for (const channel of ["CSHARED", "CGUEST"]) test(`a targeted ${channel} reply p
 test("member posts use new-post review even when replies go directly, and approval omits thread_ts", async t => {
   const f = await setup(t);
   await f.policy("preview");
-  assert.equal((await f.send("#partners")).status, "pending_review");
+  assert.equal((await f.send("#partners", "@Maya Lin")).status, "pending_review");
+  assert.match(f.all()[0].blocks, /@Maya Lin/);
+  assert.equal(f.all("users.list").length, 0);
   assert.equal(f.all()[0].channel, "USENDER");
   assert.match(f.all()[0].text, /new post in <#CSHARED>/);
   assert.equal(f.all("chat.getPermalink").length, 0);
   await f.approve();
   assert.equal(f.all()[1].channel, "CSHARED");
+  assert.match(f.all()[1].markdown_text, /^@Maya Lin/);
   assert.equal(f.all()[1].thread_ts, undefined);
   assert.equal((await f.send("CGUEST")).status, "pending_review");
   f.allowed.delete("CGUEST");
@@ -285,8 +295,12 @@ test("a workspace member in a shared channel uses the current new-post policy on
   await f.policy("preview");
   assert.equal((await f.send()).status, "pending_review");
   await db.update(tables.slackChannelPolicy).set({ newPostsMode: "auto" }).where(eq(tables.slackChannelPolicy.organizationId, f.orgId));
-  assert.equal((await f.send()).status, "posted");
+  assert.equal((await f.send(undefined, "@Maya Lin")).status, "posted");
   assert.deepEqual(f.all().map(m => [m.channel, m.thread_ts]), [["USENDER", undefined], ["CSHARED", undefined]]);
+  assert.equal(f.all()[1].markdown_text, "@Maya Lin");
+  assert.equal((await f.send("COTHER", "@Maya Lin")).status, "posted");
+  assert.match(f.all()[2].markdown_text, /^@Maya Lin/);
+  assert.equal(f.all("users.list").length, 0);
 });
 
 test("external participants can post only to this enabled automatic channel", async t => {
@@ -294,7 +308,9 @@ test("external participants can post only to this enabled automatic channel", as
   assert.equal(await f.tools(), null);
   await f.policy("auto");
   f.ctx.turn.id = randomUUID();
-  assert.equal((await f.send("#partners")).status, "posted");
+  assert.equal((await f.send("#partners", "@Maya Lin")).status, "posted");
+  assert.equal(f.all()[0].markdown_text, "@Maya Lin");
+  assert.equal(f.all("users.list").length, 0);
   assert.equal((await f.send("COTHER")).error, "current_channel_only");
   assert.equal((await f.send("#other")).error, "current_channel_only");
   assert.equal((await f.send(undefined, "Reply", link("COTHER"))).error, "current_channel_only");

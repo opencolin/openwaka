@@ -42,8 +42,9 @@ export default defineEval<typeof config>({
         f.check(task?.key === channel && task.mode === "task" && task.visibility === "org", "channel team task " + name);
         const start = f.accepted.length;
         const first = f.models.length;
+        const digest = title + " @" + f.profiles.get(f.users.bob)!.real_name;
         f.script = (_, i) => i === first ? [{ toolName: "bash", input: { command: "echo sales > report.csv" } }]
-          : i === first + 1 ? [{ toolName: "send_file", input: { path: "/team/workspace/report.csv" } }] : title;
+          : i === first + 1 ? [{ toolName: "send_file", input: { path: "/team/workspace/report.csv" } }] : digest;
         const run = await dispatchTask(f, { ...task, title });
         const result = await run.observe();
         f.check(!result.call.tools.includes("post_to_slack_channel"), "no interactive post tool on schedule " + name);
@@ -54,7 +55,8 @@ export default defineEval<typeof config>({
           if (review) await click(f, review, post);
         }
         const posts = f.accepted.slice(start).filter(m => m.channel === channel);
-        f.check(posts.length === 2 && posts.every(m => !m.thread_ts) && posts.some(m => m.text === title), "one top-level report " + name);
+        const expected = name === "room" ? `${title} <@${f.users.bob}>` : digest;
+        f.check(posts.length === 2 && posts.every(m => !m.thread_ts) && posts.some(m => m.text === expected), "one top-level report " + name);
         f.check(posts.some(m => m.files) && result.turn.toolCalls.some(c => c.name === "send_file" && c.status === "completed"),
           "approved attachment delivered at channel level " + name);
       }

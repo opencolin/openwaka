@@ -1025,7 +1025,9 @@ test("automatic Slack Connect replies use the original thread without a review",
     organizationId: f.orgId, slackTeamId: f.ctx.slack.teamId, slackChannelId: "CROOM", threadReplyMode: "auto",
   });
   await f.emit("turn.started");
-  await f.reply("Direct reply");
+  await f.reply("Direct reply for @Maya Lin");
+  assert.equal(f.all("users.list").length, 0);
+  assert.match(JSON.stringify([f.posts, f.writes()]), /@Maya Lin/);
   assert.equal(f.buttons().length, 0);
   assert.equal(f.posts.length + f.writes().length, 1);
 });
@@ -1053,8 +1055,9 @@ for (const mode of ["auto", "preview", "paused"]) {
     f.tool.session.auth.initiator = current;
     await f.emit("turn.started");
     if (mode === "preview") await f.stage();
-    await f.reply("Team digest");
+    await f.reply("Team digest for @Maya Lin");
     await f.settle();
+    assert.equal(f.all("users.list").length, 0);
     const row = await db.query.message.findFirst({ where: { id: scheduledSegmentId } });
     assert.equal(row?.error, mode === "paused" ? "slack_external_paused" : null);
     assert.equal(row?.status, mode === "paused" ? "failed" : "done");

@@ -97,6 +97,7 @@ import { buildSlackReplyPayload, linkifySlackMarkdown } from "../lib/slack-markd
 import { resolveSlackMember, resolveSlackSender } from "../lib/slack-member";
 import { claimPublicSlackRefusal, muteSlackThread, recordSlackInboundEvent, recordWakaSlackEcho, slackThreadActivity, unmuteSlackThread } from "../lib/slack-thread-cache";
 import { fetchSlack, slackWebhookContext, slackWebhookPayload, verifySlackWebhook, type SlackWebhookConnection } from "../lib/slack-webhook";
+import { slackMentionLookup } from "../lib/team-directory";
 import { applySkillCommand, availableSkillNames } from "../lib/skill-command";
 import { isExternalSlackSender, memberScope, record, requireMember } from "../lib/tool-support";
 import { turnFailureNotice } from "../lib/turn-failure";
@@ -318,22 +319,23 @@ function externalTurn(ctx: { channel: { state: ReviewState } }) {
   return ctx.channel.state.wakaExternal;
 }
 
-async function scheduledReviewRecipient(ctx: ChannelEventContext<SlackEventContext>, segmentId: string) {
+async function scheduledDelivery(ctx: ChannelEventContext<SlackEventContext>, segmentId: string) {
   const auth = ctx.session.auth.current;
   const target = slackDeliveryTarget(auth?.attributes, ctx.channel.slack);
   if (!auth || !target || auth.attributes.slackTeamId !== ctx.channel.state.installationTeamId) throw new Error("slack_thread_unavailable");
   await verifySlackScheduledRun(sessionIdentity({ current: auth }), segmentId, target.id, ctx.channel.state.installationTeamId);
-  return requireScheduledSlackAudience({ current: auth });
+  const room = await chatAudience({ current: auth });
+  return { recipient: await requireScheduledSlackAudience({ current: auth }, room), internal: teamAudience(room.audience) };
 }
 
 async function postScheduledFailure(ctx: ChannelEventContext<SlackEventContext>, segmentId: string, text: string) {
-  if (!await scheduledReviewRecipient(ctx, segmentId)) {
+  if (!(await scheduledDelivery(ctx, segmentId)).recipient) {
     await postCompletedSlackReply(ctx.channel, linkifySlackMarkdown(text));
   }
 }
 
 // Once a turn requires review, a subsequent directory lookup cannot make its output public.
-async function needsReview(ctx: ChannelEventContext<SlackEventContext>, turnId?: string) {
+async function checkReplyAudience(ctx: ChannelEventContext<SlackEventContext>, turnId?: string) {
   const auth = ctx.session.auth.current ?? ctx.session.auth.initiator;
   if (auth?.attributes.scheduledSegmentId) {
     // Scheduled text is delivered separately after a second check. Suppress public tool events for previews.
@@ -342,7 +344,7 @@ async function needsReview(ctx: ChannelEventContext<SlackEventContext>, turnId?:
       const room = await chatAudience({ current: auth });
       (ctx.channel.state as ReviewState).wakaExternal = slackNeedsReview(room, true);
     }
-    return false;
+    return { review: false, internal: false };
   }
   const state = ctx.channel.state as ReviewState;
   state.wakaExternal ||= auth?.authenticator !== "waka-slack" ||
@@ -360,7 +362,18 @@ async function needsReview(ctx: ChannelEventContext<SlackEventContext>, turnId?:
     if (!state.wakaExternal && !turnId) state.wakaExternal = await isExternalSlackTurn(scope.orgId, ctx.session.id, activeTurn);
     if (state.wakaExternal) await markExternalSlackTurn(scope.orgId, ctx.session.id, activeTurn, scope.userId).catch(() => undefined);
   }
-  return state.wakaExternal;
+  return { review: state.wakaExternal, internal: !state.wakaExternal && state.wakaInternal === true };
+}
+
+async function slackReplyMarkdown(ctx: ChannelEventContext<SlackEventContext>, value: string, internal: boolean, footer = "") {
+  const { orgId, slackTeamId } = ctx.session.auth.current?.attributes ?? {};
+  // Slack Connect can allow automatic delivery without granting directory access.
+  const mentions = internal && !externalTurn(ctx) && !isExternalSlackSender(ctx.session.auth) &&
+    !ctx.channel.slack.channelId.startsWith("D") && value.includes("@") &&
+    typeof orgId === "string" && typeof slackTeamId === "string"
+    ? await slackMentionLookup(orgId, slackTeamId) : undefined;
+  const text = linkifySlackMarkdown(value, { mentions }) + footer;
+  return { text, table: text.includes("|") ? buildSlackReplyPayload(text) : null };
 }
 
 // A custom Eve resolver bypasses its profile cache. Share raw lookups across requests, never room permissions.
@@ -483,9 +496,10 @@ const slack = slackChannel({
       async "turn.started"(event, ctx, next) {
         const state = ctx.channel.state as ReviewState & SlackAgentSessionState;
         state.wakaExternal = false;
+        state.wakaInternal = false;
         state.wakaReviewId = undefined;
         state.wakaModelReaction = undefined;
-        await needsReview(ctx, event.data.turnId);
+        await checkReplyAudience(ctx, event.data.turnId);
         state.wakaActiveTurnKey = await trackSlackReply(
           ctx.session.auth.current, slackContinuationToken(ctx.channel.slack), ctx.session.id, event.data.turnId,
         ).catch(() => { console.warn("Could not register the Slack Stop target"); return undefined; });
@@ -763,11 +777,12 @@ const slack = slackChannel({
           return;
         }
         if (!data.value.trim()) {
-          if (!scheduled && !await needsReview(ctx)) await next();
+          if (!scheduled && !(await checkReplyAudience(ctx)).review) await next();
           return;
         }
         if (!scheduled) {
-          if (await needsReview(ctx)) {
+          const { review, internal } = await checkReplyAudience(ctx);
+          if (review) {
             const turnId = scope?.turnId ?? ctx.session.turn.id;
             if (turnId) (ctx.channel.state as ReviewState).wakaReviewId = await reviewSlackReply(ctx, turnId, data.value);
             return;
@@ -775,8 +790,7 @@ const slack = slackChannel({
           const state = ctx.channel.state as ReviewState;
           const model = state.wakaInternal && state.wakaModelReaction ? turnModel.get() : null;
           const footer = model && model.turnId === (scope?.turnId ?? ctx.session.turn.id) ? slackModelFooter(model) : "";
-          const linkedValue = linkifySlackMarkdown(data.value) + footer;
-          const tablePayload = buildSlackReplyPayload(linkedValue);
+          const { text: linkedValue, table: tablePayload } = await slackReplyMarkdown(ctx, data.value, internal, footer);
           await deliverFinalReply(
             "slack",
             async () => {
@@ -798,14 +812,13 @@ const slack = slackChannel({
           return;
         }
         try {
-          const recipient = await scheduledReviewRecipient(ctx, segmentId);
-          const text = linkifySlackMarkdown(data.value);
-          const tablePayload = buildSlackReplyPayload(text);
+          const { recipient, internal } = await scheduledDelivery(ctx, segmentId);
           if (recipient) {
             const turnId = scope?.turnId ?? ctx.session.turn.id;
             if (!turnId || !await reviewSlackReply(ctx, turnId, data.value, recipient)) throw new Error("slack_preview_failed");
           } else {
-            await deliverFinalReply("slack", () => postCompletedSlackReply(ctx.channel, tablePayload ?? text), undefined, agentActor(auth, ctx.session.id + ":" + data.partId));
+            const { text, table } = await slackReplyMarkdown(ctx, data.value, internal);
+            await deliverFinalReply("slack", () => postCompletedSlackReply(ctx.channel, table ?? text), undefined, agentActor(auth, ctx.session.id + ":" + data.partId));
           }
           await finishScheduledRun(segmentId, null, recipient ? [] : scheduledDeliveryParts(segmentId, data.value, []));
         } catch (error) {
@@ -829,7 +842,7 @@ const slack = slackChannel({
             // A turn with only files or Docs has no content.completed event. Drain even if the audience has since changed.
             if (typeof segmentId === "string" && state.wakaExternal) {
               try {
-                const recipient = await scheduledReviewRecipient(ctx, segmentId);
+                const { recipient } = await scheduledDelivery(ctx, segmentId);
                 if (recipient) await reviewSlackReply(ctx, data.turnId, "", recipient);
               } catch (error) {
                 await discardSlackTurn(ctx, data.turnId).catch(() => undefined);
@@ -852,7 +865,7 @@ const slack = slackChannel({
             return;
           }
           await discardSlackTurn(ctx, data.turnId, state.wakaReviewId);
-          if (await needsReview(ctx) || isExternalSlackSender({ current: auth })) {
+          if ((await checkReplyAudience(ctx)).review || isExternalSlackSender({ current: auth })) {
             if (auth?.attributes.slackFollow !== "true") {
               const notice = await creditNotice(data, memberScope({ current: auth }), { view: ctx.view }) ??
                 await turnFailureNotice(data);
@@ -891,7 +904,7 @@ const slack = slackChannel({
         const state = ctx.channel.state as ReviewState & ApprovalUxState & SlackAgentSessionState;
         clearTrackedInteractions(state);
         try {
-          if (event.data.outcome === "failed" && await needsReview(ctx)) {
+          if (event.data.outcome === "failed" && (await checkReplyAudience(ctx)).review) {
             const cause = event.data.cause;
             const turnId = cause && "turnId" in cause ? cause.turnId : ctx.session.turn.id;
             if (turnId) await discardSlackTurn(ctx, turnId, state.wakaReviewId);

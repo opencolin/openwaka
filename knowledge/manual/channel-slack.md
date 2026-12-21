@@ -36,7 +36,7 @@ Admins can set a [channel model](model-selection.md). Try `!fast` or `!deep` for
 3. Full workspace members on the team can press **Stop** or send `!stop` to stop a thread’s latest reply. Only you can stop replies in your DM. Waka names who stopped it. Scheduled runs continue.
 4. Waka follows threads for 7 days after each post, file or greeting. Reply without @Waka. In a channel thread, `!mute` pauses automatic replies for 7 days. Mention Waka to resume sooner. Earlier messages still provide context.
 5. For reviews and sign-in, check your DMs. Replies and [scheduled results](scheduled-tasks.md) stay in the thread or DM by default.
-6. From a DM or channel, ask “Post this in #sales” or paste a Slack message link and ask “Reply in this thread.” For another channel or thread, Waka adds your name if available. If prompted, check the draft and thread in your DM before approving. Waka must belong, and so must you for private or shared channels. External users can only post here with automatic new posts on.
+6. In a DM or channel, request a post or paste a thread link for a reply. Posts elsewhere include your name if known. Check any DM preview. Waka must belong, as must you in private or shared channels. External users can only post here with automatic posts on.
 7. Try “List your channels” or “Summarize #sales daily.” In verified internal Slack chats, tasks can read their channel’s messages and files. Other channels require a verified creator who belongs to any private or shared channel requested. Name a channel in DMs. Tasks never read DMs or group DMs.
 8. Try “DM Alice the summary.” Check the recipient and draft before approval. Use handles for matching names. Waka names you in DMs to other full members. You can message yourself or approve relaying a reply. In Slack Connect, guest or unverified rooms, only interactive chats can read local history. Channel search and teammate DMs are unavailable there. Other DMs stay private.
 
@@ -44,6 +44,7 @@ Disconnect in Chat apps or uninstall in Slack to stop replies and clear cached D
 
 ## Limits and boundaries
 
+- A unique `@Name` can notify a teammate in internal channels. Names stay plain in DMs, previews and Slack Connect.
 - DMs can use personal and team resources. Verified internal rooms can use team files, tasks, Docs, MCP servers and skills. Turning off **Team accounts in Slack channels** in Chat apps limits eligible internal rooms to the requester’s [personal accounts](connected-accounts.md) and disables external-enabled team accounts too. Replies can be public.
 - By default, Slack Connect, guest and unverified rooms use temporary files. Review drafts, files and new Docs in your DM within 24 hours. Posting makes new Docs public to anyone with the link. A changed Doc needs a fresh review. **Reject** discards the draft and unchanged new Docs.
 - Disconnect the workspace from its previous team before connecting. If approval expires or you cancel, start again.

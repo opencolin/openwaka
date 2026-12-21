@@ -1,11 +1,13 @@
 import { resolveSlackChannelPolicy } from "../../lib/slack-channel-policy";
 import { slackConnectionForTeam } from "../../lib/slack-connection";
 import { joinedSlackChannels } from "../../lib/slack-joined-channels";
-import { chatAudience, slackReadAccess } from "./chat-audience";
+import { chatAudience, slackReadAccess, teamAudience } from "./chat-audience";
 import { slackAttribution, slackSenderDetails } from "./slack-attribution";
 import { slackThreadTarget } from "./slack-auth";
 import { readSlackRoom, slackChannelHasMember, SLACK_VERIFICATION_MS, verifiedSlackAudience } from "./slack-channel-meta";
 import { postSlackChannelMessage, reviewSlackPost } from "./slack-external-review";
+import { linkifySlackMarkdown } from "./slack-markdown";
+import { slackMentionLookup } from "./team-directory";
 import { deliverFinalReply } from "./final-reply";
 import { agentActor } from "./product-events";
 import { isExternalSlackSender, memberScope, type MemberAuth } from "./tool-support";
@@ -101,6 +103,7 @@ export async function resolveSlackChannelTarget(auth: MemberAuth, action: "read"
   deadline.throwIfAborted();
   return {
     ok: true as const, channelId, channelName: room.channelName, connection, slackUserId,
+    internal: teamAudience(source.audience) && teamAudience(audience),
     review: audience !== "public" && audience !== "private" && !automatic,
     schedulable: audience === "public" || audience === "private" || !!policy?.enabled,
   };
@@ -124,8 +127,8 @@ export async function postToSlackChannel(
   const resolvedThreadTs = thread.threadTs;
   const remote = channelId !== current?.channelId || (resolvedThreadTs && resolvedThreadTs !== current.threadTs);
   const sender = remote && scope?.userId ? await slackSenderDetails(scope.userId, text) : undefined;
-  if (sender) {
-    const footer = slackAttribution(sender);
+  const footer = sender && slackAttribution(sender);
+  if (footer) {
     text = text.trimEnd();
     if (!text.endsWith(footer)) text += "\n\n" + footer;
   }
@@ -141,6 +144,13 @@ export async function postToSlackChannel(
     if (!id) return denied("slack_preview_failed", "Could not send the DM preview. Nothing was posted to the channel.");
     return { ok: true, status: "pending_review", ...destination,
       message: "Sent a preview to your DM for review before posting to the channel." };
+  }
+  if (target.internal && !isExternalSlackSender(auth) && scope?.orgId && text.includes("@")) {
+    const mentions = await slackMentionLookup(scope.orgId, connection.slackTeamId);
+    if (mentions) {
+      const body = footer ? text.slice(0, -footer.length) : text;
+      text = linkifySlackMarkdown(body, { mentions }) + (footer ?? "");
+    }
   }
   try {
     const ts = await deliverFinalReply("slack", () => postSlackChannelMessage(connection.botToken, channelId, text, signal, resolvedThreadTs),

@@ -1950,7 +1950,7 @@ test("Composed Slack adapter deduplicates Eve and Waka agent session status call
   assert.deepEqual(quietTimeline.filter(([op]) => op === "agents.sessions.setStatus"), []);
 });
 
-test("Slack content.completed normalizes bare @U user IDs and delivers compact tables as Block Kit table blocks", async (t) => {
+test("Slack content.completed resolves names only in internal rooms and preserves explicit IDs and tables", async (t) => {
   const replyOrgId = randomUUID();
   const replyUserId = randomUUID();
   const replyEmail = `${replyUserId}@example.test`;
@@ -1970,10 +1970,20 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
     invalidateSlackConnections();
   });
 
-  t.mock.method(globalThis, "fetch", async (input: Request | string | URL) => {
+  let directoryReads = 0;
+  t.mock.method(globalThis, "fetch", async (input: Request | string | URL, init?: RequestInit) => {
     const operation = new URL(input instanceof Request ? input.url : input).pathname.split("/").at(-1);
     if (operation === "conversations.info") {
-      return Response.json({ ok: true, channel: { id: "DDM11", is_im: true, user: "UREPLY1" } });
+      const id = new URLSearchParams(String(init?.body)).get("channel");
+      return Response.json({ ok: true, channel: id === "DDM11" ? { id, is_im: true, user: "UREPLY1" }
+        : { id, is_channel: true, is_private: false, is_shared: false } });
+    }
+    if (operation === "conversations.members") return Response.json({ ok: true, members: ["UBOT", "UREPLY1"] });
+    if (operation === "users.list") {
+      if (++directoryReads === 1) throw new Error("Directory unavailable");
+      return Response.json({ ok: true, members: [
+        { id: "U00000001", team_id: replyTeamId, is_restricted: false, profile: { real_name: "Maya Lin" } },
+      ] });
     }
     if (operation === "users.info") {
       return Response.json({ ok: true, user: { id: "UREPLY1", team_id: replyTeamId, is_restricted: false, is_ultra_restricted: false, profile: { email: replyEmail } } });
@@ -1988,10 +1998,10 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
   const { emptySessionView } = requireEve("#protocol/session-projection/fold.js");
 
   const reactions: [string, unknown][] = [];
-  const runReply = async (value: string, model?: TurnModel) => {
+  const runReply = async (value: string, model?: TurnModel, channelId = "DDM11") => {
     const posts: unknown[] = [];
     const view = emptySessionView();
-    const slackThreadId = slackContinuationToken({ channelId: "DDM11", threadTs: "1700.40" });
+    const slackThreadId = slackContinuationToken({ channelId, threadTs: "1700.40" });
     const auth = {
       authenticator: "waka-slack",
       principalType: "user",
@@ -2004,9 +2014,9 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
     const ctx = {
       session,
       view,
-      state: { channelId: "DDM11", threadTs: "1700.40", installationTeamId: replyTeamId, triggeringUserId: "UREPLY1", postedInThread: true },
+      state: { channelId, threadTs: "1700.40", installationTeamId: replyTeamId, triggeringUserId: "UREPLY1", postedInThread: true },
       slack: {
-        channelId: "DDM11",
+        channelId,
         threadTs: "1700.40",
         teamId: replyTeamId,
         request: async (op: string, body: unknown) => {
@@ -2071,4 +2081,20 @@ test("Slack content.completed normalizes bare @U user IDs and delivers compact t
   assert.deepEqual(posted.blocks.map((b) => b.type), ["markdown", "table", "markdown"]);
   assert.match(JSON.stringify(posted.blocks[0]), /<@U0C9FQPDK3L>/);
   assert.match(posted.text, /<@U0C9FQPDK3L>/);
+
+  assert.deepEqual(await runReply("Draft for @Maya Lin"), ["Draft for @Maya Lin"]);
+  assert.deepEqual(await runReply("Done", undefined, "CROOM"), ["Done"]);
+  assert.equal(directoryReads, 0);
+  assert.deepEqual(await runReply("@Maya Lin", undefined, "CROOM"), ["@Maya Lin"], "lookup failure still delivers");
+  assert.deepEqual(await runReply("@Maya Lin", undefined, "CROOM"), ["<@U00000001>"]);
+  assert.deepEqual(await runReply("@Maya Lin"), ["@Maya Lin"], "DM drafts never use a warm cache");
+  const footer = slackModelFooter(fast);
+  assert.deepEqual(await runReply("@Maya Lin", fast), ["@Maya Lin" + footer]);
+  assert.deepEqual(await runReply("@Maya Lin", fast, "CROOM"), ["<@U00000001>" + footer]);
+  const table = "| Owner | Status |\n| --- | --- |\n| @Maya Lin | Done |";
+  const [reply] = await runReply(table, fast, "CROOM") as [typeof posted];
+  assert.equal(reply.text, table.replace("@Maya Lin", "<@U00000001>") + footer);
+  assert.match(JSON.stringify(reply.blocks[0]), /"user_id":"U00000001"/);
+  assert.deepEqual(reply.blocks.slice(1), [{ type: "markdown", text: footer.trim() }]);
+  assert.equal(directoryReads, 2);
 });

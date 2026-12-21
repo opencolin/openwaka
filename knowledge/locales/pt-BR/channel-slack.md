@@ -2,7 +2,7 @@
 id: channel-slack
 title: A Waka no Slack
 summary: Encontre canais do Slack, consulte mensagens e arquivos, publique novidades, responda em uma conversa específica e aprove DMs para colegas.
-source: 6922faf5f15a
+source: 6659f050aa74
 ---
 
 ## O que faz
@@ -38,6 +38,7 @@ Para desconectar, um admin escolhe Desconectar no cartão do Slack ou remove o a
 
 ## Limites
 
+- Em canais internos, um `@nome` ou nome de usuário que identifica um único colega pode gerar uma notificação. Nomes ambíguos ficam como texto simples, assim como os nomes em DMs, prévias e no Slack Connect.
 - DMs verificadas podem usar recursos pessoais e da equipe. Canais internos e DMs em grupo verificados podem usar arquivos da equipe, tarefas, Docs, servidores MCP e habilidades.
 - Em Apps de mensagens, admins podem desativar **Contas da equipe nos canais do Slack**. Salas internas elegíveis passam a usar só as [contas pessoais](connected-accounts.md) de quem pediu, e contas da equipe liberadas para canais externos também ficam desativadas. Outras pessoas podem ver as respostas.
 - Por padrão, Slack Connect, salas com convidados e salas não verificadas usam arquivos temporários. Revise rascunhos, arquivos e novos Docs por DM em até 24 horas. Ao publicar, qualquer pessoa com o link pode ler os novos Docs. Se um Doc mudar, peça outra revisão. **Rejeitar** descarta o rascunho e os novos Docs sem alterações.
